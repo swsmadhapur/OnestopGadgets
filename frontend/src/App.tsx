@@ -2222,48 +2222,63 @@ export default function App() {
             
             {/* 1. Hero Brand Story Section (Burgundy to Navy Gradient) */}
             <div style={{ background: 'radial-gradient(circle at 70% 30%, rgba(229, 9, 20, 0.4) 0%, #400B19 55%, #101428 100%)' }} className="w-full py-16 px-4 sm:px-6 lg:px-8 text-white border-b border-white/10 relative overflow-hidden">
-              <div className="max-w-[1280px] mx-auto space-y-6 relative z-10">
-                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-amber-300">
-                  <span>⚡</span>
-                  <span>OUR BRAND STORY</span>
-                </div>
-                
-                <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight tracking-tight max-w-4xl">
-                  ONE STOP GADGETS – <span className="text-[#FF304D]">Where Smart Shopping</span> Meets Exciting Opportunities.
-                </h1>
+              <div className="max-w-[1280px] mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+                <div className="lg:col-span-7 space-y-6">
+                  <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-amber-300">
+                    <span>⚡</span>
+                    <span>OUR BRAND STORY</span>
+                  </div>
+                  
+                  <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight tracking-tight">
+                    ONE STOP GADGETS – <span className="text-[#FF304D]">Where Smart Shopping</span> Meets Exciting Opportunities.
+                  </h1>
 
-                <div className="max-w-3xl space-y-4 text-sm sm:text-base text-slate-200/90 leading-relaxed font-normal pt-2">
-                  <p>
-                    Technology is part of everyday life, but finding the right gadgets at the right prices shouldn't be difficult.
-                  </p>
-                  <p>
-                    At <strong className="text-white">ONE STOP GADGETS</strong>, we believe everyone deserves access to exciting technology deals, smarter shopping opportunities, and rewarding experiences.
-                  </p>
-                  <p>
-                    Our vision is to bring gadget discovery, exclusive discounts, VIP benefits, and Lucky Dip opportunities together on one convenient platform.
-                  </p>
-                  <p>
-                    Whether you're searching for your next smartphone, upgrading your laptop, exploring affordable accessories, or discovering premium offers, ONE STOP GADGETS is designed to make your shopping journey simpler, smarter, and more exciting.
-                  </p>
-                  <div className="p-4 rounded-2xl bg-white/10 border-l-4 border-[#E50914] text-white font-bold text-base sm:text-lg">
-                    "We're not just building a deals platform. We're building a community of smart shoppers."
+                  <div className="space-y-4 text-sm sm:text-base text-slate-200/90 leading-relaxed font-normal pt-2">
+                    <p>
+                      Technology is part of everyday life, but finding the right gadgets at the right prices shouldn't be difficult.
+                    </p>
+                    <p>
+                      At <strong className="text-white">ONE STOP GADGETS</strong>, we believe everyone deserves access to exciting technology deals, smarter shopping opportunities, and rewarding experiences.
+                    </p>
+                    <p>
+                      Our vision is to bring gadget discovery, exclusive discounts, VIP benefits, and Lucky Dip opportunities together on one convenient platform.
+                    </p>
+                    <p>
+                      Whether you're searching for your next smartphone, upgrading your laptop, exploring affordable accessories, or discovering premium offers, ONE STOP GADGETS is designed to make your shopping journey simpler, smarter, and more exciting.
+                    </p>
+                    <div className="p-4 rounded-2xl bg-white/10 border-l-4 border-[#E50914] text-white font-bold text-base sm:text-lg">
+                      "We're not just building a deals platform. We're building a community of smart shoppers."
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-4 pt-4">
+                    <button
+                      onClick={() => setCurrentScreen('catalog')}
+                      className="px-6 py-3 rounded-full bg-[#E50914] hover:bg-[#C51424] text-white text-xs sm:text-sm font-black shadow-lg transition active:scale-95 flex items-center gap-2"
+                    >
+                      <span>Explore Curated Deals</span>
+                      <span>→</span>
+                    </button>
+                    <button
+                      onClick={() => setCurrentScreen('storefront')}
+                      className="px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold border border-white/20 transition"
+                    >
+                      Back to Home
+                    </button>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4 pt-4">
-                  <button
-                    onClick={() => setCurrentScreen('catalog')}
-                    className="px-6 py-3 rounded-full bg-[#E50914] hover:bg-[#C51424] text-white text-xs sm:text-sm font-black shadow-lg transition active:scale-95 flex items-center gap-2"
-                  >
-                    <span>Explore Curated Deals</span>
-                    <span>→</span>
-                  </button>
-                  <button
-                    onClick={() => setCurrentScreen('storefront')}
-                    className="px-6 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-bold border border-white/20 transition"
-                  >
-                    Back to Home
-                  </button>
+                {/* Right Side Fitted & Responsive Brand Emblem / Artwork */}
+                <div className="lg:col-span-5 flex justify-center items-center">
+                  <div className="relative group w-full max-w-[360px] sm:max-w-[420px] lg:max-w-full aspect-square flex items-center justify-center p-2 sm:p-4">
+                    {/* Glowing background ambient effect */}
+                    <div className="absolute inset-0 bg-gradient-to-tr from-[#00b4d8]/20 via-[#e50914]/20 to-[#f59e0b]/20 rounded-3xl blur-2xl group-hover:blur-3xl transition duration-500 opacity-80 pointer-events-none"></div>
+                    <img
+                      src="/brand-logo.png"
+                      alt="One Stop Gadgets Official Emblem"
+                      className="relative z-10 w-full h-auto max-h-[460px] object-contain rounded-2xl sm:rounded-3xl shadow-2xl border border-white/15 drop-shadow-[0_15px_30px_rgba(0,0,0,0.6)] transform transition-transform duration-300 hover:scale-[1.02]"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
