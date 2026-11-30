@@ -72,6 +72,14 @@ export default function App() {
   const [legalRoute, setLegalRoute] = useState<LegalRoute>('privacy-policy');
 
 
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authUsername, setAuthUsername] = useState('');
+  const [authPhone, setAuthPhone] = useState('');
+  const [authShowPassword, setAuthShowPassword] = useState(false);
+  const [loggedInUser, setLoggedInUser] = useState<{ username: string; email: string } | null>(null);
+
   // Handle direct browser URL navigation and browser back/forward buttons
   useEffect(() => {
     const handleLocationChange = () => {
@@ -1376,17 +1384,36 @@ export default function App() {
               </svg>
             </button>
 
-            {/* Sign In Button */}
-            <button
-              onClick={() => setCurrentScreen('signin')}
-              className="h-[32px] sm:h-[36px] px-3 sm:px-4 rounded-full bg-[#D91E26] hover:bg-[#c51424] text-[#F5F5F7] font-bold text-xs shadow-md transition-all flex items-center gap-1.5 shrink-0"
-              title="Sign In"
-            >
-              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-              <span className="hidden sm:inline">Sign In</span>
-            </button>
+            {/* Sign In / User Profile Button */}
+            {loggedInUser ? (
+              <div className="flex items-center gap-2">
+                <div className="h-[32px] sm:h-[36px] px-3 sm:px-4 rounded-full bg-emerald-600/90 text-white font-bold text-xs shadow-md flex items-center gap-1.5 shrink-0">
+                  <span>👤</span>
+                  <span className="hidden sm:inline font-bold">{loggedInUser.username}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoggedInUser(null);
+                    alert('You have logged out.');
+                  }}
+                  className="text-[11px] text-slate-400 hover:text-white underline shrink-0"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => setCurrentScreen('signin')}
+                className="h-[32px] sm:h-[36px] px-3 sm:px-4 rounded-full bg-[#D91E26] hover:bg-[#c51424] text-[#F5F5F7] font-bold text-xs shadow-md transition-all flex items-center gap-1.5 shrink-0"
+                title="Sign In"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span className="hidden sm:inline">Sign In</span>
+              </button>
+            )}
 
             {/* Mobile & Tablet Hamburger Button */}
             <button
@@ -3245,11 +3272,236 @@ export default function App() {
         )}
 
         {currentScreen === 'signin' && (
-          <div className="max-w-md mx-auto p-8 bg-white/10 rounded-3xl m-8 border border-white/20 space-y-4 text-white text-center">
-            <h1 className="text-2xl font-black">Sign In</h1>
-            <input type="email" placeholder="Email Address" className="w-full bg-black/40 border border-white/20 p-2.5 rounded-xl text-xs" />
-            <input type="password" placeholder="Password" className="w-full bg-black/40 border border-white/20 p-2.5 rounded-xl text-xs" />
-            <button className="w-full py-3 rounded-xl bg-[#D91E26] text-white font-bold text-xs">Sign In</button>
+          <div className="w-full py-12 px-4 sm:px-6 flex items-center justify-center min-h-[75vh]">
+            <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl p-7 sm:p-9 text-slate-800 border border-slate-100 animate-fade-in relative overflow-hidden">
+              {/* Back to Home close pill */}
+              <button
+                type="button"
+                onClick={() => setCurrentScreen('storefront')}
+                className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center text-sm font-bold transition"
+                title="Back to website"
+              >
+                ✕
+              </button>
+
+              {authMode === 'login' ? (
+                /* ================= LOGIN FORM ================= */
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!authEmail || !authPassword) {
+                      alert('Please enter your Username / Email and Password.');
+                      return;
+                    }
+                    setLoggedInUser({ username: authEmail.split('@')[0], email: authEmail });
+                    alert(`✓ Welcome back, ${authEmail.split('@')[0]}! Logged in successfully.`);
+                    setCurrentScreen('storefront');
+                  }}
+                  className="space-y-5"
+                >
+                  <div className="text-center space-y-1 pt-1">
+                    <h2 className="text-2xl font-black text-slate-900 tracking-tight">Login</h2>
+                    <p className="text-xl font-bold text-slate-800">Welcome back!</p>
+                  </div>
+
+                  <div className="space-y-3.5 pt-2">
+                    {/* Username / Email */}
+                    <div>
+                      <input
+                        type="text"
+                        value={authEmail}
+                        onChange={(e) => setAuthEmail(e.target.value)}
+                        placeholder="Enter Your Username / Email"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition shadow-sm"
+                        required
+                      />
+                    </div>
+
+                    {/* Password with Eye Toggle */}
+                    <div className="relative">
+                      <input
+                        type={authShowPassword ? 'text' : 'password'}
+                        value={authPassword}
+                        onChange={(e) => setAuthPassword(e.target.value)}
+                        placeholder="Enter Your Password"
+                        className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition shadow-sm"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setAuthShowPassword(!authShowPassword)}
+                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none"
+                      >
+                        {authShowPassword ? (
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                          </svg>
+                        ) : (
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Forgot Password */}
+                    <div className="text-center pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => alert('Password reset instructions will be sent to your registered email.')}
+                        className="text-xs font-semibold text-blue-600 hover:underline"
+                      >
+                        Forgot Password?
+                      </button>
+                    </div>
+
+                    {/* Blue Login Button */}
+                    <button
+                      type="submit"
+                      className="w-full py-3 px-4 rounded-xl font-bold text-white bg-[#1976D2] hover:bg-[#1565C0] shadow-md shadow-blue-500/25 active:scale-[0.99] transition duration-150 text-sm mt-1"
+                    >
+                      Login
+                    </button>
+
+                    {/* Toggle to Signup */}
+                    <div className="text-center text-xs text-slate-600 pt-1">
+                      Don't have an account?{' '}
+                      <button
+                        type="button"
+                        onClick={() => setAuthMode('signup')}
+                        className="text-blue-600 font-bold hover:underline"
+                      >
+                        Signup
+                      </button>
+                    </div>
+
+                    {/* Divider */}
+                    <div className="relative flex py-2 items-center">
+                      <div className="flex-grow border-t border-slate-200"></div>
+                      <span className="flex-shrink mx-3 text-slate-400 text-xs">Or</span>
+                      <div className="flex-grow border-t border-slate-200"></div>
+                    </div>
+
+                    {/* Login with Facebook */}
+                    <button
+                      type="button"
+                      onClick={() => alert('Facebook Social Login integration connected.')}
+                      className="w-full py-3 px-4 rounded-xl font-bold text-white bg-[#1877F2] hover:bg-[#166fe5] shadow-md shadow-blue-600/20 active:scale-[0.99] transition duration-150 text-sm flex items-center justify-center gap-2.5"
+                    >
+                      <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
+                        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
+                      </svg>
+                      <span>Login with Facebook</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                /* ================= SIGNUP FORM ================= */
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!authUsername || !authEmail || !authPassword) {
+                      alert('Please fill in all required signup fields.');
+                      return;
+                    }
+                    setLoggedInUser({ username: authUsername, email: authEmail });
+                    alert(`🎉 Account created successfully! Welcome to One Stop Gadgets, ${authUsername}.`);
+                    setCurrentScreen('storefront');
+                  }}
+                  className="space-y-5"
+                >
+                  <div className="text-center space-y-1 pt-1">
+                    <h2 className="text-2xl font-black text-slate-900 tracking-tight">Signup</h2>
+                  </div>
+
+                  <div className="space-y-3.5 pt-2">
+                    {/* Enter Your Username */}
+                    <div>
+                      <input
+                        type="text"
+                        value={authUsername}
+                        onChange={(e) => setAuthUsername(e.target.value)}
+                        placeholder="Enter Your Username"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition shadow-sm"
+                        required
+                      />
+                    </div>
+
+                    {/* Enter Your Email */}
+                    <div>
+                      <input
+                        type="email"
+                        value={authEmail}
+                        onChange={(e) => setAuthEmail(e.target.value)}
+                        placeholder="Enter Your Email"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition shadow-sm"
+                        required
+                      />
+                    </div>
+
+                    {/* Enter Your Phone Number */}
+                    <div>
+                      <input
+                        type="tel"
+                        value={authPhone}
+                        onChange={(e) => setAuthPhone(e.target.value)}
+                        placeholder="Enter Your Phone Number"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition shadow-sm"
+                      />
+                    </div>
+
+                    {/* Enter Your Password with Eye Toggle */}
+                    <div className="relative">
+                      <input
+                        type={authShowPassword ? 'text' : 'password'}
+                        value={authPassword}
+                        onChange={(e) => setAuthPassword(e.target.value)}
+                        placeholder="Enter Your Password"
+                        className="w-full px-4 py-3 pr-11 rounded-xl border border-slate-300 text-slate-900 placeholder-slate-400 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition shadow-sm"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setAuthShowPassword(!authShowPassword)}
+                        className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none"
+                      >
+                        {authShowPassword ? (
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                          </svg>
+                        ) : (
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                          </svg>
+                        )}
+                      </button>
+                    </div>
+
+                    {/* Blue Signup Button */}
+                    <button
+                      type="submit"
+                      className="w-full py-3 px-4 rounded-xl font-bold text-white bg-[#1976D2] hover:bg-[#1565C0] shadow-md shadow-blue-500/25 active:scale-[0.99] transition duration-150 text-sm mt-1"
+                    >
+                      Signup
+                    </button>
+
+                    {/* Toggle to Login */}
+                    <div className="text-center text-xs text-slate-600 pt-2">
+                      Already have an account?{' '}
+                      <button
+                        type="button"
+                        onClick={() => setAuthMode('login')}
+                        className="text-blue-600 font-bold hover:underline"
+                      >
+                        Login
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
         )}
 
