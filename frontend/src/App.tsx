@@ -78,7 +78,12 @@ export default function App() {
   const [authUsername, setAuthUsername] = useState('');
   const [authPhone, setAuthPhone] = useState('');
   const [authShowPassword, setAuthShowPassword] = useState(false);
-  const [loggedInUser, setLoggedInUser] = useState<{ username: string; email: string } | null>(null);
+  const [loggedInUser, setLoggedInUser] = useState<{ username: string; email: string; phone?: string } | null>(null);
+  const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
+  const [showEditDetailsModal, setShowEditDetailsModal] = useState(false);
+  const [editUsername, setEditUsername] = useState('');
+  const [editEmail, setEditEmail] = useState('');
+  const [editPhone, setEditPhone] = useState('');
 
   // Handle direct browser URL navigation and browser back/forward buttons
   useEffect(() => {
@@ -1384,23 +1389,62 @@ export default function App() {
               </svg>
             </button>
 
-            {/* Sign In / User Profile Button */}
+            {/* Sign In / User Profile Button with Dropdown */}
             {loggedInUser ? (
-              <div className="flex items-center gap-2">
-                <div className="h-[32px] sm:h-[36px] px-3 sm:px-4 rounded-full bg-emerald-600/90 text-white font-bold text-xs shadow-md flex items-center gap-1.5 shrink-0">
-                  <span>👤</span>
-                  <span className="hidden sm:inline font-bold">{loggedInUser.username}</span>
-                </div>
+              <div className="relative">
                 <button
                   type="button"
-                  onClick={() => {
-                    setLoggedInUser(null);
-                    alert('You have logged out.');
-                  }}
-                  className="text-[11px] text-slate-400 hover:text-white underline shrink-0"
+                  onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
+                  className="h-[32px] sm:h-[36px] px-3 sm:px-4 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md flex items-center gap-1.5 shrink-0 transition"
+                  title="My Account"
                 >
-                  Logout
+                  <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px]">👤</span>
+                  <span className="hidden sm:inline font-bold">{loggedInUser.username}</span>
+                  <svg className={`w-3.5 h-3.5 transition-transform ${profileDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
+                  </svg>
                 </button>
+
+                {/* Profile Dropdown Menu */}
+                {profileDropdownOpen && (
+                  <div className="absolute right-0 mt-2 w-56 bg-[#0d1527] border border-slate-700 rounded-2xl shadow-2xl py-2 z-50 animate-fade-in text-xs text-slate-200">
+                    <div className="px-4 py-3 border-b border-slate-800">
+                      <p className="text-white font-bold truncate">{loggedInUser.username}</p>
+                      <p className="text-slate-400 text-[11px] truncate mt-0.5">{loggedInUser.email}</p>
+                      {loggedInUser.phone && <p className="text-emerald-400 text-[10px] font-mono mt-0.5">{loggedInUser.phone}</p>}
+                    </div>
+
+                    <div className="py-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditUsername(loggedInUser.username);
+                          setEditEmail(loggedInUser.email);
+                          setEditPhone(loggedInUser.phone || '');
+                          setShowEditDetailsModal(true);
+                          setProfileDropdownOpen(false);
+                        }}
+                        className="w-full text-left px-4 py-2.5 hover:bg-slate-800/80 flex items-center gap-2.5 text-slate-200 hover:text-white transition"
+                      >
+                        <span className="text-blue-400">✏️</span>
+                        <span className="font-semibold">Edit Details</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setLoggedInUser(null);
+                          setProfileDropdownOpen(false);
+                          alert('You have logged out successfully.');
+                        }}
+                        className="w-full text-left px-4 py-2.5 hover:bg-red-500/10 flex items-center gap-2.5 text-red-400 hover:text-red-300 transition"
+                      >
+                        <span>🚪</span>
+                        <span className="font-semibold">Logout</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <button
@@ -3501,6 +3545,96 @@ export default function App() {
                   </div>
                 </form>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* EDIT USER DETAILS MODAL */}
+        {showEditDetailsModal && loggedInUser && (
+          <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative space-y-5 border border-slate-200 animate-fade-in text-slate-900">
+              <button
+                type="button"
+                onClick={() => setShowEditDetailsModal(false)}
+                className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center text-sm font-bold transition"
+              >
+                ✕
+              </button>
+
+              <div className="text-center space-y-1">
+                <div className="w-12 h-12 rounded-full bg-blue-50 text-blue-600 text-2xl flex items-center justify-center mx-auto shadow-sm">
+                  ✏️
+                </div>
+                <h3 className="text-xl font-black text-slate-900">Edit Profile Details</h3>
+                <p className="text-xs text-slate-500">Update your account username, email, or contact number.</p>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!editUsername.trim() || !editEmail.trim()) {
+                    alert('Username and Email cannot be empty.');
+                    return;
+                  }
+                  setLoggedInUser({
+                    username: editUsername.trim(),
+                    email: editEmail.trim(),
+                    phone: editPhone.trim()
+                  });
+                  setShowEditDetailsModal(false);
+                  alert('✓ Profile details updated successfully!');
+                }}
+                className="space-y-4 pt-1"
+              >
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Username</label>
+                  <input
+                    type="text"
+                    value={editUsername}
+                    onChange={(e) => setEditUsername(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Email Address</label>
+                  <input
+                    type="email"
+                    value={editEmail}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Phone Number</label>
+                  <input
+                    type="tel"
+                    value={editPhone}
+                    onChange={(e) => setEditPhone(e.target.value)}
+                    placeholder="e.g. +91 98765 43210"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-slate-900 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                  />
+                </div>
+
+                <div className="flex items-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowEditDetailsModal(false)}
+                    className="flex-1 py-2.5 px-4 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-100 transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 py-2.5 px-4 rounded-xl bg-[#1976D2] hover:bg-[#1565C0] text-xs font-bold text-white shadow-md shadow-blue-500/25 transition"
+                  >
+                    Save Changes
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}
