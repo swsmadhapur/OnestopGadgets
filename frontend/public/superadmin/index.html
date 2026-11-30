@@ -1375,12 +1375,6 @@
         showToast('Failed to reject submission.', 'error');
       }
     }
-        showToast(data.message || 'Rejected.', 'info');
-        loadSubmissions();
-      } catch (err) {
-        showToast('Failed to reject submission.', 'error');
-      }
-    }
 
     // --- 2. MANAGE PRODUCTS ---
     async function loadProducts() {
