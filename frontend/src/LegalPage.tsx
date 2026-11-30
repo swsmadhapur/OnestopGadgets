@@ -848,8 +848,6 @@ export default function LegalPage({ route, onNavigate, onBackToHome, onOpenPrici
               <span>🏠</span> <span>Home</span>
             </button>
             <span>/</span>
-            <span className="text-[#DC1F32] font-bold">Important Legal Documents</span>
-            <span>/</span>
             <span className="text-white font-extrabold">{page.title}</span>
           </div>
 
@@ -865,23 +863,6 @@ export default function LegalPage({ route, onNavigate, onBackToHome, onOpenPrici
             <div className="shrink-0 bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/20 text-xs font-bold text-amber-300 self-start md:self-auto">
               🗓️ Last Updated: {page.lastUpdated}
             </div>
-          </div>
-
-          {/* Quick Tabs to other 4 legal pages */}
-          <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pt-4 no-scrollbar border-t border-white/10 text-xs">
-            {allLegalPages.map(p => (
-              <button
-                key={p.id}
-                onClick={() => onNavigate(p.id)}
-                className={`px-3 py-1.5 rounded-lg whitespace-nowrap font-bold transition-all ${
-                  p.id === route
-                    ? 'bg-[#DC1F32] text-white shadow-md'
-                    : 'bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white'
-                }`}
-              >
-                {p.label}
-              </button>
-            ))}
           </div>
         </div>
       </div>

@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — One Stop Gadgets</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+  </style>
+</head>
+
+<body class="bg-[#070b13] text-slate-100 min-h-screen">
+
+  <!-- ================= AUTHENTICATION / LOGIN VIEW ================= -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-md w-full">
+        <!-- Brand Header with Logo -->
+        <div class="text-center mb-8">
+          <img src="/logo.jpg" alt="One Stop Gadgets" class="w-20 h-20 rounded-2xl mx-auto mb-3 object-contain border border-slate-700 shadow-xl shadow-red-500/20 bg-slate-900" onerror="this.outerHTML='<div class=\'w-16 h-16 rounded-2xl bg-gradient-to-tr from-red-600 to-blue-600 flex items-center justify-center font-black text-2xl text-white mx-auto mb-4\'>OSG</div>'">
+          <h1 class="text-2xl font-black text-white">Catalog Admin Login</h1>
+          <p class="text-xs text-red-500 font-semibold tracking-wider uppercase mt-1">One Stop Gadgets Management Portal</p>
+        </div>
+
+
+      <!-- Demo Credentials Banner -->
+      <div
+        class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-red-950/40 via-blue-950/40 to-slate-900 border border-slate-800 shadow-xl">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+            🔑 <span>Demo Login Credentials</span>
+          </span>
+          <button onclick="fillAdminDemo()"
+            class="px-2.5 py-1 rounded-lg bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white text-[11px] font-bold border border-red-500/30 transition">
+            Auto-Fill
+          </button>
+        </div>
+        <div class="space-y-1 font-mono text-xs text-slate-300">
+          <div class="flex justify-between">
+            <span class="text-slate-500">Email:</span>
+            <span class="text-white font-semibold selection:bg-red-500">admin@onestopgadgets.com</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Password:</span>
+            <span class="text-white font-semibold selection:bg-red-500">Admin@123</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Login Form Card -->
+      <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-8 shadow-2xl">
+        <form onsubmit="handleAdminLogin(event)" class="space-y-5">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Admin Email</label>
+            <input type="email" id="login-email" required placeholder="admin@onestopgadgets.com"
+              class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 text-sm focus:outline-none focus:border-red-500 transition">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Password</label>
+            <input type="password" id="login-password" required placeholder="••••••••"
+              class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 text-sm focus:outline-none focus:border-red-500 transition">
+          </div>
+
+          <div id="login-error"
+            class="hidden p-3 rounded-xl text-xs font-semibold bg-red-500/10 border border-red-500/30 text-red-400">
+          </div>
+
+          <button type="submit" id="btn-login-submit"
+            class="w-full py-3.5 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-600 text-white font-bold rounded-xl shadow-lg shadow-red-600/30 transition text-sm flex items-center justify-center gap-2">
+            <span>Sign In to Catalog Admin</span>
+          </button>
+        </form>
+
+        <div class="mt-6 pt-6 border-t border-slate-800/80 text-center">
+          <a href="/" class="text-xs text-slate-400 hover:text-white transition">← Back to Customer Website</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN ADMIN DASHBOARD (AFTER LOGIN) ================= -->
+  <div id="dashboard-view" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- Mobile Header Bar with Hamburger Menu (Visible on Mobile only) -->
+    <div class="md:hidden bg-[#0c1220] border-b border-slate-800 p-4 flex items-center justify-between sticky top-0 z-40">
+      <div class="flex items-center gap-3">
+        <img src="/logo.jpg" alt="Logo" class="w-9 h-9 rounded-xl object-contain border border-slate-700 bg-slate-900 shadow-md shrink-0">
+        <div>
+          <h1 class="text-sm font-bold text-white leading-tight">One Stop Gadgets</h1>
+          <p class="text-[10px] text-red-500 font-semibold uppercase">Admin Portal</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700">🌐 Site</a>
+        <button onclick="toggleAdminMobileMenu()" class="p-2 rounded-xl bg-slate-800 border border-slate-700 text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Left Sidebar (Collapsible on Mobile, Fixed on Desktop) -->
+    <aside id="admin-sidebar"
+      class="hidden md:flex w-full md:w-72 bg-[#0c1220] border-b md:border-b-0 md:border-r border-slate-800/80 flex-col justify-between shrink-0 md:min-h-screen md:sticky top-0 shadow-2xl z-30">
+      <div>
+        <!-- Brand Header with Logo (Desktop) -->
+        <div class="hidden md:flex p-5 border-b border-slate-800/80 items-center gap-3">
+          <img src="/logo.jpg" alt="Logo" class="w-11 h-11 rounded-xl object-contain border border-slate-700 bg-slate-900 shadow-md shrink-0" onerror="this.outerHTML='<div class=\'w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-blue-600 flex items-center justify-center font-black text-xl text-white\'>OSG</div>'">
+          <div>
+            <h1 class="text-base font-bold text-white leading-tight">One Stop Gadgets</h1>
+            <p class="text-[11px] text-red-500 font-semibold tracking-wider uppercase">Catalog Admin Portal</p>
+          </div>
+        </div>
+
+        <!-- Navigation Menu: Option 1 & Option 2 -->
+        <div class="p-4 space-y-2">
+          <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider px-3 mb-2">Menu Options</div>
+
+          <!-- Button 1: Add Product Image & Affiliate Link -->
+          <button id="btn-nav-add" onclick="switchView('add'); closeAdminMobileMenu();"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30 transition text-left">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Add Product</span>
+          </button>
+
+          <!-- Button 2: Remove Product Image & Affiliate Link -->
+          <button id="btn-nav-remove" onclick="switchView('remove'); closeAdminMobileMenu();"
+            class="w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            <span>Manage & Remove</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Down Sidebar Bottom: Option 3 - Logout -->
+      <div class="p-4 border-t border-slate-800/80 bg-[#090e18]">
+        <div class="px-3 py-2 mb-3 bg-slate-900/80 rounded-xl border border-slate-800 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span class="text-xs text-slate-400 font-medium">Logged in as Catalog Admin</span>
+        </div>
+        <button onclick="handleLogout()"
+          class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white rounded-xl text-sm font-bold border border-red-500/20 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+          </svg>
+          <span>Logout</span>
+        </button>
+
+        <a href="/" target="_blank"
+          class="w-full mt-2 flex items-center justify-center gap-2 px-4 py-2 bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-bold border border-slate-700 transition">
+          <span>🌐 Preview Live Site</span>
+          <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-4 sm:p-8 lg:p-12 overflow-y-auto w-full min-w-0">
+      <!-- Top Bar with Preview Website -->
+      <div class="flex items-center justify-end mb-8">
+        <a href="/" target="_blank"
+          class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-900/90 hover:bg-slate-800 text-white border border-slate-700 hover:border-slate-600 shadow-md transition">
+          <span>🌐 Preview Website</span>
+          <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+          </svg>
+        </a>
+      </div>
+
+      <!-- VIEW 1: Add Product Image & Affiliate Link -->
+      <div id="view-add" class="max-w-3xl">
+        <div class="bg-[#0d1527] border border-slate-800 rounded-2xl p-8 sm:p-10 shadow-2xl">
+          <h2 class="text-2xl font-bold text-white mb-2">Add Product Image & Affiliate Link</h2>
+          <p class="text-sm text-slate-400 mb-8">Upload a high-resolution product image and its corresponding affiliate
+            destination link.</p>
+
+          <form id="add-form" onsubmit="handleSaveAsset(event)" class="space-y-6">
+            <!-- Product Title -->
+            <div>
+              <label class="block text-sm font-semibold text-slate-300 mb-2">
+                Product Title / Name <span class="text-red-500">*</span>
+              </label>
+              <input type="text" id="product-title" name="title" required
+                placeholder="e.g. Apple iPhone 16 Pro Max or Anker Type-C Cable"
+                class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-red-500 transition text-sm">
+            </div>
+
+            <!-- Category & Price in 2 columns -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <label class="block text-sm font-semibold text-slate-300">
+                    Category <span class="text-red-500">*</span>
+                  </label>
+                  <button type="button" onclick="openAddCategoryModal()" class="text-xs font-bold text-red-400 hover:text-red-300 transition flex items-center gap-1">
+                    <span>+</span> Add New Category
+                  </button>
+                </div>
+                <select id="product-category" name="category" required
+                  class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white focus:outline-none focus:border-red-500 transition text-sm">
+                  <option value="Smartphones">Smartphones</option>
+                  <option value="Laptops & Computers">Laptops & Computers</option>
+                  <option value="Smartwatches">Smartwatches</option>
+                  <option value="Headphones & Earbuds">Headphones & Earbuds</option>
+                  <option value="Gaming & Consoles">Gaming & Consoles</option>
+                  <option value="Tablets">Tablets</option>
+                  <option value="Cameras & Accessories">Cameras & Accessories</option>
+                  <option value="Smart TVs">Smart TVs</option>
+                  <option value="Home Appliances">Home Appliances</option>
+                  <option value="Gadget Accessories" selected>Gadget Accessories</option>
+                </select>
+              </div>
+
+
+              <div>
+                <label class="block text-sm font-semibold text-slate-300 mb-2">
+                  Price Category / Tier <span class="text-red-500">*</span>
+                </label>
+                <select id="product-price" name="price_tier" required onchange="handlePriceTierChange(this.value)"
+                  class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white focus:outline-none focus:border-red-500 transition text-sm font-semibold text-amber-400">
+                  <option value="99">Under 99</option>
+                  <option value="199">Under 199</option>
+                  <option value="299">Under 299</option>
+                  <option value="399">Under 399</option>
+                  <option value="499">Under 499</option>
+                  <option value="599">Under 599</option>
+                  <option value="more_than_599">More than 599</option>
+                </select>
+                <!-- Exact Product Price Input (Always shown and updates placeholder based on selected tier) -->
+                <div class="mt-2.5">
+                  <label class="block text-xs font-semibold text-slate-400 mb-1">
+                    Exact Product Price (₹) <span class="text-red-500">*</span>
+                  </label>
+                  <input type="number" id="exact-price-input" name="price" required min="1" value="99"
+                    placeholder="Enter exact price (e.g. 79, 89, 99)"
+                    class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-red-500 transition text-sm font-semibold text-amber-400">
+                  <p id="price-hint-text" class="text-[11px] text-slate-500 mt-1">Specify exact price for this item
+                    (e.g. ₹49, ₹79, ₹89, ₹99)</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Product Image File Input with custom Choose File button & Live Preview -->
+            <div>
+              <label class="block text-sm font-semibold text-slate-300 mb-2">
+                Product Image <span class="text-red-500">*</span>
+              </label>
+              <div
+                class="relative flex items-center bg-[#070b13] border border-slate-800 rounded-xl px-3 py-2.5 focus-within:border-red-500 transition">
+                <label for="image-input"
+                  class="cursor-pointer px-4 py-2 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-600 text-white text-sm font-bold rounded-lg shrink-0 shadow-md transition">
+                  Choose File
+                </label>
+                <input type="file" id="image-input" name="image" accept="image/jpeg,image/png,image/webp" class="hidden"
+                  onchange="updateFileLabel(this)">
+                <span id="file-chosen-text" class="ml-4 text-sm text-slate-400 truncate">No file chosen</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-2">Accepted formats: JPG, PNG, WEBP (Max: 5MB)</p>
+              
+              <!-- Image Preview Box -->
+              <div id="add-image-preview-wrapper" class="hidden mt-3 p-3 bg-[#070b13] border border-slate-800 rounded-xl flex items-center gap-4">
+                <div class="relative w-20 h-20 rounded-lg overflow-hidden border border-slate-700 bg-slate-900 shrink-0">
+                  <img id="add-image-preview-img" src="" alt="Preview" class="w-full h-full object-cover">
+                </div>
+                <div>
+                  <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Image Selected Preview
+                  </div>
+                  <div id="add-image-preview-meta" class="text-[11px] text-slate-400 mt-1">Ready to upload</div>
+                  <button type="button" onclick="clearAddImagePreview()" class="text-xs text-red-400 hover:text-red-300 mt-1 font-semibold underline">Remove / Change</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Affiliate Destination Link -->
+            <div>
+              <label class="block text-sm font-semibold text-slate-300 mb-2">
+                Affiliate Destination Link <span class="text-red-500">*</span>
+              </label>
+              <input type="url" id="affiliate-url" name="affiliate_url" required
+                placeholder="https://amzn.to/... or https://fkrt.co/..."
+                class="w-full px-4 py-3.5 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-red-500 transition text-sm">
+            </div>
+
+            <!-- Status Message Container -->
+            <div id="status-message" class="hidden p-3.5 rounded-xl text-sm font-medium"></div>
+
+            <!-- Submit Button -->
+            <button type="submit" id="submit-btn"
+              class="w-full py-4 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-600 text-white font-bold rounded-xl shadow-lg shadow-red-600/30 transition text-base flex items-center justify-center gap-2">
+              <span>Save Product Image & Affiliate Link</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- RECENT ADDED PRODUCTS SECTION WITH PRODUCT COUNT, DATE FILTER & PREVIEW BUTTON -->
+        <div class="mt-8 bg-[#0d1527] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-lg font-bold text-white">Recently Added Products</h3>
+                <span id="recent-products-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-red-600 text-white">
+                  0 Products
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">Quickly view, preview, or edit your latest product submissions</p>
+            </div>
+
+            <!-- Date-wise Filter & Search -->
+            <div class="flex items-center gap-2">
+              <input type="date" id="recent-date-filter" onchange="renderRecentProducts()"
+                class="px-3 py-1.5 rounded-xl bg-[#070b13] border border-slate-800 text-white text-xs font-semibold focus:outline-none focus:border-red-500">
+              <button onclick="document.getElementById('recent-date-filter').value=''; renderRecentProducts();"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition" title="Clear Date">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div id="recent-products-list" class="mt-4 space-y-3">
+            <div class="text-center py-8 text-slate-500 text-xs">Loading recently added products...</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VIEW 2: Remove Product Image & Affiliate Link -->
+      <div id="view-remove" class="hidden max-w-4xl">
+        <div class="bg-[#0d1527] border border-slate-800 rounded-2xl p-8 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800 mb-6">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h2 class="text-2xl font-bold text-white">Manage & Remove Products</h2>
+                <span id="remove-products-count-badge" class="px-3 py-1 rounded-full text-xs font-black bg-blue-600 text-white">
+                  0 Products
+                </span>
+              </div>
+              <p class="text-sm text-slate-400 mt-1">Select an item to preview, edit details, or remove from catalog.</p>
+            </div>
+
+            <!-- Date-wise filter for Remove section -->
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-slate-400">Filter by Date:</span>
+              <input type="date" id="remove-date-filter" onchange="filterRemoveSubmissions()"
+                class="px-3 py-2 rounded-xl bg-[#070b13] border border-slate-800 text-white text-xs font-semibold focus:outline-none focus:border-red-500">
+              <button onclick="document.getElementById('remove-date-filter').value=''; filterRemoveSubmissions();"
+                class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div id="submissions-list" class="space-y-4">
+            <div class="text-center py-12 text-slate-500">Loading catalog submissions...</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- VIEW PRODUCT DETAILS / PREVIEW POPUP MODAL -->
+  <div id="preview-product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="bg-[#0d1527] border border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-bold text-sm">👁️</span>
+          <h3 class="text-base font-bold text-white">Product Preview</h3>
+        </div>
+        <button type="button" onclick="closePreviewModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+
+      <!-- Content -->
+      <div class="p-6 space-y-4 overflow-y-auto">
+        <div class="w-full h-52 rounded-xl bg-white flex items-center justify-center overflow-hidden border border-slate-200 p-2 shadow-inner">
+          <img id="preview-modal-img" src="/logo.jpg" alt="Product" class="w-full h-full object-contain">
+        </div>
+        <div>
+          <span id="preview-modal-cat" class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30">
+            Category
+          </span>
+          <h4 id="preview-modal-title" class="text-lg font-black text-white mt-2 leading-tight">Product Title</h4>
+          <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-800">
+            <div>
+              <span class="text-xs text-slate-400">Offer Price</span>
+              <div id="preview-modal-price" class="text-2xl font-black text-emerald-400">₹99</div>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400">Status</span>
+              <div id="preview-modal-status" class="text-xs font-black uppercase text-amber-400">Pending</div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800">
+            <span class="text-xs text-slate-400 block mb-1">Affiliate Destination Link:</span>
+            <a id="preview-modal-link" href="#" target="_blank" class="text-xs text-blue-400 hover:underline break-all font-mono block">
+              https://...
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="px-6 py-3.5 border-t border-slate-800 bg-[#090e18] flex items-center justify-end">
+        <button type="button" onclick="closePreviewModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white transition">
+          Close Preview
+        </button>
+      </div>
+    </div>
+  </div>
+  <div id="edit-product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="bg-[#0d1527] border border-slate-800 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-sm">✏️</span>
+          <div>
+            <h3 class="text-base font-bold text-white">Edit Product Submission</h3>
+            <p class="text-xs text-slate-400">Update product information and replace image if needed</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeEditModal()" class="w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-6 overflow-y-auto space-y-5">
+        <input type="hidden" id="edit-sub-id">
+
+        <!-- Image Preview & Replacement Section -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-2">Product Image & Live Preview</label>
+          <div class="flex items-center gap-4 p-3 bg-[#070b13] border border-slate-800 rounded-xl">
+            <div class="relative w-20 h-20 rounded-lg overflow-hidden border border-slate-700 bg-slate-900 shrink-0">
+              <img id="edit-image-preview" src="/logo.jpg" alt="Preview" class="w-full h-full object-cover">
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-blue-500"></span> Current / Selected Preview
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">Click below to choose a replacement image</p>
+              <div class="mt-2 flex items-center gap-2">
+                <label for="edit-image-file" class="cursor-pointer px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg transition border border-slate-700">
+                  Replace Image
+                </label>
+                <input type="file" id="edit-image-file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="previewEditImage(this)">
+                <span id="edit-image-chosen" class="text-xs text-slate-400 truncate">No new image selected</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Title -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Product Title / Name <span class="text-red-500">*</span></label>
+          <input type="text" id="edit-title" required class="w-full px-4 py-2.5 bg-[#070b13] border border-slate-800 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm">
+        </div>
+
+        <!-- Category & Price in 2 Columns -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Category <span class="text-red-500">*</span></label>
+            <select id="edit-category" class="w-full px-4 py-2.5 bg-[#070b13] border border-slate-800 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm">
+              <option value="Smartphones">Smartphones</option>
+              <option value="Laptops & Computers">Laptops & Computers</option>
+              <option value="Smartwatches">Smartwatches</option>
+              <option value="Headphones & Earbuds">Headphones & Earbuds</option>
+              <option value="Gaming & Consoles">Gaming & Consoles</option>
+              <option value="Tablets">Tablets</option>
+              <option value="Cameras & Accessories">Cameras & Accessories</option>
+              <option value="Smart TVs">Smart TVs</option>
+              <option value="Home Appliances">Home Appliances</option>
+              <option value="Gadget Accessories">Gadget Accessories</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Exact Price (₹) <span class="text-red-500">*</span></label>
+            <input type="number" id="edit-price" min="1" required class="w-full px-4 py-2.5 bg-[#070b13] border border-slate-800 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm font-semibold text-amber-400">
+          </div>
+        </div>
+
+        <!-- Affiliate URL -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">Affiliate Destination Link <span class="text-red-500">*</span></label>
+          <input type="url" id="edit-affiliate-url" required class="w-full px-4 py-2.5 bg-[#070b13] border border-slate-800 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm font-mono">
+        </div>
+
+        <div id="edit-error-msg" class="hidden p-3 rounded-xl text-xs bg-red-500/10 border border-red-500/30 text-red-400"></div>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-6 py-4 border-t border-slate-800 flex items-center justify-end gap-3 bg-[#0a0f1d]">
+        <button type="button" onclick="closeEditModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition">Cancel</button>
+        <button type="button" id="save-edit-btn" onclick="saveEditedSubmission()" class="px-5 py-2 rounded-xl text-sm font-bold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/30 transition flex items-center gap-2">
+          <span>Save Changes</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleAdminMobileMenu() {
+      const sidebar = document.getElementById('admin-sidebar');
+      sidebar.classList.toggle('hidden');
+    }
+
+    function closeAdminMobileMenu() {
+      if (window.innerWidth < 768) {
+        document.getElementById('admin-sidebar').classList.add('hidden');
+      }
+    }
+
+    // Authentication Check on Load
+    function checkAdminAuth() {
+      const isAuth = sessionStorage.getItem('osg_admin_logged_in');
+      if (isAuth === 'true') {
+        showDashboard();
+      } else {
+        showLogin();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', checkAdminAuth);
+    } else {
+      checkAdminAuth();
+    }
+    window.addEventListener('load', checkAdminAuth);
+
+    function fillAdminDemo() {
+      document.getElementById('login-email').value = 'admin@onestopgadgets.com';
+      document.getElementById('login-password').value = 'Admin@123';
+    }
+
+    function handleAdminLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const pass = document.getElementById('login-password').value.trim();
+      const err = document.getElementById('login-error');
+
+      // Validating against Admin account credentials
+      if ((email === 'admin@onestopgadgets.com' || email === 'admin') && pass === 'Admin@123') {
+        sessionStorage.setItem('osg_admin_logged_in', 'true');
+        err.classList.add('hidden');
+        showDashboard();
+      } else {
+        err.classList.remove('hidden');
+        err.innerText = 'Invalid credentials. Please use the demo credentials provided above.';
+      }
+    }
+
+    function showDashboard() {
+      document.getElementById('login-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+      loadDynamicCategories();
+      fetchSubmissions();
+    }
+
+    function showLogin() {
+      document.getElementById('dashboard-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+    }
+
+    function handleLogout() {
+      if (confirm('Are you sure you want to log out of Catalog Admin?')) {
+        sessionStorage.removeItem('osg_admin_logged_in');
+        showLogin();
+      }
+    }
+
+    function handlePriceTierChange(val) {
+      const input = document.getElementById('exact-price-input');
+      const hint = document.getElementById('price-hint-text');
+
+      if (val === '99') {
+        input.value = '99';
+        input.min = '1';
+        input.max = '99';
+        input.placeholder = 'Enter exact price (e.g. 49, 79, 89, 99)';
+        hint.innerText = 'For "Under 99" deals, enter exact price (₹1 – ₹99)';
+      } else if (val === '199') {
+        input.value = '199';
+        input.min = '1';
+        input.max = '199';
+        input.placeholder = 'Enter exact price (e.g. 129, 149, 199)';
+        hint.innerText = 'For "Under 199" deals, enter exact price up to ₹199';
+      } else if (val === '299') {
+        input.value = '299';
+        input.min = '1';
+        input.max = '299';
+        input.placeholder = 'Enter exact price (e.g. 249, 279, 299)';
+        hint.innerText = 'For "Under 299" deals, enter exact price up to ₹299';
+      } else if (val === '399') {
+        input.value = '399';
+        input.min = '1';
+        input.max = '399';
+        input.placeholder = 'Enter exact price (e.g. 349, 379, 399)';
+        hint.innerText = 'For "Under 399" deals, enter exact price up to ₹399';
+      } else if (val === '499') {
+        input.value = '499';
+        input.min = '1';
+        input.max = '499';
+        input.placeholder = 'Enter exact price (e.g. 449, 479, 499)';
+        hint.innerText = 'For "Under 499" deals, enter exact price up to ₹499';
+      } else if (val === '599') {
+        input.value = '599';
+        input.min = '1';
+        input.max = '599';
+        input.placeholder = 'Enter exact price (e.g. 549, 579, 599)';
+        hint.innerText = 'For "Under 599" deals, enter exact price up to ₹599';
+      } else if (val === 'more_than_599') {
+        input.value = '999';
+        input.min = '600';
+        input.removeAttribute('max');
+        input.placeholder = 'Enter amount (e.g. 999, 1499, 54990)';
+        hint.innerText = 'For "More than 599" deals, enter any price ≥ ₹600';
+      }
+      input.focus();
+    }
+
+    function updateFileLabel(input) {
+      const label = document.getElementById('file-chosen-text');
+      const previewWrapper = document.getElementById('add-image-preview-wrapper');
+      const previewImg = document.getElementById('add-image-preview-img');
+      const previewMeta = document.getElementById('add-image-preview-meta');
+
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        label.innerText = file.name;
+        label.classList.remove('text-slate-400');
+        label.classList.add('text-white', 'font-medium');
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          previewImg.src = e.target.result;
+          previewMeta.innerText = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+          previewWrapper.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      } else {
+        clearAddImagePreview();
+      }
+    }
+
+    function clearAddImagePreview() {
+      const input = document.getElementById('image-input');
+      const label = document.getElementById('file-chosen-text');
+      const previewWrapper = document.getElementById('add-image-preview-wrapper');
+      const previewImg = document.getElementById('add-image-preview-img');
+      
+      input.value = '';
+      label.innerText = 'No file chosen';
+      label.classList.remove('text-white', 'font-medium');
+      label.classList.add('text-slate-400');
+      previewImg.src = '';
+      previewWrapper.classList.add('hidden');
+    }
+
+    function switchView(view) {
+      const isAdd = view === 'add';
+      const viewAdd = document.getElementById('view-add');
+      const viewRemove = document.getElementById('view-remove');
+      if (viewAdd) viewAdd.classList.toggle('hidden', !isAdd);
+      if (viewRemove) viewRemove.classList.toggle('hidden', isAdd);
+
+      // Update Sidebar buttons
+      const btnAdd = document.getElementById('btn-nav-add');
+      const btnRemove = document.getElementById('btn-nav-remove');
+      if (btnAdd) {
+        btnAdd.className = isAdd
+          ? 'w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30 transition text-left'
+          : 'w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left';
+      }
+
+      if (btnRemove) {
+        btnRemove.className = !isAdd
+          ? 'w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30 transition text-left'
+          : 'w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left';
+      }
+
+      // Safe update for Top Pills if present
+      const pillAdd = document.getElementById('pill-add');
+      const pillRemove = document.getElementById('pill-remove');
+      if (pillAdd) {
+        pillAdd.className = isAdd
+          ? 'px-5 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30'
+          : 'px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-900/90 text-slate-400 hover:text-white border border-slate-800 transition';
+      }
+      if (pillRemove) {
+        pillRemove.className = !isAdd
+          ? 'px-5 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30'
+          : 'px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-900/90 text-slate-400 hover:text-white border border-slate-800 transition';
+      }
+
+      fetchSubmissions();
+    }
+
+    async function loadDynamicCategories() {
+      try {
+        const res = await fetch('/api/v1/categories');
+        const data = await res.json();
+        if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+          const select = document.getElementById('product-category');
+          const editSelect = document.getElementById('edit-category');
+          
+          const optionsHtml = data.data.map(c => `
+            <option value="${c.name}">${c.icon || '📦'} ${c.name}</option>
+          `).join('');
+
+          if (select) select.innerHTML = optionsHtml;
+          if (editSelect) editSelect.innerHTML = optionsHtml;
+        }
+      } catch (err) {}
+    }
+
+    function openAddCategoryModal() {
+      const name = prompt('Enter new Category Name (e.g., Drone Tech, VR Headsets, Audio Wearables):');
+      if (!name || !name.trim()) return;
+      const icon = prompt('Enter an emoji icon for this category (e.g. 🛸, 🥽, 🎧):', '⚡') || '⚡';
+      createCategory(name.trim(), icon.trim());
+    }
+
+    async function createCategory(name, icon) {
+      try {
+        const res = await fetch('/api/v1/categories', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, icon })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert('✓ ' + data.message);
+          await loadDynamicCategories();
+          document.getElementById('product-category').value = name;
+        } else {
+          alert(data.message || 'Error creating category.');
+        }
+      } catch (e) {
+        alert('Failed to connect to server.');
+      }
+    }
+
+    // Call on load
+    window.addEventListener('DOMContentLoaded', loadDynamicCategories);
+
+
+    async function handleSaveAsset(e) {
+      e.preventDefault();
+      const form = document.getElementById('add-form');
+      const fileInput = document.getElementById('image-input');
+      const urlInput = document.getElementById('affiliate-url');
+      const btn = document.getElementById('submit-btn');
+      const msg = document.getElementById('status-message');
+
+      if (!fileInput.files || !fileInput.files[0]) {
+        msg.className = 'p-3.5 rounded-xl text-sm font-medium bg-red-500/10 border border-red-500/30 text-red-400 block';
+        msg.innerText = 'Please select a product image file.';
+        return;
+      }
+
+      if (!urlInput.value || !urlInput.value.startsWith('http')) {
+        msg.className = 'p-3.5 rounded-xl text-sm font-medium bg-red-500/10 border border-red-500/30 text-red-400 block';
+        msg.innerText = 'Please enter a valid affiliate URL starting with http:// or https://';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Saving Product Image & Affiliate Link...';
+      msg.className = 'hidden';
+
+      const formData = new FormData(form);
+      const exactPrice = document.getElementById('exact-price-input').value;
+      formData.set('price', exactPrice || '99');
+
+      try {
+        const res = await fetch('/api/v1/admin/submissions', {
+          method: 'POST',
+          body: formData
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          msg.className = 'p-3.5 rounded-xl text-sm font-medium bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 block';
+          msg.innerText = '✓ ' + (data.message || 'Product image and affiliate link saved successfully!');
+          form.reset();
+          clearAddImagePreview();
+          fetchSubmissions();
+        } else {
+          msg.className = 'p-3.5 rounded-xl text-sm font-medium bg-red-500/10 border border-red-500/30 text-red-400 block';
+          msg.innerText = data.message || 'Error saving asset.';
+        }
+      } catch (err) {
+        msg.className = 'p-3.5 rounded-xl text-sm font-medium bg-red-500/10 border border-red-500/30 text-red-400 block';
+        msg.innerText = 'Error connecting to server. Please try again.';
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Save Product Image & Affiliate Link';
+      }
+    }
+
+    let currentSubmissions = [];
+
+    async function fetchSubmissions() {
+      try {
+        const res = await fetch('/api/v1/admin/submissions');
+        const data = await res.json();
+        if (data.success && data.data && data.data.length > 0) {
+          currentSubmissions = data.data;
+        } else {
+          currentSubmissions = [];
+        }
+        renderRecentProducts();
+        filterRemoveSubmissions();
+      } catch (err) {
+        document.getElementById('recent-products-list').innerHTML = '<div class="text-center py-6 text-red-400 text-xs">Failed to load recent products.</div>';
+        document.getElementById('submissions-list').innerHTML = '<div class="text-center py-12 text-red-400">Failed to load catalog submissions.</div>';
+      }
+    }
+
+    function renderRecentProducts() {
+      const listEl = document.getElementById('recent-products-list');
+      const badge = document.getElementById('recent-products-count-badge');
+      const dateFilter = document.getElementById('recent-date-filter').value;
+
+      let items = currentSubmissions;
+      if (dateFilter) {
+        items = items.filter(i => {
+          if (!i.created_at) return false;
+          const d = i.created_at.split('T')[0].split(' ')[0];
+          return d === dateFilter;
+        });
+      }
+
+      badge.innerText = `${items.length} Product${items.length === 1 ? '' : 's'}`;
+
+      if (items.length === 0) {
+        listEl.innerHTML = '<div class="text-center py-6 text-slate-500 text-xs">No products match this date filter.</div>';
+        return;
+      }
+
+      // Display top 5 recent products
+      listEl.innerHTML = items.slice(0, 5).map(item => {
+        const dateStr = item.created_at ? item.created_at.split('T')[0].split(' ')[0] : 'Today';
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between p-3.5 rounded-xl bg-[#070b13] border border-slate-800 gap-3 hover:border-slate-700 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <img src="${item.image_path}" alt="Product" class="w-14 h-14 rounded-lg object-contain bg-white border border-slate-700 shrink-0 p-1" onerror="this.src='/logo.jpg'">
+              <div class="min-w-0">
+                <div class="font-bold text-white text-xs sm:text-sm truncate max-w-sm">${item.title || 'Product'}</div>
+                <div class="text-[11px] text-slate-400 flex items-center gap-2 mt-0.5 font-mono">
+                  <span>📅 ${dateStr}</span> · <span class="text-blue-400 font-semibold">${item.category}</span> · <span class="text-emerald-400 font-bold">${item.price || ('₹' + (item.numeric_price || ''))}</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+              <button onclick="openPreviewModal(${item.id})" class="px-3 py-1.5 bg-emerald-600/10 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded-lg text-xs font-bold transition border border-emerald-500/20 flex items-center gap-1">
+                <span>👁️</span> <span>Preview</span>
+              </button>
+              <button onclick="openEditModal(${item.id})" class="px-3 py-1.5 bg-blue-600/10 hover:bg-blue-600 text-blue-400 hover:text-white rounded-lg text-xs font-bold transition border border-blue-500/20">
+                ✏️ Edit
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function filterRemoveSubmissions() {
+      const container = document.getElementById('submissions-list');
+      const badge = document.getElementById('remove-products-count-badge');
+      const dateFilter = document.getElementById('remove-date-filter').value;
+
+      let items = currentSubmissions;
+      if (dateFilter) {
+        items = items.filter(i => {
+          if (!i.created_at) return false;
+          const d = i.created_at.split('T')[0].split(' ')[0];
+          return d === dateFilter;
+        });
+      }
+
+      badge.innerText = `${items.length} Product${items.length === 1 ? '' : 's'}`;
+
+      if (items.length === 0) {
+        container.innerHTML = '<div class="text-center py-12 text-slate-500">No active products match this date filter.</div>';
+        return;
+      }
+
+      container.innerHTML = items.map(item => {
+        const dateStr = item.created_at ? item.created_at.split('T')[0].split(' ')[0] : 'Recent';
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between p-4 rounded-xl bg-[#070b13] border border-slate-800 gap-4 hover:border-slate-700 transition">
+            <div class="flex items-center gap-4 min-w-0">
+              <img src="${item.image_path}" alt="Product" class="w-16 h-16 rounded-xl object-contain bg-white border border-slate-700 shrink-0 p-1" onerror="this.src='/logo.jpg'">
+              <div class="min-w-0">
+                <div class="font-bold text-white text-sm truncate max-w-md">${item.title || 'Product Deal'}</div>
+                <div class="text-[11px] font-mono text-slate-400 mb-1">
+                  ID #${item.id} · 📅 <span class="text-slate-300 font-semibold">${dateStr}</span> · <span class="text-blue-400 font-semibold">${item.category}</span> · <span class="text-emerald-400 font-bold">${item.price || ('₹' + (item.numeric_price || ''))}</span> · Status: <span class="${item.status === 'approved' ? 'text-emerald-400' : 'text-amber-400'} font-bold uppercase">${item.status}</span>
+                </div>
+                <a href="${item.affiliate_url}" target="_blank" class="text-xs text-blue-400 hover:underline truncate block max-w-md font-mono">${item.affiliate_url} ↗</a>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 self-end sm:self-center shrink-0">
+              <button onclick="openPreviewModal(${item.id})" class="px-3 py-2 bg-emerald-600/10 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded-xl text-xs font-bold transition border border-emerald-500/20 flex items-center gap-1">
+                <span>👁️</span> <span>Preview</span>
+              </button>
+              <button onclick="openEditModal(${item.id})" class="px-3.5 py-2 bg-blue-600/10 hover:bg-blue-600 text-blue-400 hover:text-white rounded-xl text-xs font-bold transition border border-blue-500/20">
+                ✏️ Edit
+              </button>
+              <button onclick="deleteSubmission(${item.id})" class="px-3.5 py-2 bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white rounded-xl text-xs font-bold transition border border-red-500/20">
+                🗑️ Remove
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // PRODUCT PREVIEW MODAL POPUP
+    function openPreviewModal(id) {
+      const item = currentSubmissions.find(s => s.id == id);
+      if (!item) return;
+
+      const img = document.getElementById('preview-modal-img');
+      img.src = item.image_path || '/logo.jpg';
+      img.onerror = () => { img.src = '/logo.jpg'; };
+
+      document.getElementById('preview-modal-title').innerText = item.title || 'Product Deal';
+      document.getElementById('preview-modal-cat').innerText = item.category || 'Gadgets';
+      document.getElementById('preview-modal-price').innerText = item.price || ('₹' + (item.numeric_price || '99'));
+      
+      const statusEl = document.getElementById('preview-modal-status');
+      statusEl.innerText = (item.status || 'Pending').toUpperCase();
+      statusEl.className = item.status === 'approved' ? 'text-xs font-black uppercase text-emerald-400' : 'text-xs font-black uppercase text-amber-400';
+
+      const linkEl = document.getElementById('preview-modal-link');
+      linkEl.href = item.affiliate_url || '#';
+      linkEl.innerText = item.affiliate_url || 'No link provided';
+
+      document.getElementById('preview-product-modal').classList.remove('hidden');
+    }
+
+    function closePreviewModal() {
+      document.getElementById('preview-product-modal').classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    // Modal Edit with Image Preview & Replacement
+    function openEditModal(id) {
+      const item = currentSubmissions.find(s => s.id == id);
+      if (!item) return;
+
+      document.getElementById('edit-sub-id').value = item.id;
+      document.getElementById('edit-title').value = item.title || '';
+      document.getElementById('edit-category').value = item.category || 'Smartphones';
+      document.getElementById('edit-price').value = item.numeric_price || 99;
+      document.getElementById('edit-affiliate-url').value = item.affiliate_url || '';
+      
+      // Setup image preview
+      const imgPreview = document.getElementById('edit-image-preview');
+      imgPreview.src = item.image_path || '/logo.jpg';
+      imgPreview.onerror = () => { imgPreview.src = '/logo.jpg'; };
+
+      // Reset file input
+      document.getElementById('edit-image-file').value = '';
+      document.getElementById('edit-image-chosen').innerText = 'No new image selected';
+      document.getElementById('edit-error-msg').classList.add('hidden');
+
+      document.getElementById('edit-product-modal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-product-modal').classList.add('hidden');
+    }
+
+    function previewEditImage(input) {
+      const chosenLabel = document.getElementById('edit-image-chosen');
+      const imgPreview = document.getElementById('edit-image-preview');
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        chosenLabel.innerText = file.name;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          imgPreview.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      } else {
+        chosenLabel.innerText = 'No new image selected';
+      }
+    }
+
+    async function saveEditedSubmission() {
+      const id = document.getElementById('edit-sub-id').value;
+      const title = document.getElementById('edit-title').value.trim();
+      const category = document.getElementById('edit-category').value;
+      const price = document.getElementById('edit-price').value;
+      const affiliateUrl = document.getElementById('edit-affiliate-url').value.trim();
+      const fileInput = document.getElementById('edit-image-file');
+      const errMsg = document.getElementById('edit-error-msg');
+      const btn = document.getElementById('save-edit-btn');
+
+      if (!title || !price || !affiliateUrl) {
+        errMsg.innerText = 'Please fill in all required fields (Title, Price, Affiliate Link).';
+        errMsg.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<span>Saving...</span>';
+      errMsg.classList.add('hidden');
+
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('category', category);
+      formData.append('price', price);
+      formData.append('affiliate_url', affiliateUrl);
+
+      if (fileInput.files && fileInput.files[0]) {
+        formData.append('image', fileInput.files[0]);
+      }
+
+      try {
+        const res = await fetch('/api/v1/admin/submissions/' + id, {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          closeEditModal();
+          alert('✓ ' + (data.message || 'Product updated successfully!'));
+          fetchSubmissions();
+        } else {
+          errMsg.innerText = data.message || 'Failed to update product.';
+          errMsg.classList.remove('hidden');
+        }
+      } catch (err) {
+        errMsg.innerText = 'Failed to connect to server.';
+        errMsg.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>Save Changes</span>';
+      }
+    }
+
+
+    async function deleteSubmission(id) {
+      if (!confirm('Are you sure you want to remove this product image and affiliate link?')) return;
+      try {
+        const res = await fetch('/api/v1/admin/submissions/' + id, { method: 'DELETE' });
+        const data = await res.json();
+        alert(data.message || 'Removed successfully');
+        fetchSubmissions();
+      } catch (err) {
+        alert('Failed to remove asset.');
+      }
+    }
+  </script>
+</body>
+
+</html>

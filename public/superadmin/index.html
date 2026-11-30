@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Super Admin Dashboard — One Stop Gadgets</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    /* Modern Toast Notification Container */
+    #sa-toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .sa-toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 300px;
+      max-width: 420px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(12px);
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      animation: saToastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      transition: all 0.25s ease;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .sa-toast.sa-toast-success {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.95), rgba(5, 150, 105, 0.95));
+      border-color: rgba(52, 211, 153, 0.4);
+    }
+    .sa-toast.sa-toast-error {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.95), rgba(220, 38, 38, 0.95));
+      border-color: rgba(248, 113, 113, 0.4);
+    }
+    .sa-toast.sa-toast-info {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(37, 99, 235, 0.95));
+      border-color: rgba(96, 165, 250, 0.4);
+    }
+    @keyframes saToastIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes saToastOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(15px) scale(0.95); }
+    }
+  </style>
+</head>
+<body class="bg-[#070b13] text-slate-100 min-h-screen">
+
+  <!-- ================= SUPERADMIN AUTHENTICATION / LOGIN VIEW ================= -->
+  <div id="sa-login-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="max-w-md w-full">
+      <!-- Brand Header with Logo -->
+      <div class="text-center mb-8">
+        <img src="/logo.jpg" alt="One Stop Gadgets" class="w-20 h-20 rounded-2xl mx-auto mb-3 object-contain border border-slate-700 shadow-xl shadow-blue-500/20 bg-slate-900" onerror="this.outerHTML='<div class=\'w-16 h-16 rounded-2xl bg-gradient-to-tr from-red-600 to-blue-600 flex items-center justify-center font-black text-2xl text-white mx-auto mb-4\'>OSG</div>'">
+        <h1 class="text-2xl font-black text-white">Super Admin Console</h1>
+        <p class="text-xs text-blue-400 font-semibold tracking-wider uppercase mt-1">Master Executive Management Portal</p>
+      </div>
+
+
+      <!-- Demo Credentials Banner -->
+      <div class="mb-6 p-4 rounded-2xl bg-gradient-to-r from-blue-950/40 via-red-950/40 to-slate-900 border border-slate-800 shadow-xl">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+            🔑 <span>Demo Master Credentials</span>
+          </span>
+          <button onclick="fillSuperAdminDemo()" class="px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600 text-blue-400 hover:text-white text-[11px] font-bold border border-blue-500/30 transition">
+            Auto-Fill
+          </button>
+        </div>
+        <div class="space-y-1 font-mono text-xs text-slate-300">
+          <div class="flex justify-between">
+            <span class="text-slate-500">SuperAdmin Email:</span>
+            <span class="text-white font-semibold selection:bg-blue-500">superadmin@onestopgadgets.com</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-500">Master Password:</span>
+            <span class="text-white font-semibold selection:bg-blue-500">SuperAdmin@123</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Login Form Card -->
+      <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-8 shadow-2xl">
+        <form onsubmit="handleSuperAdminLogin(event)" class="space-y-5">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Executive Email</label>
+            <input type="email" id="sa-login-email" required placeholder="superadmin@onestopgadgets.com"
+              class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 text-sm focus:outline-none focus:border-blue-500 transition">
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Password</label>
+            <input type="password" id="sa-login-password" required placeholder="••••••••"
+              class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 text-sm focus:outline-none focus:border-blue-500 transition">
+          </div>
+
+          <div id="sa-login-error" class="hidden p-3 rounded-xl text-xs font-semibold bg-red-500/10 border border-red-500/30 text-red-400"></div>
+
+          <button type="submit" id="btn-sa-login-submit" class="w-full py-3.5 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold rounded-xl shadow-lg shadow-blue-600/30 transition text-sm flex items-center justify-center gap-2">
+            <span>Access Super Admin Console</span>
+          </button>
+        </form>
+
+        <div class="mt-6 pt-6 border-t border-slate-800/80 text-center">
+          <a href="/" class="text-xs text-slate-400 hover:text-white transition">← Back to Customer Website</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= SUPERADMIN DASHBOARD (AFTER LOGIN) ================= -->
+  <div id="sa-dashboard-view" class="hidden min-h-screen flex flex-col md:flex-row">
+    <!-- Mobile Header Bar (Mobile only) -->
+    <div class="md:hidden bg-[#0c1220] border-b border-slate-800 p-4 flex items-center justify-between sticky top-0 z-40">
+      <div class="flex items-center gap-3">
+        <img src="/logo.jpg" alt="Logo" class="w-9 h-9 rounded-xl object-contain border border-slate-700 bg-slate-900 shadow-md shrink-0">
+        <div>
+          <h1 class="text-sm font-bold text-white leading-tight">One Stop Gadgets</h1>
+          <p class="text-[10px] text-blue-400 font-semibold uppercase">SuperAdmin</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/" target="_blank" class="px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-bold border border-slate-700">🌐 Site</a>
+        <button onclick="toggleSaMobileMenu()" class="p-2 rounded-xl bg-slate-800 border border-slate-700 text-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Sidebar (Collapsible on Mobile, Fixed on Desktop) -->
+    <aside id="sa-sidebar" class="hidden md:flex w-full md:w-64 bg-[#0c1220] border-b md:border-b-0 md:border-r border-slate-800/80 flex-col justify-between shrink-0 md:min-h-screen md:sticky top-0 shadow-2xl z-30">
+      <div>
+        <!-- Desktop Brand Header -->
+        <div class="hidden md:flex p-5 border-b border-slate-800/80 items-center gap-3">
+          <img src="/logo.jpg" alt="Logo" class="w-11 h-11 rounded-xl object-contain border border-slate-700 bg-slate-900 shadow-md shrink-0" onerror="this.outerHTML='<div class=\'w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-blue-600 flex items-center justify-center font-black text-xl text-white\'>OSG</div>'">
+          <div>
+            <h1 class="text-sm font-bold text-white leading-tight">One Stop Gadgets</h1>
+            <p class="text-[10px] text-blue-400 font-semibold tracking-wider uppercase">Super Admin Portal</p>
+          </div>
+        </div>
+
+        <nav class="p-4 space-y-1.5 text-sm font-semibold">
+          <button onclick="switchTab('overview'); closeSaMobileMenu();" id="nav-overview" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold shadow-md shadow-red-600/20 text-left transition">
+            <span>📊</span> Dashboard Overview
+          </button>
+          <button onclick="switchTab('add-product'); closeSaMobileMenu();" id="nav-add-product" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span>➕</span> Add Product (Direct)
+          </button>
+          <button onclick="switchTab('products'); closeSaMobileMenu();" id="nav-products" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span>🏷️</span> Manage & Delete
+          </button>
+          <button onclick="switchTab('submissions'); closeSaMobileMenu();" id="nav-submissions" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span class="flex items-center gap-3"><span>🛡️</span> Pending Submissions</span>
+            <span id="nav-submissions-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-xs font-mono font-bold">0</span>
+          </button>
+          <button onclick="switchTab('orders'); closeSaMobileMenu();" id="nav-orders" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span class="flex items-center gap-3"><span>💳</span> Orders & Revenue</span>
+            <span id="nav-orders-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-mono">0</span>
+          </button>
+          <button onclick="switchTab('subscriptions'); closeSaMobileMenu();" id="nav-subscriptions" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span class="flex items-center gap-3"><span>👑</span> VIP Subscriptions</span>
+            <span id="nav-subs-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-xs font-mono">0</span>
+          </button>
+          <button onclick="switchTab('giveaway'); closeSaMobileMenu();" id="nav-giveaway" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span>🎁</span> Give Away Participants
+          </button>
+          <button onclick="switchTab('users'); closeSaMobileMenu();" id="nav-users" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span class="flex items-center gap-3"><span>👥</span> Registered Users</span>
+            <span id="nav-users-badge" class="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 text-xs font-mono">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-slate-800/80 bg-[#090e18]">
+        <div class="mb-3 px-3 py-2 bg-slate-900/80 rounded-xl border border-slate-800 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span class="text-xs text-slate-400 font-medium">Master SuperAdmin</span>
+        </div>
+        <button onclick="handleSuperAdminLogout()" class="w-full px-4 py-2 bg-slate-800 hover:bg-red-600/20 text-slate-400 hover:text-red-400 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2">
+          Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 p-4 sm:p-8 lg:p-10 overflow-y-auto w-full min-w-0">
+      <!-- Header -->
+      <header class="flex items-center justify-between pb-6 mb-8 border-b border-slate-800/80">
+        <div>
+          <h2 id="page-title" class="text-2xl font-black text-white">Super Admin Command Center</h2>
+          <p class="text-xs text-slate-400 mt-1">Approve catalog submissions, inspect full products with price filters, track VIP users, and audit Give Away participants</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <a href="/" target="_blank" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-slate-600 rounded-xl text-xs font-bold text-white transition flex items-center gap-2 shadow-md">
+            <span>🌐 Preview Website</span>
+            <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+          <span class="px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold">● System Live</span>
+          <button onclick="refreshCurrentTab()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl text-xs font-bold text-slate-300 transition">
+            🔄 Refresh Data
+          </button>
+        </div>
+      </header>
+
+      <!-- SECTION 1: OVERVIEW -->
+      <section id="tab-overview" class="space-y-8">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="p-6 rounded-2xl bg-[#0c1220] border border-slate-800/80 shadow-xl">
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Live Catalog Deals</div>
+            <div class="text-3xl font-black text-white" id="stat-products-count">35</div>
+            <div class="text-xs text-emerald-400 mt-2 font-semibold">Ready & Published</div>
+          </div>
+          <div class="p-6 rounded-2xl bg-[#0c1220] border border-slate-800/80 shadow-xl">
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Customer Orders</div>
+            <div class="text-3xl font-black text-emerald-400" id="stat-orders-overview">5 Orders</div>
+            <div class="text-xs text-slate-400 mt-2">Active VIP & Deals Orders</div>
+          </div>
+          <div class="p-6 rounded-2xl bg-[#0c1220] border border-slate-800/80 shadow-xl">
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">VIP Subscriptions</div>
+            <div class="text-3xl font-black text-blue-400" id="stat-subs-count">4 Active</div>
+            <div class="text-xs text-slate-400 mt-2">Across 4 Tiers (₹99 - ₹399)</div>
+          </div>
+          <div class="p-6 rounded-2xl bg-[#0c1220] border border-slate-800/80 shadow-xl">
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Give Away Participants</div>
+            <div class="text-3xl font-black text-purple-400" id="stat-giveaway-count">6 Users</div>
+            <div class="text-xs text-slate-400 mt-2">Max 3 entries/month enforced</div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <div class="p-6 rounded-2xl bg-[#0c1220] border border-slate-800/80 shadow-xl">
+            <h3 class="text-base font-bold text-white mb-4">Catalog Pricing Distribution</h3>
+            <div class="h-64 flex items-center justify-center">
+              <canvas id="dealsChart"></canvas>
+            </div>
+          </div>
+          <div class="p-6 rounded-2xl bg-[#0c1220] border border-slate-800/80 shadow-xl">
+            <h3 class="text-base font-bold text-white mb-4">VIP Package Revenue Breakdown</h3>
+            <div class="h-64 flex items-center justify-center">
+              <canvas id="revenueChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 1.B: DIRECT ADD PRODUCT (Direct to website without approval) -->
+      <section id="tab-add-product" class="hidden space-y-8 max-w-4xl">
+        <!-- Add Product Form Card (Full Width) -->
+        <div class="bg-[#0d1527] border border-slate-800 rounded-2xl p-6 sm:p-10 shadow-2xl">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xl sm:text-2xl font-bold text-white">Add Product Image & Affiliate Link</h2>
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              🚀 Instant Direct-to-Website
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400 mb-8">Upload a high-resolution product image and its corresponding affiliate destination link. Directly published to the customer website — no approval required!</p>
+
+          <form id="sa-add-form" onsubmit="handleSuperAdminDirectAdd(event)" class="space-y-6">
+            <div>
+              <label class="block text-sm font-semibold text-slate-300 mb-2">
+                Product Title / Name <span class="text-red-500">*</span>
+              </label>
+              <input type="text" id="sa-prod-title" required placeholder="e.g. Apple iPhone 16 Pro Max or Anker Type-C Cable"
+                class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-red-500 transition text-sm">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <label class="block text-sm font-semibold text-slate-300">Category <span class="text-red-500">*</span></label>
+                  <button type="button" onclick="openSuperAdminAddCategory()" class="text-xs font-bold text-red-400 hover:text-red-300 transition">+ Add New Category</button>
+                </div>
+                <select id="sa-prod-category" required class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white focus:outline-none focus:border-red-500 transition text-sm">
+                  <option value="Smartphones">Smartphones</option>
+                  <option value="Laptops & Computers">Laptops & Computers</option>
+                  <option value="Smartwatches">Smartwatches</option>
+                  <option value="Headphones & Earbuds">Headphones & Earbuds</option>
+                  <option value="Gaming & Consoles">Gaming & Consoles</option>
+                  <option value="Tablets">Tablets</option>
+                  <option value="Cameras & Accessories">Cameras & Accessories</option>
+                  <option value="Smart TVs">Smart TVs</option>
+                  <option value="Home Appliances">Home Appliances</option>
+                  <option value="Gadget Accessories" selected>Gadget Accessories</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-sm font-semibold text-slate-300 mb-2">Price Category / Tier <span class="text-red-500">*</span></label>
+                <select id="sa-prod-price-tier" onchange="handleSaPriceTierChange(this.value)" class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white focus:outline-none focus:border-red-500 transition text-sm font-semibold text-amber-400">
+                  <option value="99">Under 99</option>
+                  <option value="199">Under 199</option>
+                  <option value="299">Under 299</option>
+                  <option value="399">Under 399</option>
+                  <option value="499">Under 499</option>
+                  <option value="599">Under 599</option>
+                  <option value="more_than_599">More than 599</option>
+                </select>
+
+                <div class="mt-2.5">
+                  <label class="block text-xs font-semibold text-slate-400 mb-1">Exact Product Price (₹) <span class="text-red-500">*</span></label>
+                  <input type="number" id="sa-exact-price-input" required min="1" value="99" placeholder="Enter exact price (e.g. 79, 89, 99)"
+                    class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-red-500 transition text-sm font-semibold text-amber-400">
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-300 mb-2">Product Image <span class="text-red-500">*</span></label>
+              <div class="flex items-center bg-[#070b13] border border-slate-800 rounded-xl px-3 py-2.5 focus-within:border-red-500 transition">
+                <label for="sa-image-input" class="cursor-pointer px-4 py-2 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 text-white text-sm font-bold rounded-lg shrink-0 shadow-md transition">
+                  Choose File
+                </label>
+                <input type="file" id="sa-image-input" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="previewSaDirectImage(this)">
+                <span id="sa-file-chosen-text" class="ml-4 text-sm text-slate-400 truncate">No file chosen</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-2">Accepted formats: JPG, PNG, WEBP (Max: 5MB)</p>
+
+              <!-- Live Preview Card -->
+              <div id="sa-image-preview-wrapper" class="hidden mt-3 p-3 bg-[#070b13] border border-slate-800 rounded-xl flex items-center gap-4">
+                <div class="w-20 h-20 rounded-lg overflow-hidden border border-slate-700 bg-white p-1.5 shrink-0 flex items-center justify-center">
+                  <img id="sa-image-preview-img" src="" alt="Preview" class="w-full h-full object-contain">
+                </div>
+                <div>
+                  <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Live Preview Loaded
+                  </div>
+                  <div id="sa-image-preview-meta" class="text-[11px] text-slate-400 mt-0.5">Ready to publish to website</div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-sm font-semibold text-slate-300 mb-2">Affiliate Destination Link <span class="text-red-500">*</span></label>
+              <input type="url" id="sa-affiliate-url" required placeholder="https://amzn.to/... or https://fkrt.co/..."
+                class="w-full px-4 py-3.5 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-red-500 transition text-sm">
+            </div>
+
+            <div id="sa-add-status" class="hidden p-3.5 rounded-xl text-sm font-medium"></div>
+
+            <button type="submit" id="sa-add-btn" class="w-full py-4 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-600/30 transition text-base flex items-center justify-center gap-2">
+              <span>Save Product Image &amp; Affiliate Link</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- RECENTLY ADDED PRODUCTS FULL SECTION BELOW (Matching Reference Image 2) -->
+        <div class="bg-[#0d1527] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-lg font-bold text-white">Recently Added Products</h3>
+                <span id="sa-recent-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-red-600 text-white">
+                  0 Products
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">Quickly view, preview, or edit your latest product submissions</p>
+            </div>
+
+            <!-- Date-wise Filter & Search -->
+            <div class="flex items-center gap-2">
+              <input type="date" id="sa-recent-date" onchange="renderSaRecentProducts()"
+                class="px-3 py-1.5 rounded-xl bg-[#070b13] border border-slate-800 text-white text-xs font-semibold focus:outline-none focus:border-red-500">
+              <button onclick="document.getElementById('sa-recent-date').value=''; renderSaRecentProducts();"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition" title="Clear Date">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div id="sa-recent-list" class="mt-4 space-y-3">
+            <div class="text-center py-8 text-slate-500 text-xs">Loading recently added products...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2.B: PENDING CATALOG SUBMISSIONS APPROVAL WORKFLOW -->
+      <section id="tab-submissions" class="hidden space-y-6">
+        <div class="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span class="text-xl">🛡️</span>
+            <div>
+              <h4 class="text-sm font-bold text-white">Approval Workflow Enforcement</h4>
+              <p class="text-xs text-slate-400">Products submitted by Catalog Admins remain pending here. Once you click "Approve", the product is immediately published live on the customer website!</p>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+            <span id="badge-pending-count">0</span> Pending
+          </span>
+        </div>
+
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <h3 class="text-lg font-bold text-white">Pending Catalog Submissions</h3>
+              <p class="text-xs text-slate-400">Review images, prices, and affiliate destination links before authorizing publication</p>
+            </div>
+            <button onclick="loadSubmissions()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition flex items-center gap-1.5">
+              <span>🔄</span> Refresh Submissions
+            </button>
+          </div>
+
+          <div id="submissions-table-container">
+            <div class="text-center py-12 text-slate-500">Loading pending catalog submissions...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 1.C: ORDERS & REVENUE SECTION -->
+      <section id="tab-orders" class="hidden space-y-6">
+        <!-- Revenue Statistics Cards with Dropdown Selector -->
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-lg font-bold text-white">Revenue &amp; Orders Intelligence</h3>
+                <span id="orders-timeframe-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase">
+                  Monthly View
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Track total amount received, pending balances, and audit all customer orders by timeframe.</p>
+            </div>
+
+            <!-- Timeframe Dropdown (Weekly, Monthly, Yearly) -->
+            <div class="flex items-center gap-3">
+              <label for="orders-timeframe-select" class="text-xs font-bold text-amber-300 uppercase tracking-wider shrink-0">
+                Select Timeframe:
+              </label>
+              <div class="relative min-w-[170px]">
+                <select id="orders-timeframe-select" onchange="handleOrdersTimeframeChange(this.value)"
+                  class="w-full appearance-none px-4 py-2 pr-8 rounded-xl font-bold text-xs bg-[#070b13] text-white border border-slate-700 hover:border-emerald-500 focus:outline-none focus:border-emerald-500 transition cursor-pointer shadow-inner">
+                  <option value="weekly">📅 Weekly View</option>
+                  <option value="monthly" selected>🗓️ Monthly View</option>
+                  <option value="yearly">📈 Yearly View</option>
+                  <option value="all">♾️ All Time View</option>
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
+              <button onclick="loadOrdersAndRevenue()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+                🔄
+              </button>
+            </div>
+          </div>
+
+          <!-- 3 Highlight Revenue Metric Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div class="p-6 rounded-2xl bg-gradient-to-br from-emerald-950/40 to-[#070b13] border border-emerald-500/30 shadow-xl">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Total Amount Received</span>
+                <span class="text-lg">💰</span>
+              </div>
+              <div class="text-3xl font-black text-emerald-400 mt-2" id="rev-total-received">₹0.00</div>
+              <div class="text-xs text-slate-400 mt-2">Verified successful transactions</div>
+            </div>
+
+            <div class="p-6 rounded-2xl bg-gradient-to-br from-amber-950/40 to-[#070b13] border border-amber-500/30 shadow-xl">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Pending Amount</span>
+                <span class="text-lg">⏳</span>
+              </div>
+              <div class="text-3xl font-black text-amber-400 mt-2" id="rev-pending-amount">₹0.00</div>
+              <div class="text-xs text-slate-400 mt-2">Awaiting payment settlement</div>
+            </div>
+
+            <div class="p-6 rounded-2xl bg-[#070b13] border border-slate-800 shadow-xl">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">Total Orders Count</span>
+                <span class="text-lg">📦</span>
+              </div>
+              <div class="text-3xl font-black text-white mt-2" id="rev-total-orders">0 Orders</div>
+              <div class="text-xs text-slate-400 mt-2" id="rev-orders-breakdown">0 Completed • 0 Pending</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Orders Table List -->
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-800">
+            <div>
+              <h4 class="text-base font-bold text-white">Detailed Customer Orders List</h4>
+              <p class="text-xs text-slate-400">Order ID, customer details, purchased plan or item, amount, and payment status</p>
+            </div>
+            <!-- Filter by specific order date -->
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400 font-semibold">Date:</span>
+              <input type="date" id="order-date-filter" onchange="loadOrdersAndRevenue()"
+                class="px-3 py-1.5 rounded-xl bg-[#070b13] border border-slate-800 text-white text-xs font-semibold focus:outline-none focus:border-emerald-500">
+              <button onclick="document.getElementById('order-date-filter').value=''; loadOrdersAndRevenue();"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div id="orders-table-container">
+            <div class="text-center py-12 text-slate-500">Loading orders...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: MANAGE PRODUCTS (FULL CATALOG + PRICE & CATEGORY FILTERS) -->
+      <section id="tab-products" class="hidden space-y-6">
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <h3 class="text-lg font-bold text-white">Full Product Catalog</h3>
+              <p class="text-xs text-slate-400">Manage all live deals, preview, edit, or delete items directly from the catalog</p>
+            </div>
+            <div class="text-xs text-slate-400 font-mono">
+              Showing: <span id="products-count-badge" class="text-white font-bold">0</span> products
+            </div>
+          </div>
+
+          <!-- Add-on Filters: Specific Price Buttons + Category Dropdown -->
+          <div class="space-y-4 mb-6">
+            <div>
+              <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Filter by Price Point:</div>
+              <div class="flex flex-wrap gap-2" id="price-filter-buttons">
+                <button onclick="setProductPriceFilter('all')" class="price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white shadow-md shadow-red-600/30" data-price="all">All Prices</button>
+                <button onclick="setProductPriceFilter('99')" class="price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-price="99">Under 99</button>
+                <button onclick="setProductPriceFilter('199')" class="price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-price="199">Under 199</button>
+                <button onclick="setProductPriceFilter('299')" class="price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-price="299">Under 299</button>
+                <button onclick="setProductPriceFilter('399')" class="price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-price="399">Under 399</button>
+                <button onclick="setProductPriceFilter('499')" class="price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-price="499">Under 499</button>
+                <button onclick="setProductPriceFilter('599')" class="price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-price="599">Under 599</button>
+                <button onclick="setProductPriceFilter('more_599')" class="price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-price="more_599">More than 599</button>
+                <button onclick="setProductPriceFilter('vip')" class="price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-price="vip">VIP (≥ ₹50,000)</button>
+              </div>
+            </div>
+
+            <div class="flex flex-col lg:flex-row gap-4 items-stretch lg:items-center">
+              <div class="flex flex-wrap gap-2 items-center">
+                <select id="category-filter-select" onchange="filterProducts()" class="px-4 py-2.5 bg-[#070b13] border border-slate-800 rounded-xl text-xs font-semibold text-slate-300 focus:outline-none focus:border-red-500">
+                  <option value="all">All Categories</option>
+                  <option value="Smartphones">Smartphones</option>
+                  <option value="Laptops & Computers">Laptops & Computers</option>
+                  <option value="Smartwatches">Smartwatches</option>
+                  <option value="Headphones & Earbuds">Headphones & Earbuds</option>
+                  <option value="Gaming & Consoles">Gaming & Consoles</option>
+                  <option value="Tablets">Tablets</option>
+                  <option value="Cameras & Accessories">Cameras & Accessories</option>
+                  <option value="Smart TVs">Smart TVs</option>
+                  <option value="Home Appliances">Home Appliances</option>
+                  <option value="Gadget Accessories">Gadget Accessories</option>
+                </select>
+                <button type="button" onclick="openSuperAdminAddCategory()" class="px-3 py-2.5 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-600 text-white rounded-xl text-xs font-bold transition shadow-md shadow-red-600/20 whitespace-nowrap">
+                  + Add Category
+                </button>
+              </div>
+
+              <!-- Date-Wise Filter -->
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-400 whitespace-nowrap">📅 Filter by Date:</span>
+                <input type="date" id="date-filter-input" onchange="filterProducts()" class="px-3 py-2 bg-[#070b13] border border-slate-800 rounded-xl text-xs text-white focus:outline-none focus:border-red-500">
+                <button type="button" onclick="document.getElementById('date-filter-input').value=''; filterProducts();" class="text-[11px] text-slate-500 hover:text-slate-300 underline">Clear Date</button>
+              </div>
+
+              <input type="text" id="product-search-input" oninput="filterProducts()" placeholder="Search product title, brand or store..." class="flex-1 px-4 py-2.5 bg-[#070b13] border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-red-500">
+            </div>
+
+
+          </div>
+
+          <div id="products-table-container">
+            <div class="text-center py-12 text-slate-500">Loading catalog products...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4: VIP SUBSCRIPTIONS -->
+      <section id="tab-subscriptions" class="hidden space-y-6">
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <h3 class="text-lg font-bold text-white">VIP Subscribed Customers</h3>
+              <p class="text-xs text-slate-400">View users who purchased VIP memberships and filter by their active plan tier</p>
+            </div>
+            <div class="text-xs text-slate-400 font-mono">
+              Total Subscribers: <span id="subs-count-badge" class="text-amber-400 font-bold">0</span>
+            </div>
+          </div>
+
+          <!-- Plan Filter Buttons -->
+          <div class="mb-6">
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Filter by VIP Plan:</div>
+            <div class="flex flex-wrap gap-2" id="plan-filter-buttons">
+              <button onclick="setPlanFilter('all')" class="plan-btn px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white shadow-md shadow-red-600/30" data-plan="all">All Plans</button>
+              <button onclick="setPlanFilter('one-month')" class="plan-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-plan="one-month">1 Month (₹99)</button>
+              <button onclick="setPlanFilter('three-month')" class="plan-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-plan="three-month">3 Months (₹199)</button>
+              <button onclick="setPlanFilter('six-month')" class="plan-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-plan="six-month">6 Months (₹299)</button>
+              <button onclick="setPlanFilter('annual')" class="plan-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-plan="annual">1 Year (₹399)</button>
+            </div>
+          </div>
+
+          <div id="subscriptions-table-container">
+            <div class="text-center py-12 text-slate-500">Loading VIP subscription records...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: GIVE AWAY MANAGEMENT & PARTICIPANTS -->
+      <section id="tab-giveaway" class="hidden space-y-6">
+        <!-- 5.A: Manage 3 Monthly Giveaway Products (Change Details, Edit Image & Preview) -->
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-lg font-bold text-white">Monthly Giveaway Products</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-600 text-white">3 Flagship Prizes</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">SuperAdmin can edit titles, specifications, values, upload new images, and preview products.</p>
+            </div>
+            <button onclick="loadGiveawayProducts()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition flex items-center gap-1.5 self-start sm:self-auto">
+              <span>🔄</span> Refresh Prizes
+            </button>
+          </div>
+
+          <!-- 3 Giveaway Products Cards -->
+          <div id="giveaway-products-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="text-center py-8 text-slate-500 text-xs col-span-3">Loading giveaway products...</div>
+          </div>
+        </div>
+
+        <!-- 5.B: Giveaway Contest Participants Audit & Winner Decision -->
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-lg font-bold text-white">Give Away Contest Participants</h3>
+                <span id="giveaway-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-600 text-white">0 Entries</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Audit full user details (Name, Phone Number, Email) and decide/pick contest winners.</p>
+            </div>
+            <div class="text-xs text-slate-400 font-mono">
+              Total Participants: <span id="giveaway-total-badge" class="text-amber-400 font-bold">0</span>
+            </div>
+          </div>
+
+          <!-- Clean Dropdown & Button Filters for Giveaway Product Selection -->
+          <div class="mb-6">
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <span>🎁</span> <span>FILTER BY MONTHLY GIVE AWAY PRODUCT (3 PRODUCTS / MONTH):</span>
+            </div>
+            <div class="flex flex-wrap gap-2.5" id="gw-filter-buttons">
+              <button onclick="setGiveawayProductFilter('all')" id="gw-btn-all" class="gw-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white shadow-md shadow-red-600/30 transition">
+                🎁 All Give Away Products (All 3) (<span id="gw-cnt-all">0</span>)
+              </button>
+              <button onclick="setGiveawayProductFilter('iphone16')" id="gw-btn-iphone16" class="gw-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 transition">
+                📱 Grand Prize #1: iPhone 16 Pro Max (<span id="gw-cnt-iphone16">0</span>)
+              </button>
+              <button onclick="setGiveawayProductFilter('ps5')" id="gw-btn-ps5" class="gw-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 transition">
+                🎮 Grand Prize #2: Sony PlayStation 5 (<span id="gw-cnt-ps5">0</span>)
+              </button>
+              <button onclick="setGiveawayProductFilter('dyson')" id="gw-btn-dyson" class="gw-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 transition">
+                ✨ Grand Prize #3: Dyson Airwrap Multi-Styler (<span id="gw-cnt-dyson">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <div id="giveaway-table-container">
+            <div class="text-center py-12 text-slate-500">Loading participant records...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 6: REGISTERED USERS TAB -->
+      <section id="tab-users" class="hidden space-y-6">
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-lg font-bold text-white">Registered Website Users</h3>
+                <span id="users-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-blue-600 text-white">0 Users</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Audit all users registered via website signup, Facebook login, VIP passes, and giveaway entries</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <input type="text" id="users-search-input" oninput="filterUsersTable()" placeholder="Search user name, email or phone..." 
+                class="px-4 py-2 bg-[#070b13] border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-500 min-w-[240px]">
+            </div>
+          </div>
+
+          <div id="users-table-container">
+            <div class="text-center py-12 text-slate-500">Loading registered users...</div>
+          </div>
+        </div>
+      </section>
+    <!-- SUPERADMIN PRODUCT PREVIEW MODAL POPUP -->
+  <div id="sa-preview-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+    <div class="bg-[#0d1527] border border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-sm">👁️</span>
+          <h3 class="text-base font-bold text-white">Product Catalog Preview</h3>
+        </div>
+        <button type="button" onclick="closeSaPreviewModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+
+      <div class="p-6 space-y-4 overflow-y-auto">
+        <div class="w-full h-52 rounded-xl bg-white flex items-center justify-center overflow-hidden border border-slate-200 p-2 shadow-inner">
+          <img id="sa-preview-img" src="/logo.jpg" alt="Product" class="w-full h-full object-contain">
+        </div>
+        <div>
+          <span id="sa-preview-cat" class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-500/15 text-blue-400 border border-blue-500/30">
+            Category
+          </span>
+          <h4 id="sa-preview-title" class="text-lg font-black text-white mt-2 leading-tight">Product Title</h4>
+          <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-800">
+            <div>
+              <span class="text-xs text-slate-400">Live Offer Price</span>
+              <div id="sa-preview-price" class="text-2xl font-black text-emerald-400">₹99</div>
+            </div>
+            <div>
+              <span class="text-xs text-slate-400">SKU / ID</span>
+              <div id="sa-preview-sku" class="text-xs font-mono font-bold text-slate-300">OSG-01</div>
+            </div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800">
+            <span class="text-xs text-slate-400 block mb-1">Affiliate Destination Link:</span>
+            <a id="sa-preview-link" href="#" target="_blank" class="text-xs text-blue-400 hover:underline break-all font-mono block">
+              https://...
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-3.5 border-t border-slate-800 bg-[#090e18] flex items-center justify-end">
+        <button type="button" onclick="closeSaPreviewModal()" class="px-5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white transition">
+          Close Preview
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT MONTHLY GIVEAWAY PRODUCT MODAL -->
+  <div id="sa-edit-gw-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="bg-[#0d1527] border border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 font-bold text-sm">🎁</span>
+          <div>
+            <h3 class="text-base font-bold text-white">Edit Giveaway Product</h3>
+            <p class="text-xs text-slate-400">Update prize details, value, and change the product image</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeEditGwModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+
+      <form id="edit-gw-form" onsubmit="handleSaveGwProduct(event)" class="p-6 space-y-4 overflow-y-auto">
+        <input type="hidden" id="edit-gw-id">
+
+        <!-- Image Preview & File Upload -->
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">Prize Image & Preview</label>
+          <div class="flex items-center gap-4 p-3 rounded-xl bg-[#070b13] border border-slate-800">
+            <div class="w-20 h-20 rounded-lg bg-white p-1.5 flex items-center justify-center overflow-hidden shrink-0 border border-slate-700">
+              <img id="edit-gw-preview-img" src="/assets/hero/iphone16.png" alt="Preview" class="w-full h-full object-contain">
+            </div>
+            <div class="flex-1">
+              <input type="file" id="edit-gw-image-file" accept="image/*" onchange="previewGwImageFile(this)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-500 cursor-pointer">
+              <p class="text-[11px] text-slate-500 mt-1.5">Upload high-res PNG, JPG or WebP (transparent background recommended).</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Prize Title / Name <span class="text-red-500">*</span></label>
+          <input type="text" id="edit-gw-title" required class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-purple-500 focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Prize Value (₹) <span class="text-red-500">*</span></label>
+            <input type="text" id="edit-gw-value" placeholder="₹1,44,900" required class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-purple-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Prize Badge</label>
+            <input type="text" id="edit-gw-badge" placeholder="GRAND PRIZE #1" class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-purple-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Specifications / Highlights</label>
+          <textarea id="edit-gw-specs" rows="3" class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-xs focus:border-purple-500 focus:outline-none" placeholder="e.g. 256GB • Titanium Edition • Official Brand Warranty"></textarea>
+        </div>
+
+        <div id="edit-gw-error" class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs"></div>
+
+        <div class="pt-2 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeEditGwModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancel</button>
+          <button type="submit" id="edit-gw-save-btn" class="px-5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-lg shadow-purple-600/30 transition">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="sa-toast-container"></div>
+
+  <script>
+    let currentTab = 'overview';
+    let allProducts = [];
+    let currentPriceFilter = 'all';
+    let currentPlanFilter = 'all';
+    let currentGwFilter = 'all';
+    let allUsersList = [];
+
+    // Modern Toast Notification Function
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('sa-toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = `sa-toast sa-toast-${type}`;
+
+      let icon = '✓';
+      if (type === 'error') icon = '✕';
+      if (type === 'info') icon = 'ℹ️';
+
+      toast.innerHTML = `
+        <span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs shrink-0">${icon}</span>
+        <div class="flex-1 text-xs leading-relaxed">${message}</div>
+      `;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.animation = 'saToastOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    // Override or alias alert to toast for modern non-blocking notifications
+    window.showSaToast = showToast;
+
+    function toggleSaMobileMenu() {
+      const sidebar = document.getElementById('sa-sidebar');
+      sidebar.classList.toggle('hidden');
+    }
+
+    function closeSaMobileMenu() {
+      if (window.innerWidth < 768) {
+        document.getElementById('sa-sidebar').classList.add('hidden');
+      }
+    }
+
+    // SuperAdmin Authentication Check on Load
+    window.addEventListener('load', () => {
+      const isAuth = sessionStorage.getItem('osg_superadmin_logged_in');
+      if (isAuth === 'true') {
+        showSuperAdminDashboard();
+      } else {
+        showSuperAdminLogin();
+      }
+    });
+
+    function fillSuperAdminDemo() {
+      document.getElementById('sa-login-email').value = 'superadmin@onestopgadgets.com';
+      document.getElementById('sa-login-password').value = 'SuperAdmin@123';
+    }
+
+    function handleSuperAdminLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('sa-login-email').value.trim();
+      const pass = document.getElementById('sa-login-password').value.trim();
+      const err = document.getElementById('sa-login-error');
+
+      // Validating SuperAdmin demo credentials
+      if ((email === 'superadmin@onestopgadgets.com' || email === 'superadmin') && pass === 'SuperAdmin@123') {
+        sessionStorage.setItem('osg_superadmin_logged_in', 'true');
+        err.classList.add('hidden');
+        showSuperAdminDashboard();
+      } else {
+        err.classList.remove('hidden');
+        err.innerText = 'Invalid credentials. Please use the demo credentials provided above.';
+      }
+    }
+
+    async function loadDynamicCategories() {
+      try {
+        const res = await fetch('/api/v1/categories');
+        const data = await res.json();
+        if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+          const select = document.getElementById('category-filter-select');
+          const currentVal = select.value;
+          select.innerHTML = '<option value="all">All Categories</option>' + data.data.map(c => `
+            <option value="${c.name}">${c.icon || '📦'} ${c.name}</option>
+          `).join('');
+          select.value = currentVal;
+        }
+      } catch (err) {}
+    }
+
+    function openSuperAdminAddCategory() {
+      const name = prompt('Enter new Category Name (e.g., Drone Tech, Gaming Accessories, Smart Wearables):');
+      if (!name || !name.trim()) return;
+      const icon = prompt('Enter an emoji icon for this category (e.g. 🛸, 🎮, ⌚):', '⚡') || '⚡';
+      createCategory(name.trim(), icon.trim());
+    }
+
+    async function createCategory(name, icon) {
+      try {
+        const res = await fetch('/api/v1/categories', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, icon })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('✓ ' + data.message, 'success');
+          await loadDynamicCategories();
+        } else {
+          showToast(data.message || 'Error creating category.', 'error');
+        }
+      } catch (e) {
+        showToast('Failed to connect to server.', 'error');
+      }
+    }
+
+    function showSuperAdminDashboard() {
+      document.getElementById('sa-login-view').classList.add('hidden');
+      document.getElementById('sa-dashboard-view').classList.remove('hidden');
+      loadSubmissions();
+      loadProducts();
+      loadSubscriptions();
+      loadOrdersAndRevenue();
+      loadGiveawayProducts();
+      loadGiveawayParticipants();
+      loadWebsiteUsers();
+      loadDynamicCategories();
+      renderSaRecentProducts();
+      initCharts();
+    }
+
+
+    function showSuperAdminLogin() {
+      document.getElementById('sa-dashboard-view').classList.add('hidden');
+      document.getElementById('sa-login-view').classList.remove('hidden');
+    }
+
+    function handleSuperAdminLogout() {
+      if (confirm('Are you sure you want to log out of Super Admin?')) {
+        sessionStorage.removeItem('osg_superadmin_logged_in');
+        showSuperAdminLogin();
+      }
+    }
+
+    function switchTab(tabId) {
+      currentTab = tabId;
+      const tabs = ['overview', 'add-product', 'products', 'orders', 'submissions', 'subscriptions', 'giveaway', 'users'];
+      tabs.forEach(t => {
+        const el = document.getElementById('tab-' + t);
+        const nav = document.getElementById('nav-' + t);
+        if (el) {
+          if (t === tabId) {
+            el.classList.remove('hidden');
+            if (nav) nav.className = 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold shadow-md shadow-red-600/20 text-left transition';
+          } else {
+            el.classList.add('hidden');
+            if (nav) nav.className = 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left';
+          }
+        }
+      });
+
+      if (tabId === 'add-product') renderSaRecentProducts();
+      if (tabId === 'submissions') loadSubmissions();
+      if (tabId === 'products') loadProducts();
+      if (tabId === 'orders') loadOrdersAndRevenue();
+      if (tabId === 'subscriptions') loadSubscriptions();
+      if (tabId === 'giveaway') {
+        loadGiveawayProducts();
+        loadGiveawayParticipants();
+      }
+      if (tabId === 'users') loadWebsiteUsers();
+    }
+
+    function refreshCurrentTab() {
+      switchTab(currentTab);
+    }
+
+    // --- DIRECT PRODUCT ADD (Instant to Website, No Approval Required) ---
+    function handleSaPriceTierChange(val) {
+      const exactInput = document.getElementById('sa-exact-price-input');
+      if (val === 'more_than_599') {
+        exactInput.value = '699';
+        exactInput.placeholder = 'Enter exact price (e.g. 699, 999, 1499)';
+      } else {
+        exactInput.value = val;
+        exactInput.placeholder = `Enter exact price (e.g. ${val})`;
+      }
+    }
+
+    function previewSaDirectImage(input) {
+      const fileText = document.getElementById('sa-file-chosen-text');
+      const wrapper = document.getElementById('sa-image-preview-wrapper');
+      const previewImg = document.getElementById('sa-image-preview-img');
+      const meta = document.getElementById('sa-image-preview-meta');
+
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        fileText.innerText = file.name;
+        meta.innerText = `${(file.size / 1024).toFixed(1)} KB • Ready to publish`;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          previewImg.src = e.target.result;
+          wrapper.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      } else {
+        fileText.innerText = 'No file chosen';
+        wrapper.classList.add('hidden');
+      }
+    }
+
+    async function handleSuperAdminDirectAdd(e) {
+      e.preventDefault();
+      const title = document.getElementById('sa-prod-title').value.trim();
+      const category = document.getElementById('sa-prod-category').value;
+      const price = document.getElementById('sa-exact-price-input').value.trim();
+      const affiliateUrl = document.getElementById('sa-affiliate-url').value.trim();
+      const imageFile = document.getElementById('sa-image-input').files[0];
+      const statusEl = document.getElementById('sa-add-status');
+      const btn = document.getElementById('sa-add-btn');
+
+      if (!imageFile) {
+        statusEl.className = 'p-3 rounded-xl text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/40';
+        statusEl.innerText = 'Please select a product image before submitting.';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Publishing directly to website...';
+      statusEl.classList.add('hidden');
+
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('category', category);
+      formData.append('price', price);
+      formData.append('affiliate_url', affiliateUrl);
+      formData.append('image', imageFile);
+      formData.append('direct_publish', '1');
+
+      try {
+        const res = await fetch('/api/v1/super-admin/products', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          statusEl.className = 'p-3.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          statusEl.innerText = '✓ ' + data.message;
+          statusEl.classList.remove('hidden');
+
+          // Reset form
+          document.getElementById('sa-add-form').reset();
+          document.getElementById('sa-file-chosen-text').innerText = 'No file chosen';
+          document.getElementById('sa-image-preview-wrapper').classList.add('hidden');
+          document.getElementById('sa-exact-price-input').value = '99';
+
+          // Refresh products and recent list
+          await loadProducts();
+          await renderSaRecentProducts();
+        } else {
+          statusEl.className = 'p-3 rounded-xl text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/40';
+          statusEl.innerText = data.message || 'Error publishing product.';
+          statusEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        statusEl.className = 'p-3 rounded-xl text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/40';
+        statusEl.innerText = 'Network error while connecting to server.';
+        statusEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Save & Directly Publish to Website';
+      }
+    }
+
+    async function renderSaRecentProducts() {
+      const container = document.getElementById('sa-recent-list');
+      const badge = document.getElementById('sa-recent-count-badge');
+      const dateFilter = document.getElementById('sa-recent-date').value;
+
+      if (!container) return;
+
+      try {
+        const res = await fetch('/api/v1/products' + (dateFilter ? '?date=' + dateFilter : ''));
+        const data = await res.json();
+        let products = data.data || [];
+
+        if (badge) badge.innerText = products.length + ' Products';
+
+        if (products.length === 0) {
+          container.innerHTML = '<div class="text-center py-8 text-slate-500 text-xs">No products found for this selection.</div>';
+          return;
+        }
+
+        container.innerHTML = products.slice(0, 15).map(p => {
+          const priceDisplay = p.price || ('₹' + (p.numeric_price || ''));
+          const dateStr = p.created_at ? new Date(p.created_at).toLocaleDateString('en-IN', { year: 'numeric', month: '2-digit', day: '2-digit' }).replace(/\//g, '-') : '2026-11-28';
+          const catDisplay = p.category || 'cosmotics';
+          const imgSrc = p.imageUrl || p.image_path || '/logo.jpg';
+          return `
+            <div class="p-4 bg-[#070b13] border border-slate-800 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-slate-700 transition shadow-md">
+              <div class="flex items-center gap-4 min-w-0">
+                <div class="w-14 h-14 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0 border border-slate-700 overflow-hidden shadow-inner">
+                  <img src="${imgSrc}" alt="${p.title}" class="max-h-full max-w-full object-contain" onerror="this.src='/logo.jpg'">
+                </div>
+                <div class="min-w-0">
+                  <h4 class="text-sm font-bold text-white truncate">${p.title}</h4>
+                  <div class="flex items-center gap-3 mt-1 text-xs text-slate-400">
+                    <span class="flex items-center gap-1">📅 ${dateStr}</span>
+                    <span>•</span>
+                    <span class="text-blue-400 font-semibold">${catDisplay}</span>
+                    <span>•</span>
+                    <span class="text-emerald-400 font-mono font-bold">${priceDisplay}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2.5 shrink-0 self-end sm:self-auto">
+                <button type="button" onclick="openSaPreviewModalDirect('${p.title.replace(/'/g, "\\'")}', '${p.category || 'General'}', '${priceDisplay}', '${p.sku || 'OSG'}', '${imgSrc}')" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0d1527] hover:bg-slate-800 text-slate-300 border border-slate-700 transition flex items-center gap-1.5 shadow-sm">
+                  <span>👁️</span> <span>Preview</span>
+                </button>
+                <button type="button" onclick="openEditModal(${p.id}, '${p.title.replace(/'/g, "\\'")}', '${p.category || ''}', '${p.numeric_price || ''}', '${p.merchantUrl || p.affiliate_url || ''}', '${imgSrc}')" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0d1527] hover:bg-amber-600/20 text-amber-400 hover:text-amber-300 border border-amber-500/30 transition flex items-center gap-1.5 shadow-sm">
+                  <span>✏️</span> <span>Edit</span>
+                </button>
+                <button type="button" onclick="deleteProduct(${p.id}, '${p.title.replace(/'/g, "\\'")}')" class="px-3 py-2 rounded-xl text-xs font-bold bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 transition shadow-sm" title="Delete Product">
+                  🗑️
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        container.innerHTML = '<div class="text-center py-6 text-red-400 text-xs">Failed to load recent products.</div>';
+      }
+    }
+
+    // --- ORDERS & REVENUE INTELLIGENCE ---
+    let currentOrdersTimeframe = 'monthly';
+
+    function handleOrdersTimeframeChange(val) {
+      currentOrdersTimeframe = val;
+      const badge = document.getElementById('orders-timeframe-badge');
+      if (badge) {
+        badge.innerText = val === 'all' ? 'All Time View' : (val.toUpperCase() + ' VIEW');
+      }
+      loadOrdersAndRevenue();
+    }
+
+    async function loadOrdersAndRevenue() {
+      const container = document.getElementById('orders-table-container');
+      const dateFilter = document.getElementById('order-date-filter') ? document.getElementById('order-date-filter').value : '';
+
+      try {
+        let url = `/api/v1/super-admin/orders?timeframe=${currentOrdersTimeframe}`;
+        if (dateFilter) url += `&date=${encodeURIComponent(dateFilter)}`;
+
+        const res = await fetch(url);
+        const data = await res.json();
+        const orders = data.data || [];
+        const summary = data.summary || { totalReceived: 0, pendingAmount: 0, totalOrders: 0, completedOrders: 0, pendingOrders: 0 };
+
+        // Update Summary Cards
+        document.getElementById('rev-total-received').innerText = '₹' + Number(summary.totalReceived).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+        document.getElementById('rev-pending-amount').innerText = '₹' + Number(summary.pendingAmount).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+        document.getElementById('rev-total-orders').innerText = summary.totalOrders + ' Orders';
+        document.getElementById('rev-orders-breakdown').innerText = `${summary.completedOrders} Completed • ${summary.pendingOrders} Pending`;
+        
+        const ordersBadge = document.getElementById('nav-orders-badge');
+        if (ordersBadge) ordersBadge.innerText = summary.totalOrders;
+
+        if (orders.length === 0) {
+          container.innerHTML = '<div class="text-center py-12 text-slate-500 text-sm">No orders recorded for this timeframe.</div>';
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+              <thead class="text-xs uppercase text-slate-500 border-b border-slate-800 bg-[#070b13]/60">
+                <tr>
+                  <th class="py-3.5 px-4">Order ID</th>
+                  <th class="py-3.5 px-4">Customer Name</th>
+                  <th class="py-3.5 px-4">Phone Number</th>
+                  <th class="py-3.5 px-4">Email ID</th>
+                  <th class="py-3.5 px-4">Plan / Item</th>
+                  <th class="py-3.5 px-4">Total Amount</th>
+                  <th class="py-3.5 px-4">Amount Received</th>
+                  <th class="py-3.5 px-4">Pending</th>
+                  <th class="py-3.5 px-4 text-center">Payment Status</th>
+                  <th class="py-3.5 px-4 text-right">Order Date</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                ${orders.map(o => {
+                  const isCompleted = o.paymentStatus === 'Completed';
+                  const dateStr = o.orderDate ? new Date(o.orderDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent';
+                  return `
+                    <tr class="hover:bg-slate-800/30 transition">
+                      <td class="py-3.5 px-4 font-mono font-bold text-amber-400 text-xs">${o.orderId}</td>
+                      <td class="py-3.5 px-4 font-bold text-white whitespace-nowrap">${o.customerName}</td>
+                      <td class="py-3.5 px-4 text-xs font-mono text-emerald-400 whitespace-nowrap">${o.customerPhone}</td>
+                      <td class="py-3.5 px-4 text-xs font-mono text-slate-400">${o.customerEmail}</td>
+                      <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-semibold">
+                          ${o.planOrItem}
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-4 font-bold text-white font-mono">₹${Number(o.totalAmount).toLocaleString('en-IN')}</td>
+                      <td class="py-3.5 px-4 font-bold text-emerald-400 font-mono">₹${Number(o.amountReceived).toLocaleString('en-IN')}</td>
+                      <td class="py-3.5 px-4 font-bold ${Number(o.pendingAmount) > 0 ? 'text-amber-400' : 'text-slate-500'} font-mono">₹${Number(o.pendingAmount).toLocaleString('en-IN')}</td>
+                      <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isCompleted ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-400' : 'bg-amber-500/15 border border-amber-500/30 text-amber-400'}">
+                          ${isCompleted ? '✓ Completed' : '⏳ Pending'}
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-4 text-right text-xs text-slate-400 font-mono whitespace-nowrap">${dateStr}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } catch (e) {
+        container.innerHTML = '<div class="text-center py-12 text-red-400 text-sm">Failed to load orders record.</div>';
+      }
+    }
+
+    // --- 1. SUBMISSIONS & APPROVAL WORKFLOW ---
+    async function loadSubmissions() {
+      const container = document.getElementById('submissions-table-container');
+      if (!container) return;
+      try {
+        const res = await fetch('/api/v1/admin/submissions');
+        const data = await res.json();
+        const pending = (data.data || []).filter(s => s.status === 'pending');
+        
+        const badge = document.getElementById('badge-pending-count');
+        const stat = document.getElementById('stat-pending-count');
+        const navBadge = document.getElementById('nav-submissions-badge');
+        if (badge) badge.innerText = pending.length;
+        if (stat) stat.innerText = pending.length;
+        if (navBadge) navBadge.innerText = pending.length;
+
+        if (pending.length > 0) {
+          container.innerHTML = `
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm text-slate-300 min-w-[700px]">
+                <thead class="text-xs uppercase text-slate-400 border-b border-slate-800 bg-[#070b13]">
+                  <tr>
+                    <th class="py-3.5 px-4">Image</th>
+                    <th class="py-3.5 px-4">Product Name</th>
+                    <th class="py-3.5 px-4">Category</th>
+                    <th class="py-3.5 px-4">Price</th>
+                    <th class="py-3.5 px-4">Affiliate Destination</th>
+                    <th class="py-3.5 px-4">Date</th>
+                    <th class="py-3.5 px-4 text-center">Approval Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800">
+                  ${pending.map(item => {
+                    const priceDisplay = item.price || ('₹' + (item.numeric_price || ''));
+                    const titleDisplay = item.title || 'Product Deal';
+                    const catDisplay = item.category || 'General';
+                    const dateDisplay = item.created_at ? new Date(item.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recently';
+                    const imgSrc = item.image_path || '/logo.jpg';
+                    return `
+                      <tr class="hover:bg-slate-800/30 transition">
+                        <td class="py-3.5 px-4">
+                          <img src="${imgSrc}" class="w-16 h-16 rounded-xl object-cover bg-slate-900 border border-slate-700 shrink-0" onerror="this.src='/logo.jpg'">
+                        </td>
+                        <td class="py-3.5 px-4 max-w-[220px]">
+                          <div class="font-bold text-white text-sm line-clamp-2">${titleDisplay}</div>
+                          <div class="text-[11px] text-amber-400 font-semibold mt-0.5">● Pending SuperAdmin Review</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                          <span class="inline-block px-2.5 py-1 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-semibold whitespace-nowrap">
+                            ${catDisplay}
+                          </span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono font-extrabold text-emerald-400 text-base whitespace-nowrap">
+                          ${priceDisplay}
+                        </td>
+                        <td class="py-3.5 px-4 max-w-[200px]">
+                          <a href="${item.affiliate_url}" target="_blank" rel="noopener noreferrer" class="text-blue-400 hover:text-blue-300 underline font-mono text-xs truncate block" title="${item.affiliate_url}">
+                            ${item.affiliate_url} ↗
+                          </a>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs text-slate-400 whitespace-nowrap">
+                          ${dateDisplay}
+                        </td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                          <div class="flex items-center justify-center gap-2">
+                            <button onclick="openSaSubPreviewModal(${item.id})" class="px-3 py-2 bg-blue-600/15 hover:bg-blue-600 text-blue-400 hover:text-white border border-blue-500/30 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1">
+                              <span>👁️</span> <span>Preview</span>
+                            </button>
+                            <button onclick="approveSubmission(${item.id})" class="px-4 py-2 bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-600 text-white rounded-xl text-xs font-bold shadow-lg shadow-emerald-600/30 transition cursor-pointer">
+                              ✓ Approve
+                            </button>
+                            <button onclick="rejectSubmission(${item.id})" class="px-3.5 py-2 bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 rounded-xl text-xs font-bold transition cursor-pointer">
+                              Reject
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        } else {
+          container.innerHTML = `
+            <div class="text-center py-16">
+              <div class="text-5xl mb-3">✅</div>
+              <div class="text-lg font-bold text-white">No Pending Submissions</div>
+              <div class="text-xs text-slate-400 mt-1">All catalog submissions from admins have been reviewed and approved!</div>
+            </div>
+          `;
+        }
+      } catch (err) {
+        container.innerHTML = '<div class="text-center py-12 text-red-400">Failed to load submissions: ' + (err.message || err) + '</div>';
+      }
+    }
+
+
+
+    async function approveSubmission(id) {
+      if (!confirm('Approve this submission? The product will immediately become LIVE on the customer website.')) return;
+      try {
+        const res = await fetch('/api/v1/super-admin/submissions/' + id + '/approve', { method: 'POST' });
+        const data = await res.json();
+        showToast(data.message || 'Approved! Product is now LIVE on the website.', 'success');
+        loadSubmissions();
+        loadProducts();
+      } catch (err) {
+        showToast('Failed to approve submission.', 'error');
+      }
+    }
+
+    async function rejectSubmission(id) {
+      if (!confirm('Are you sure you want to reject this submission?')) return;
+      try {
+        const res = await fetch('/api/v1/super-admin/submissions/' + id + '/reject', { method: 'POST' });
+        const data = await res.json();
+        showToast(data.message || 'Submission rejected.', 'info');
+        loadSubmissions();
+      } catch (err) {
+        showToast('Failed to reject submission.', 'error');
+      }
+    }
+
+    // --- 2. MANAGE PRODUCTS ---
+    async function loadProducts() {
+      try {
+        const res = await fetch('/api/v1/products?vip=1');
+        const data = await res.json();
+        // Support both direct array and object with data property
+        if (Array.isArray(data)) {
+          allProducts = data;
+        } else if (data && Array.isArray(data.data)) {
+          allProducts = data.data;
+        } else {
+          allProducts = [];
+        }
+        document.getElementById('stat-products-count').innerText = allProducts.length;
+        filterProducts();
+      } catch (err) {
+        document.getElementById('products-table-container').innerHTML = '<div class="text-center py-12 text-red-400">Failed to load catalog.</div>';
+      }
+    }
+
+    function setProductPriceFilter(price) {
+      currentPriceFilter = price;
+      document.querySelectorAll('.price-btn').forEach(b => {
+        if (b.getAttribute('data-price') === price) {
+          b.className = 'price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white shadow-md shadow-red-600/30';
+        } else {
+          b.className = 'price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800';
+        }
+      });
+      filterProducts();
+    }
+
+    function filterProducts() {
+      const cat = document.getElementById('category-filter-select').value;
+      const search = (document.getElementById('product-search-input').value || '').toLowerCase();
+      const dateVal = document.getElementById('date-filter-input').value; // YYYY-MM-DD
+
+      let filtered = allProducts.filter(p => {
+        const pPrice = Number(p.numeric_price || p.deal_price || 0);
+        if (currentPriceFilter === '99' && pPrice > 99) return false;
+        if (currentPriceFilter === '199' && pPrice > 199) return false;
+        if (currentPriceFilter === '299' && pPrice > 299) return false;
+        if (currentPriceFilter === '399' && pPrice > 399) return false;
+        if (currentPriceFilter === '499' && pPrice > 499) return false;
+        if (currentPriceFilter === '599' && pPrice > 599) return false;
+        if (currentPriceFilter === 'more_599' && pPrice <= 599) return false;
+        if (currentPriceFilter === 'vip' && pPrice < 50000) return false;
+
+        if (cat !== 'all' && (p.category !== cat && p.categoryId !== cat)) return false;
+
+        // Date-wise filter
+        if (dateVal && p.created_at) {
+          const pDate = p.created_at.split('T')[0].split(' ')[0];
+          if (pDate !== dateVal) return false;
+        }
+
+        if (search) {
+          const matchTitle = (p.title || '').toLowerCase().includes(search);
+          const matchBrand = (p.brand || '').toLowerCase().includes(search);
+          const matchStore = (p.store || '').toLowerCase().includes(search);
+          if (!matchTitle && !matchBrand && !matchStore) return false;
+        }
+
+        return true;
+      });
+
+      renderProductsTable(filtered);
+    }
+
+    function renderProductsTable(products) {
+      const container = document.getElementById('products-table-container');
+      document.getElementById('products-count-badge').innerText = products.length;
+
+      if (products.length === 0) {
+        container.innerHTML = '<div class="text-center py-12 text-slate-500">No products match your selected filters.</div>';
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300 min-w-[800px]">
+            <thead class="text-xs uppercase text-slate-400 border-b border-slate-800 bg-[#070b13]">
+              <tr>
+                <th class="py-3.5 px-4">Deal Details</th>
+                <th class="py-3.5 px-4">Category</th>
+                <th class="py-3.5 px-4">Price</th>
+                <th class="py-3.5 px-4">Date Added</th>
+                <th class="py-3.5 px-4">Tier</th>
+                <th class="py-3.5 px-4 text-center">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              ${products.map(p => {
+                const price = Number(p.numeric_price || p.deal_price || 0);
+                const isVip = price >= 50000;
+                const dateStr = p.created_at ? new Date(p.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recently';
+                const imgSrc = p.imageUrl || p.image_path || '/logo.jpg';
+                return `
+                  <tr class="hover:bg-slate-800/30 transition">
+                    <td class="py-3.5 px-4 font-semibold text-white max-w-xs">
+                      <div class="flex items-center gap-3">
+                        <img src="${imgSrc}" class="w-12 h-12 rounded-xl object-cover bg-slate-900 border border-slate-700 shrink-0" onerror="this.src='/logo.jpg'">
+                        <div class="min-w-0">
+                          <div class="truncate font-bold text-white">${p.title}</div>
+                          <div class="text-xs text-slate-400 font-mono">${p.sku || ('ID #' + p.id)}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs">
+                      <span class="px-2 py-0.5 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-300 font-semibold">${p.category}</span>
+                    </td>
+                    <td class="py-3.5 px-4 font-mono font-bold text-emerald-400 text-base">₹${price.toLocaleString('en-IN')}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-400 font-mono">${dateStr}</td>
+                    <td class="py-3.5 px-4">
+                      ${isVip 
+                        ? '<span class="px-2 py-0.5 rounded bg-red-500/20 text-red-400 text-xs font-bold">VIP (≥ ₹50k)</span>' 
+                        : '<span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-400 text-xs font-bold">Free Deal</span>'}
+                    </td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                      <div class="flex items-center justify-center gap-1.5">
+                        <button onclick="openSaPreviewModal(${p.id})" class="px-2.5 py-1.5 bg-emerald-600/15 hover:bg-emerald-600 text-emerald-400 hover:text-white rounded-lg text-xs font-bold transition border border-emerald-500/30 flex items-center gap-1">
+                          <span>👁️</span> <span>Preview</span>
+                        </button>
+                        <a href="${p.merchantUrl || p.affiliate_url || '#'}" target="_blank" class="px-2.5 py-1.5 bg-blue-600/10 hover:bg-blue-600 text-blue-400 hover:text-white rounded-lg text-xs font-bold transition">
+                          View ↗
+                        </a>
+                        <button onclick="editProductDeal(${p.id}, '${escapeHtml(p.title || '')}', '${escapeHtml(p.category || '')}', '${p.numeric_price || ''}', '${escapeHtml(p.merchantUrl || p.affiliate_url || '')}')" class="px-2.5 py-1.5 bg-amber-600/15 hover:bg-amber-600 text-amber-400 hover:text-white rounded-lg text-xs font-bold transition border border-amber-500/30">
+                          ✏️ Edit
+                        </button>
+                        <button onclick="deleteProductDeal(${p.id})" class="px-2.5 py-1.5 bg-red-600/15 hover:bg-red-600 text-red-400 hover:text-white rounded-lg text-xs font-bold transition border border-red-500/30">
+                          🗑️ Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    async function editProductDeal(id, oldTitle, oldCategory, oldPrice, oldUrl) {
+      const newTitle = prompt('Edit Product Deal Title:', oldTitle);
+      if (newTitle === null) return;
+      const newPrice = prompt('Edit Numeric Price (₹):', oldPrice);
+      if (newPrice === null) return;
+      const newUrl = prompt('Edit Affiliate Link URL:', oldUrl);
+      if (newUrl === null) return;
+
+      try {
+        const res = await fetch('/api/v1/products/' + id, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: newTitle.trim(),
+            category: oldCategory,
+            price: Number(newPrice.trim()),
+            affiliate_url: newUrl.trim()
+          })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('✓ ' + data.message, 'success');
+          loadProducts();
+        } else {
+          showToast(data.message || 'Error updating product.', 'error');
+        }
+      } catch (err) {
+        showToast('Failed to update product.', 'error');
+      }
+    }
+
+    async function deleteProductDeal(id) {
+      if (!confirm('Are you sure you want to delete this product from the live catalog?')) return;
+      try {
+        const res = await fetch('/api/v1/products/' + id, { method: 'DELETE' });
+        const data = await res.json();
+        showToast(data.message || 'Deleted successfully', 'success');
+        loadProducts();
+      } catch (err) {
+        showToast('Failed to delete product.', 'error');
+      }
+    }
+
+
+    // SUPERADMIN PREVIEW MODAL FUNCTIONS
+    function openSaPreviewModal(id) {
+      const p = allProducts.find(item => item.id == id);
+      if (!p) return;
+
+      const img = document.getElementById('sa-preview-img');
+      img.src = p.imageUrl || p.image_path || '/logo.jpg';
+      img.onerror = () => { img.src = '/logo.jpg'; };
+
+      document.getElementById('sa-preview-title').innerText = p.title || 'Product Deal';
+      document.getElementById('sa-preview-cat').innerText = p.category || 'Gadgets';
+      document.getElementById('sa-preview-price').innerText = p.price || ('₹' + (p.numeric_price || '99'));
+      document.getElementById('sa-preview-sku').innerText = p.sku || ('ID #' + p.id);
+
+      const linkEl = document.getElementById('sa-preview-link');
+      linkEl.href = p.merchantUrl || p.affiliate_url || '#';
+      linkEl.innerText = p.merchantUrl || p.affiliate_url || 'No URL available';
+
+      document.getElementById('sa-preview-modal').classList.remove('hidden');
+    }
+
+    function openSaSubPreviewModal(id) {
+      const sub = pendingSubmissions.find(item => item.id == id);
+      if (!sub) return;
+
+      const img = document.getElementById('sa-preview-img');
+      img.src = sub.image_path || '/logo.jpg';
+      img.onerror = () => { img.src = '/logo.jpg'; };
+
+      document.getElementById('sa-preview-title').innerText = sub.title || 'Pending Submission';
+      document.getElementById('sa-preview-cat').innerText = sub.category || 'Gadgets';
+      document.getElementById('sa-preview-price').innerText = sub.price || ('₹' + (sub.numeric_price || '99'));
+      document.getElementById('sa-preview-sku').innerText = 'SUBMISSION #' + sub.id;
+
+      const linkEl = document.getElementById('sa-preview-link');
+      linkEl.href = sub.affiliate_url || '#';
+      linkEl.innerText = sub.affiliate_url || 'No URL available';
+
+      document.getElementById('sa-preview-modal').classList.remove('hidden');
+    }
+
+    function closeSaPreviewModal() {
+      document.getElementById('sa-preview-modal').classList.add('hidden');
+    }
+
+    let allSubscriptions = [];
+
+    // --- 3. VIP SUBSCRIPTIONS ---
+    async function loadSubscriptions() {
+      const container = document.getElementById('subscriptions-table-container');
+      try {
+        const res = await fetch('/api/v1/super-admin/subscriptions?plan=all');
+        const data = await res.json();
+        allSubscriptions = data.data || [];
+        
+        // Update Overview Card Stat
+        const totalSubs = allSubscriptions.length;
+        document.getElementById('stat-subs-count').innerText = `${totalSubs} Active`;
+        document.getElementById('nav-subs-badge').innerText = totalSubs;
+        
+        renderSubscriptionsTable();
+      } catch (err) {
+        container.innerHTML = '<div class="text-center py-12 text-red-400">Failed to load VIP subscriptions.</div>';
+      }
+    }
+
+    function renderSubscriptionsTable() {
+      const container = document.getElementById('subscriptions-table-container');
+      
+      // Calculate per-plan counts
+      const countAll = allSubscriptions.length;
+      const count1M = allSubscriptions.filter(s => s.planId === 'one-month').length;
+      const count3M = allSubscriptions.filter(s => s.planId === 'three-month').length;
+      const count6M = allSubscriptions.filter(s => s.planId === 'six-month').length;
+      const count1Y = allSubscriptions.filter(s => s.planId === 'annual').length;
+
+      // Update button text with counts
+      const btnAll = document.querySelector('.plan-btn[data-plan="all"]');
+      const btn1M = document.querySelector('.plan-btn[data-plan="one-month"]');
+      const btn3M = document.querySelector('.plan-btn[data-plan="three-month"]');
+      const btn6M = document.querySelector('.plan-btn[data-plan="six-month"]');
+      const btn1Y = document.querySelector('.plan-btn[data-plan="annual"]');
+
+      if (btnAll) btnAll.innerHTML = `All Plans (${countAll})`;
+      if (btn1M) btn1M.innerHTML = `1 Month (₹99) <span class="ml-1 opacity-75">(${count1M})</span>`;
+      if (btn3M) btn3M.innerHTML = `3 Months (₹199) <span class="ml-1 opacity-75">(${count3M})</span>`;
+      if (btn6M) btn6M.innerHTML = `6 Months (₹299) <span class="ml-1 opacity-75">(${count6M})</span>`;
+      if (btn1Y) btn1Y.innerHTML = `1 Year (₹399) <span class="ml-1 opacity-75">(${count1Y})</span>`;
+
+      // Filter by current active plan
+      let subs = allSubscriptions;
+      if (currentPlanFilter !== 'all') {
+        subs = allSubscriptions.filter(s => s.planId === currentPlanFilter);
+      }
+
+      document.getElementById('subs-count-badge').innerText = `${subs.length} of ${countAll}`;
+
+      if (subs.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-16 bg-[#070b13] rounded-2xl border border-slate-800">
+            <div class="text-4xl mb-2">👑</div>
+            <div class="text-base font-bold text-white">No Subscribers for this Plan Tier</div>
+            <div class="text-xs text-slate-400 mt-1">There are currently no active subscribers under the selected VIP tier.</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-[#070b13]">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="text-xs uppercase text-slate-400 bg-slate-900/80 border-b border-slate-800">
+              <tr>
+                <th class="py-3.5 px-4">Membership ID</th>
+                <th class="py-3.5 px-4">Subscriber Name</th>
+                <th class="py-3.5 px-4">Email ID</th>
+                <th class="py-3.5 px-4">Phone Number</th>
+                <th class="py-3.5 px-4">Plan Tier</th>
+                <th class="py-3.5 px-4">Amount Paid</th>
+                <th class="py-3.5 px-4">Payment Method</th>
+                <th class="py-3.5 px-4">Activated On</th>
+                <th class="py-3.5 px-4">Expiry Date</th>
+                <th class="py-3.5 px-4 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80 font-normal">
+              ${subs.map(s => {
+                const activatedStr = s.activatedAt ? new Date(s.activatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent';
+                const expiresStr = s.expiresAt ? new Date(s.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A';
+                return `
+                  <tr class="hover:bg-slate-800/30 transition">
+                    <td class="py-3.5 px-4 font-mono font-bold text-amber-400 text-xs">${s.membershipId}</td>
+                    <td class="py-3.5 px-4 font-bold text-white whitespace-nowrap">${s.user.name}</td>
+                    <td class="py-3.5 px-4 text-xs font-mono text-slate-400">${s.user.email}</td>
+                    <td class="py-3.5 px-4 text-xs font-mono text-slate-300 whitespace-nowrap">${s.user.phone}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                      <span class="px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold">
+                        ${s.plan}
+                      </span>
+                    </td>
+                    <td class="py-3.5 px-4 font-mono font-extrabold text-emerald-400 text-base whitespace-nowrap">₹${s.amountPaid}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-400 whitespace-nowrap">${s.paymentMethod || 'UPI / Card'}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-400 whitespace-nowrap font-mono">${activatedStr}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-300 whitespace-nowrap font-mono">${expiresStr}</td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                      <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold">● Active VIP</span>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function setPlanFilter(plan) {
+      currentPlanFilter = plan;
+      document.querySelectorAll('.plan-btn').forEach(b => {
+        if (b.getAttribute('data-plan') === plan) {
+          b.className = 'plan-btn px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white shadow-md shadow-red-600/30';
+        } else {
+          b.className = 'plan-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800';
+        }
+      });
+      renderSubscriptionsTable();
+    }
+
+    // --- 4. GIVE AWAY PRODUCTS & PARTICIPANTS ---
+    let cachedGwProducts = [];
+
+    async function loadGiveawayProducts() {
+      const container = document.getElementById('giveaway-products-cards');
+      if (!container) return;
+      try {
+        const res = await fetch('/api/v1/giveaway-products');
+        const data = await res.json();
+        const products = data.data || [];
+        cachedGwProducts = products;
+
+        if (products.length === 0) {
+          container.innerHTML = '<div class="text-center py-8 text-slate-500 text-xs col-span-3">No giveaway products found.</div>';
+          return;
+        }
+
+        container.innerHTML = products.map((p, idx) => `
+          <div class="p-4 rounded-xl bg-[#070b13] border border-slate-800 hover:border-purple-500/50 transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-purple-500/20 text-purple-300 border border-purple-500/30 uppercase tracking-wider">
+                  ${p.badge || 'GRAND PRIZE #' + (idx + 1)}
+                </span>
+                <span class="text-sm font-black text-amber-400 font-mono">${p.value}</span>
+              </div>
+              <div class="w-full h-36 rounded-lg bg-white/95 p-2 mb-3 flex items-center justify-center overflow-hidden border border-slate-700/60 shadow-inner group">
+                <img src="${p.image || '/assets/hero/iphone16.png'}" alt="${p.title}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300" onerror="this.src='/logo.jpg'">
+              </div>
+              <h4 class="font-bold text-white text-sm line-clamp-1">${p.title}</h4>
+              <p class="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">${p.specs || 'Special Monthly Giveaway Edition'}</p>
+            </div>
+
+            <div class="pt-3 mt-3 border-t border-slate-800/80 flex items-center gap-2">
+              <button type="button" onclick="openEditGwModal('${p.id}')" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-bold bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 flex items-center justify-center gap-1.5 transition">
+                <span>✏️</span> Edit Prize
+              </button>
+              <button type="button" onclick="openSaPreviewModalDirect('${p.title.replace(/'/g, "\\'")}', 'Monthly Giveaway', '${p.value}', '${p.id}', '${p.image || ''}')" class="py-1.5 px-3 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center gap-1 transition">
+                <span>👁️</span> Preview
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        // Populate dropdown options with real names
+        updateGwDropdownOptions();
+      } catch (e) {
+        container.innerHTML = '<div class="text-center py-8 text-red-400 text-xs col-span-3">Failed to load giveaway prizes.</div>';
+      }
+    }
+
+    function openSaPreviewModalDirect(title, category, price, sku, image) {
+      document.getElementById('sa-preview-title').innerText = title;
+      document.getElementById('sa-preview-cat').innerText = category;
+      document.getElementById('sa-preview-price').innerText = price;
+      document.getElementById('sa-preview-sku').innerText = sku;
+      document.getElementById('sa-preview-img').src = image || '/logo.jpg';
+      document.getElementById('sa-preview-link').innerText = window.location.origin + '/#giveaway';
+      document.getElementById('sa-preview-link').href = window.location.origin + '/#giveaway';
+      document.getElementById('sa-preview-modal').classList.remove('hidden');
+    }
+
+    function openEditGwModal(productId) {
+      const p = cachedGwProducts.find(item => item.id === productId);
+      if (!p) return;
+      document.getElementById('edit-gw-id').value = p.id;
+      document.getElementById('edit-gw-title').value = p.title;
+      document.getElementById('edit-gw-value').value = p.value;
+      document.getElementById('edit-gw-badge').value = p.badge || '';
+      document.getElementById('edit-gw-specs').value = p.specs || '';
+      document.getElementById('edit-gw-preview-img').src = p.image || '/assets/hero/iphone16.png';
+      document.getElementById('edit-gw-image-file').value = '';
+      document.getElementById('edit-gw-error').classList.add('hidden');
+      document.getElementById('sa-edit-gw-modal').classList.remove('hidden');
+    }
+
+    function closeEditGwModal() {
+      document.getElementById('sa-edit-gw-modal').classList.add('hidden');
+    }
+
+    function previewGwImageFile(input) {
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          document.getElementById('edit-gw-preview-img').src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    async function handleSaveGwProduct(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-gw-id').value;
+      const title = document.getElementById('edit-gw-title').value.trim();
+      const value = document.getElementById('edit-gw-value').value.trim();
+      const badge = document.getElementById('edit-gw-badge').value.trim();
+      const specs = document.getElementById('edit-gw-specs').value.trim();
+      const fileInput = document.getElementById('edit-gw-image-file');
+      const errEl = document.getElementById('edit-gw-error');
+      const btn = document.getElementById('edit-gw-save-btn');
+
+      if (!title || !value) {
+        errEl.innerText = 'Title and Value are required.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Saving...';
+      errEl.classList.add('hidden');
+
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('value', value);
+      formData.append('badge', badge);
+      formData.append('specs', specs);
+      if (fileInput.files && fileInput.files[0]) {
+        formData.append('image', fileInput.files[0]);
+      }
+
+      try {
+        const res = await fetch(`/api/v1/giveaway-products/${encodeURIComponent(id)}`, {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('✓ Giveaway product updated successfully!', 'success');
+          closeEditGwModal();
+          await loadGiveawayProducts();
+        } else {
+          errEl.innerText = data.message || 'Error updating giveaway product.';
+          errEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        errEl.innerText = 'Network error while updating product.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Save Changes';
+      }
+    }
+
+    let gwCountsCache = { all: 0, iphone16: 0, ps5: 0, dyson: 0 };
+
+    function setGiveawayProductFilter(product) {
+      currentGwFilter = product;
+      updateGwButtonStyles();
+      loadGiveawayParticipants();
+    }
+
+    function updateGwButtonStyles() {
+      const btnAll = document.getElementById('gw-btn-all');
+      const btnIphone = document.getElementById('gw-btn-iphone16');
+      const btnPs5 = document.getElementById('gw-btn-ps5');
+      const btnDyson = document.getElementById('gw-btn-dyson');
+
+      const activeClass = 'bg-red-600 text-white shadow-md shadow-red-600/30';
+      const inactiveClass = 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800';
+
+      const buttons = [
+        { el: btnAll, key: 'all' },
+        { el: btnIphone, key: 'iphone16' },
+        { el: btnPs5, key: 'ps5' },
+        { el: btnDyson, key: 'dyson' }
+      ];
+
+      buttons.forEach(b => {
+        if (!b.el) return;
+        b.el.className = 'gw-filter-btn px-4 py-2 rounded-xl text-xs font-bold transition ' + 
+          (currentGwFilter === b.key ? activeClass : inactiveClass);
+      });
+
+      // Update count numbers in buttons
+      if (document.getElementById('gw-cnt-all')) document.getElementById('gw-cnt-all').innerText = gwCountsCache.all || 0;
+      if (document.getElementById('gw-cnt-iphone16')) document.getElementById('gw-cnt-iphone16').innerText = gwCountsCache.iphone16 || 0;
+      if (document.getElementById('gw-cnt-ps5')) document.getElementById('gw-cnt-ps5').innerText = gwCountsCache.ps5 || 0;
+      if (document.getElementById('gw-cnt-dyson')) document.getElementById('gw-cnt-dyson').innerText = gwCountsCache.dyson || 0;
+    }
+
+    function updateGwDropdownOptions() {
+      updateGwButtonStyles();
+    }
+
+    function handleGwDropdownChange(val) {
+      currentGwFilter = val;
+      updateGwButtonStyles();
+      loadGiveawayParticipants();
+    }
+
+    async function loadGiveawayParticipants() {
+      const container = document.getElementById('giveaway-table-container');
+      try {
+        const url = '/api/v1/super-admin/giveaway-participants' + (currentGwFilter !== 'all' ? '?product=' + encodeURIComponent(currentGwFilter) : '');
+        const res = await fetch(url);
+        const data = await res.json();
+        const entries = data.data || [];
+
+        if (data.counts) {
+          gwCountsCache = data.counts;
+          updateGwDropdownOptions();
+        }
+
+        document.getElementById('giveaway-count-badge').innerText = (data.filteredTotal ?? entries.length) + ' Entries';
+        if (document.getElementById('giveaway-total-badge')) {
+          document.getElementById('giveaway-total-badge').innerText = data.total ?? entries.length;
+        }
+        document.getElementById('stat-giveaway-count').innerText = (data.total ?? entries.length) + ' Users';
+
+        if (entries.length === 0) {
+          container.innerHTML = '<div class="text-center py-12 text-slate-500 text-sm">No participants registered for this giveaway product.</div>';
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+              <thead class="text-xs uppercase text-slate-500 border-b border-slate-800 bg-[#070b13]/60">
+                <tr>
+                  <th class="py-3.5 px-4">Ticket ID</th>
+                  <th class="py-3.5 px-4">Participant Name</th>
+                  <th class="py-3.5 px-4">Phone Number</th>
+                  <th class="py-3.5 px-4">Email ID</th>
+                  <th class="py-3.5 px-4">City / Location</th>
+                  <th class="py-3.5 px-4">Selected Give Away Prize</th>
+                  <th class="py-3.5 px-4">Attempt #</th>
+                  <th class="py-3.5 px-4 text-center">Contest Status</th>
+                  <th class="py-3.5 px-4 text-right">Decide Winner</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                ${entries.map(e => {
+                  const isWinner = e.is_winner == 1 || (e.status && e.status.includes('WINNER'));
+                  return `
+                    <tr class="${isWinner ? 'bg-amber-500/10 border-l-4 border-amber-500' : 'hover:bg-slate-800/30'} transition">
+                      <td class="py-3.5 px-4 font-mono font-bold text-amber-400 text-xs">${e.ticketNumber}</td>
+                      <td class="py-3.5 px-4 font-bold text-white whitespace-nowrap">
+                        ${e.name}
+                        ${isWinner ? '<span class="ml-2 text-xs text-amber-400">👑 WINNER</span>' : ''}
+                      </td>
+                      <td class="py-3.5 px-4 text-xs font-mono text-emerald-400 whitespace-nowrap">${e.phone}</td>
+                      <td class="py-3.5 px-4 text-xs font-mono text-slate-300">${e.email}</td>
+                      <td class="py-3.5 px-4 text-xs text-slate-300 whitespace-nowrap">${e.city || 'India'}</td>
+                      <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-bold">
+                          🎁 ${e.selectedProduct || e.productId || 'Monthly Giveaway'}
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 text-xs font-bold">
+                          Attempt ${e.attemptNumber || 1} of 3
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                        ${isWinner ? `
+                          <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-black animate-pulse">
+                            🎉 WINNER
+                          </span>
+                        ` : `
+                          <span class="text-emerald-400 font-semibold text-xs">✓ ${e.status || 'Verified VIP'}</span>
+                        `}
+                      </td>
+                      <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                        ${isWinner ? `
+                          <span class="text-xs font-bold text-amber-400">🏆 Selected Winner</span>
+                        ` : `
+                          <button type="button" onclick="pickGiveawayWinner(${e.id}, '${e.ticketNumber}', '${e.name.replace(/'/g, "\\'")}')" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 transition flex items-center gap-1 inline-flex">
+                            <span>🏆</span> Pick Winner
+                          </button>
+                        `}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } catch (err) {
+        container.innerHTML = '<div class="text-center py-12 text-red-400 text-sm">Failed to load giveaway participants.</div>';
+      }
+    }
+
+    async function pickGiveawayWinner(id, ticketNumber, name) {
+      if (!confirm(`Are you sure you want to select "${name}" (Ticket: ${ticketNumber}) as the WINNER for this giveaway?`)) {
+        return;
+      }
+      try {
+        const res = await fetch('/api/v1/super-admin/giveaway-pick-winner', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, ticketNumber })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`🎉 Winner Declared! ${name} (${ticketNumber}) has been marked as the winner!`, 'success');
+          loadGiveawayParticipants();
+        } else {
+          showToast(data.message || 'Error declaring winner.', 'error');
+        }
+      } catch (e) {
+        showToast('Network error while declaring winner.', 'error');
+      }
+    }
+
+    // --- REGISTERED USERS MANAGEMENT ---
+    async function loadWebsiteUsers() {
+      const container = document.getElementById('users-table-container');
+      try {
+        const res = await fetch('/api/v1/super-admin/users');
+        const data = await res.json();
+        allUsersList = data.data || [];
+
+        const badge = document.getElementById('users-count-badge');
+        if (badge) badge.innerText = `${allUsersList.length} Users`;
+        const navBadge = document.getElementById('nav-users-badge');
+        if (navBadge) navBadge.innerText = allUsersList.length;
+
+        renderUsersTable(allUsersList);
+      } catch (err) {
+        container.innerHTML = '<div class="text-center py-12 text-red-400 text-sm">Failed to load registered users.</div>';
+      }
+    }
+
+    function renderUsersTable(users) {
+      const container = document.getElementById('users-table-container');
+      if (users.length === 0) {
+        container.innerHTML = '<div class="text-center py-12 text-slate-500 text-sm">No registered users found.</div>';
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="text-xs uppercase text-slate-500 border-b border-slate-800 bg-[#070b13]/60">
+              <tr>
+                <th class="py-3.5 px-4">User ID</th>
+                <th class="py-3.5 px-4">Username</th>
+                <th class="py-3.5 px-4">Email Address</th>
+                <th class="py-3.5 px-4">Phone Number</th>
+                <th class="py-3.5 px-4">Membership Role</th>
+                <th class="py-3.5 px-4">Registered Via</th>
+                <th class="py-3.5 px-4">Account Status</th>
+                <th class="py-3.5 px-4 text-right">Registered Date</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              ${users.map(u => {
+                const isVip = (u.role || '').toLowerCase().includes('vip');
+                return `
+                  <tr class="hover:bg-slate-800/30 transition">
+                    <td class="py-3.5 px-4 font-mono font-bold text-slate-400 text-xs">#USR-${u.id}</td>
+                    <td class="py-3.5 px-4 font-bold text-white whitespace-nowrap flex items-center gap-2">
+                      <span class="w-7 h-7 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center text-xs font-black">
+                        ${(u.username || 'U').charAt(0).toUpperCase()}
+                      </span>
+                      <span>${u.username}</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs font-mono text-slate-300">${u.email}</td>
+                    <td class="py-3.5 px-4 text-xs font-mono text-emerald-400 whitespace-nowrap">${u.phone || '—'}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                      <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isVip ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-300'}">
+                        ${isVip ? '👑 VIP Member' : (u.role || 'Member')}
+                      </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs text-slate-400 whitespace-nowrap">
+                      ${u.auth_provider === 'Facebook Login' ? '📘 Facebook' : '🌐 Website Direct'}
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                      <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        ● ${u.status || 'Active'}
+                      </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-right text-xs text-slate-400 font-mono whitespace-nowrap">
+                      ${u.created_at ? u.created_at.split(' ')[0] : 'Recent'}
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function filterUsersTable() {
+      const q = (document.getElementById('users-search-input')?.value || '').toLowerCase().trim();
+      if (!q) {
+        renderUsersTable(allUsersList);
+        return;
+      }
+      const filtered = allUsersList.filter(u => 
+        (u.username && u.username.toLowerCase().includes(q)) ||
+        (u.email && u.email.toLowerCase().includes(q)) ||
+        (u.phone && u.phone.includes(q)) ||
+        (u.role && u.role.toLowerCase().includes(q))
+      );
+      renderUsersTable(filtered);
+    }
+
+    // Initialize Charts on Load
+    function initCharts() {
+      const c1 = document.getElementById('dealsChart');
+      if (c1 && !c1.dataset.rendered) {
+        c1.dataset.rendered = "true";
+        const ctx1 = c1.getContext('2d');
+        new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: ['Free Deals (< ₹50,000)', 'VIP Secret Deals (≥ ₹50,000)'],
+            datasets: [{
+              data: [22, 13],
+              backgroundColor: ['#2563EB', '#E6192D'],
+              borderWidth: 0
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#94A3B8' } } }
+          }
+        });
+      }
+
+      const c2 = document.getElementById('revenueChart');
+      if (c2 && !c2.dataset.rendered) {
+        c2.dataset.rendered = "true";
+        const ctx2 = c2.getContext('2d');
+        new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: ['1M (₹99)', '3M (₹199)', '6M (₹299)', '1Y (₹399)'],
+            datasets: [{
+              label: 'Active Subscriptions',
+              data: [42, 68, 125, 39],
+              backgroundColor: '#E6192D',
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: '#94A3B8' }, grid: { display: false } },
+              y: { ticks: { color: '#94A3B8' }, grid: { color: '#1E293B' } }
+            }
+          }
+        });
+      }
+    }
+  </script>
+</body>
+</html>
