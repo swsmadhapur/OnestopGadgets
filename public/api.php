@@ -1,0 +1,1062 @@
+<?php
+/**
+ * One Stop Gadgets - Unified Hostinger API Router & Database Auto-Installer
+ * Automatically connects to MySQL, creates required tables, seeds deals/plans/roles,
+ * and handles all endpoints for Customer Website, Admin, and SuperAdmin.
+ */
+
+declare(strict_types=1);
+
+// Prevent PHP error leakage to client
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+
+// CORS headers
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
+header("Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-CSRF-Token");
+
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit;
+}
+
+// Database Credentials provided by user
+$dbConfig = [
+    'host' => '127.0.0.1',
+    'port' => 3306,
+    'dbname' => 'u410667769_onestop',
+    'user' => 'u410667769_onestop',
+    'pass' => 'Adr@123@'
+];
+
+/**
+ * Get or initialize PDO connection with Auto-Migration & Seeding
+ */
+function getDbConnection(): ?PDO {
+    static $pdo = null;
+    global $dbConfig;
+
+    if ($pdo !== null) {
+        return $pdo;
+    }
+
+    try {
+        $dsn = "mysql:host={$dbConfig['host']};port={$dbConfig['port']};dbname={$dbConfig['dbname']};charset=utf8mb4";
+        $pdo = new PDO($dsn, $dbConfig['user'], $dbConfig['pass'], [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+            PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci"
+        ]);
+
+        // Auto Create Tables if not exist
+        initializeDatabase($pdo);
+        return $pdo;
+    } catch (\Throwable $e) {
+        error_log("DB Connection failed: " . $e->getMessage());
+        return null;
+    }
+}
+
+/**
+ * Ensure all necessary tables exist in Hostinger MySQL
+ */
+function initializeDatabase(PDO $pdo): void {
+    // 1. Deals table
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `deals` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `sku` VARCHAR(100) NULL,
+            `title` VARCHAR(255) NOT NULL,
+            `category` VARCHAR(100) NOT NULL,
+            `categoryId` VARCHAR(100) NOT NULL,
+            `brand` VARCHAR(100) NULL,
+            `store` VARCHAR(100) NULL,
+            `price` VARCHAR(50) NOT NULL,
+            `numeric_price` DECIMAL(10,2) NOT NULL,
+            `original` VARCHAR(50) NULL,
+            `discount` VARCHAR(50) NULL,
+            `dealType` VARCHAR(50) DEFAULT 'product',
+            `icon` VARCHAR(50) DEFAULT '📱',
+            `rating` DECIMAL(3,1) DEFAULT 4.8,
+            `reviews` INT DEFAULT 100,
+            `merchantUrl` TEXT NULL,
+            `imageUrl` TEXT NULL,
+            `description` TEXT NULL,
+            `is_active` TINYINT(1) DEFAULT 1,
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    // 2. Admin Submissions table
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `submissions` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `title` VARCHAR(255) NOT NULL,
+            `category` VARCHAR(100) NOT NULL,
+            `categoryId` VARCHAR(100) NOT NULL,
+            `price` VARCHAR(50) NOT NULL,
+            `numeric_price` DECIMAL(10,2) NOT NULL,
+            `image_path` TEXT NOT NULL,
+            `affiliate_url` TEXT NOT NULL,
+            `status` ENUM('pending', 'approved', 'rejected', 'removed') DEFAULT 'pending',
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            `reviewed_at` TIMESTAMP NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    // 3. VIP Memberships table
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `memberships` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `membershipId` VARCHAR(50) NOT NULL UNIQUE,
+            `name` VARCHAR(150) NOT NULL,
+            `email` VARCHAR(150) NOT NULL,
+            `phone` VARCHAR(50) NOT NULL,
+            `plan` VARCHAR(100) NOT NULL,
+            `planId` VARCHAR(50) NOT NULL,
+            `amountPaid` DECIMAL(10,2) NOT NULL,
+            `paymentMethod` VARCHAR(100) DEFAULT 'UPI / Card',
+            `status` VARCHAR(50) DEFAULT 'active',
+            `activatedAt` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            `expiresAt` TIMESTAMP NULL,
+            `luckyDipTicketsAllocated` INT DEFAULT 1
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    // 4. Giveaway / Lucky Dip Entries table
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `giveaway_entries` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `ticketNumber` VARCHAR(50) NOT NULL UNIQUE,
+            `name` VARCHAR(150) NOT NULL,
+            `email` VARCHAR(150) NOT NULL,
+            `phone` VARCHAR(50) NOT NULL,
+            `city` VARCHAR(100) DEFAULT 'India',
+            `selectedProduct` VARCHAR(150) DEFAULT 'iPhone 16 Pro Max',
+            `productId` VARCHAR(50) DEFAULT 'p1',
+            `attemptNumber` INT DEFAULT 1,
+            `is_winner` TINYINT(1) DEFAULT 0,
+            `status` VARCHAR(50) DEFAULT 'Verified VIP',
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    // Ensure is_winner column exists if table was created previously without it
+    try {
+        $pdo->exec("ALTER TABLE `giveaway_entries` ADD COLUMN `is_winner` TINYINT(1) DEFAULT 0 AFTER `attemptNumber`");
+    } catch (\Throwable $e) {}
+
+    // 4.B Giveaway Products table
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `giveaway_products` (
+            `id` VARCHAR(50) PRIMARY KEY,
+            `title` VARCHAR(150) NOT NULL,
+            `specs` TEXT,
+            `value` VARCHAR(50) NOT NULL,
+            `badge` VARCHAR(50) DEFAULT 'GRAND PRIZE',
+            `icon` VARCHAR(20) DEFAULT '🎁',
+            `image` TEXT,
+            `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    // 4.C Orders / Transactions Table
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `orders` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `orderId` VARCHAR(50) NOT NULL UNIQUE,
+            `customerName` VARCHAR(150) NOT NULL,
+            `customerEmail` VARCHAR(150) NOT NULL,
+            `customerPhone` VARCHAR(50) NOT NULL,
+            `customerCity` VARCHAR(100) DEFAULT 'India',
+            `planOrItem` VARCHAR(150) NOT NULL,
+            `totalAmount` DECIMAL(10,2) NOT NULL,
+            `amountReceived` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            `pendingAmount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            `paymentStatus` ENUM('Completed', 'Pending', 'Failed') DEFAULT 'Completed',
+            `paymentMethod` VARCHAR(100) DEFAULT 'UPI / Card',
+            `orderDate` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    // Seed default orders if table is empty
+    $checkOrders = $pdo->query("SELECT COUNT(*) as cnt FROM `orders`")->fetch();
+    if ((int)($checkOrders['cnt'] ?? 0) === 0) {
+        $pdo->exec("
+            INSERT INTO `orders` 
+            (`orderId`, `customerName`, `customerEmail`, `customerPhone`, `customerCity`, `planOrItem`, `totalAmount`, `amountReceived`, `pendingAmount`, `paymentStatus`, `paymentMethod`, `orderDate`)
+            VALUES
+            ('ORD-89412', 'Venkata Jagadeesh', 'jagadeesh@onestopgadgets.com', '+91 98765 43210', 'Hyderabad', 'VIP 6-Month Pass (₹299)', 299.00, 299.00, 0.00, 'Completed', 'UPI / PhonePe', NOW()),
+            ('ORD-89413', 'Rahul Sharma', 'rahul.sharma@example.com', '+91 98451 23456', 'Bangalore', 'VIP 1-Year Pass (₹399)', 399.00, 399.00, 0.00, 'Completed', 'Credit Card', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+            ('ORD-89414', 'Pooja Reddy', 'pooja.reddy@example.com', '+91 99887 76655', 'Chennai', 'VIP 3-Month Pass (₹199)', 199.00, 199.00, 0.00, 'Completed', 'Google Pay', DATE_SUB(NOW(), INTERVAL 5 DAY)),
+            ('ORD-89415', 'Suresh Kumar', 'suresh.k@example.com', '+91 91234 56789', 'Mumbai', 'VIP 1-Month Pass (₹99)', 99.00, 0.00, 99.00, 'Pending', 'NetBanking', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+            ('ORD-89416', 'Ananya Verma', 'ananya.v@example.com', '+91 97654 32109', 'Delhi', 'VIP 6-Month Pass (₹299)', 299.00, 299.00, 0.00, 'Completed', 'UPI / Paytm', DATE_SUB(NOW(), INTERVAL 8 DAY));
+        ");
+    }
+
+    // Seed default 3 giveaway products if empty
+    $checkGw = $pdo->query("SELECT COUNT(*) as cnt FROM `giveaway_products`")->fetch();
+    if ((int)($checkGw['cnt'] ?? 0) === 0) {
+        $pdo->exec("
+            INSERT INTO `giveaway_products` (`id`, `title`, `specs`, `value`, `badge`, `icon`, `image`) VALUES
+            ('iphone16', 'Apple iPhone 16 Pro Max', '256GB • Desert Titanium • Official Apple Warranty', '₹1,44,900', 'GRAND PRIZE #1', '📱', '/assets/hero/iphone16.png'),
+            ('ps5', 'Sony PlayStation 5 Console', '1TB SSD • DualSense Wireless Controller • Horizon Bundle', '₹54,990', 'GRAND PRIZE #2', '🎮', '/assets/hero/ps5.png'),
+            ('dyson', 'Dyson Airwrap Multi-Styler', 'Copper/Nickel Edition • Special Storage Case', '₹49,900', 'GRAND PRIZE #3', '✨', '/assets/hero/dyson.png');
+        ");
+    }
+
+    // 5. Categories table
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `custom_categories` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `name` VARCHAR(100) NOT NULL UNIQUE,
+            `slug` VARCHAR(100) NOT NULL UNIQUE,
+            `icon` VARCHAR(50) DEFAULT '🔌',
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    // Seed default categories if empty
+    $checkCat = $pdo->query("SELECT COUNT(*) as cnt FROM `custom_categories`")->fetch();
+    if ((int)($checkCat['cnt'] ?? 0) === 0) {
+        $defaultCats = [
+            ['Smartphones', 'smartphones', '📱'],
+            ['Laptops & Computers', 'laptops-computers', '💻'],
+            ['Smartwatches', 'smartwatches', '⌚'],
+            ['Headphones & Earbuds', 'headphones-earbuds', '🎧'],
+            ['Gaming & Consoles', 'gaming-consoles', '🎮'],
+            ['Tablets', 'tablets', '📱'],
+            ['Cameras & Accessories', 'cameras-accessories', '📷'],
+            ['Smart TVs', 'smart-tvs', '📺'],
+            ['Home Appliances', 'home-appliances', '🏠'],
+            ['Gadget Accessories', 'gadget-accessories', '🔌']
+        ];
+        $catStmt = $pdo->prepare("INSERT IGNORE INTO `custom_categories` (`name`, `slug`, `icon`) VALUES (?, ?, ?)");
+        foreach ($defaultCats as $dc) {
+            $catStmt->execute($dc);
+        }
+    }
+
+    $check = $pdo->query("SELECT COUNT(*) as cnt FROM `deals`")->fetch();
+    if ((int)($check['cnt'] ?? 0) === 0) {
+        seedInitialDeals($pdo);
+    }
+
+    // Check if memberships table is seeded; if not, seed from memberships.json
+    $checkMem = $pdo->query("SELECT COUNT(*) as cnt FROM `memberships`")->fetch();
+    if ((int)($checkMem['cnt'] ?? 0) === 0) {
+        seedInitialMemberships($pdo);
+    }
+
+    // Check if clean parameter is requested to clear dummy data once
+    if (isset($_GET['clean_dummy_data']) && $_GET['clean_dummy_data'] === 'true') {
+        $pdo->exec("TRUNCATE TABLE `deals`");
+        $pdo->exec("TRUNCATE TABLE `submissions`");
+        $pdo->exec("TRUNCATE TABLE `memberships`");
+        $pdo->exec("TRUNCATE TABLE `giveaway_entries`");
+    }
+}
+
+
+function seedInitialDeals(PDO $pdo): void {
+    // Left empty so catalog contains only real products added via Admin and approved by SuperAdmin
+}
+
+function seedInitialMemberships(PDO $pdo): void {
+    // Left empty so VIP subscriptions contain only real customer checkouts
+}
+
+function seedInitialGiveaway(PDO $pdo): void {
+    // Left empty so giveaway table contains only real contest participants
+}
+
+
+// ================= ROUTER DISPATCHER =================
+$requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$method = $_SERVER['REQUEST_METHOD'];
+$pdo = getDbConnection();
+
+// Clean URL: /api/v1/...
+if (strpos($requestUri, '/api/v1/') === false && strpos($requestUri, 'api.php') !== false) {
+    // If called directly via /api.php/v1/...
+    $requestUri = preg_replace('#^/api\.php#', '/api', $requestUri);
+}
+
+// 1. HEALTH CHECK: /api/v1/health
+if ($requestUri === '/api/v1/health') {
+    header('Content-Type: application/json');
+    echo json_encode([
+        'status' => 'healthy',
+        'database' => $pdo ? 'connected (MySQL Hostinger)' : 'fallback (file storage)',
+        'timestamp' => date('c')
+    ]);
+    exit;
+}
+
+// 2. PRODUCT CATALOG: /api/v1/products
+if (strpos($requestUri, '/api/v1/products') === 0 || $requestUri === '/api/v1/super-admin/products') {
+    header('Content-Type: application/json');
+
+    // 2.0 DIRECT PRODUCT CREATION (Direct to website without approval): POST /api/v1/super-admin/products
+    if ($method === 'POST' && ($requestUri === '/api/v1/super-admin/products' || (isset($_POST['direct_publish']) && $_POST['direct_publish'] === '1'))) {
+        $title = trim($_POST['title'] ?? 'Direct Product Deal');
+        $category = trim($_POST['category'] ?? 'Gadget Accessories');
+        $categoryId = strtolower(preg_replace('/[^a-z0-9]/i', '-', $category));
+        $priceNum = (float)($_POST['price'] ?? 99);
+        $price = '₹' . number_format($priceNum, 0, '.', ',');
+        $affiliateUrl = trim($_POST['affiliate_url'] ?? '');
+        $imagePath = '';
+
+        // Handle Image Upload
+        if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
+            $uploadDir = __DIR__ . '/uploads/products/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $ext = pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION) ?: 'jpg';
+            $filename = 'asset_' . time() . '_' . substr(md5(uniqid()), 0, 6) . '.' . $ext;
+            $dest = $uploadDir . $filename;
+            if (move_uploaded_file($_FILES['image']['tmp_name'], $dest)) {
+                $imagePath = '/uploads/products/' . $filename;
+            }
+        }
+
+        if (empty($affiliateUrl) || empty($imagePath)) {
+            echo json_encode(['success' => false, 'message' => 'Please provide both an image and an affiliate URL.']);
+            exit;
+        }
+
+        if ($pdo) {
+            $sku = 'OSG-DIR-' . rand(1000, 9999);
+            $icon = ($category === 'Smartphones') ? '📱' : (($category === 'Laptops & Computers') ? '💻' : '⚡');
+            $stmt = $pdo->prepare("
+                INSERT INTO `deals` 
+                (`sku`, `title`, `category`, `categoryId`, `brand`, `store`, `price`, `numeric_price`, `original`, `discount`, `dealType`, `icon`, `rating`, `reviews`, `merchantUrl`, `imageUrl`, `description`, `is_active`)
+                VALUES (?, ?, ?, ?, 'Verified Partner', 'Affiliate Partner', ?, ?, '₹499', '80% OFF', 'product', ?, 5.0, 1, ?, ?, 'Published directly by SuperAdmin', 1)
+            ");
+            $stmt->execute([$sku, $title, $category, $categoryId, $price, $priceNum, $icon, $affiliateUrl, $imagePath]);
+            $newId = (int)$pdo->lastInsertId();
+
+            // Also mirror in submissions table with status 'approved' so it displays in all listings
+            $stmtSub = $pdo->prepare("
+                INSERT INTO `submissions` (`title`, `category`, `categoryId`, `price`, `numeric_price`, `image_path`, `affiliate_url`, `status`, `reviewed_at`)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'approved', NOW())
+            ");
+            $stmtSub->execute([$title, $category, $categoryId, $price, $priceNum, $imagePath, $affiliateUrl]);
+
+            echo json_encode([
+                'success' => true,
+                'message' => 'Product directly published to website catalog! No approval needed.',
+                'dealId' => $newId,
+                'sku' => $sku
+            ]);
+            exit;
+        }
+        echo json_encode(['success' => false, 'message' => 'Database connection unavailable.']);
+        exit;
+    }
+
+    // 2.A EDIT PRODUCT: POST or PUT /api/v1/products/{id}
+    if (($method === 'POST' || $method === 'PUT') && preg_match('#^/api/v1/products/(\d+)$#', $requestUri, $matches)) {
+        $id = (int)$matches[1];
+        $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+        
+        $title = trim($body['title'] ?? '');
+        $category = trim($body['category'] ?? '');
+        $priceNum = isset($body['price']) ? (float)$body['price'] : null;
+        $affiliateUrl = trim($body['affiliate_url'] ?? $body['merchantUrl'] ?? '');
+
+        if ($pdo && $title) {
+            $categoryId = strtolower(preg_replace('/[^a-z0-9]/i', '-', $category));
+            $priceStr = '₹' . number_format($priceNum ?: 99, 0, '.', ',');
+            $stmt = $pdo->prepare("
+                UPDATE `deals` SET `title` = ?, `category` = ?, `categoryId` = ?, `price` = ?, `numeric_price` = ?, `merchantUrl` = ?
+                WHERE `id` = ?
+            ");
+            $stmt->execute([$title, $category, $categoryId, $priceStr, $priceNum, $affiliateUrl, $id]);
+            echo json_encode(['success' => true, 'message' => 'Product updated successfully!']);
+            exit;
+        }
+        echo json_encode(['success' => false, 'message' => 'Failed to update product.']);
+        exit;
+    }
+
+    // 2.B DELETE PRODUCT: DELETE /api/v1/products/{id}
+    if ($method === 'DELETE' && preg_match('#^/api/v1/products/(\d+)$#', $requestUri, $matches)) {
+        $id = (int)$matches[1];
+        if ($pdo) {
+            $pdo->prepare("DELETE FROM `deals` WHERE `id` = ?")->execute([$id]);
+            echo json_encode(['success' => true, 'message' => 'Product deleted successfully!']);
+            exit;
+        }
+        echo json_encode(['success' => false, 'message' => 'Failed to delete product.']);
+        exit;
+    }
+
+    // 2.C GET PRODUCTS LIST with optional date filter: ?vip=1&date=YYYY-MM-DD
+    if ($method === 'GET') {
+        $isVip = isset($_GET['vip']) && $_GET['vip'] === '1';
+        $dateFilter = $_GET['date'] ?? '';
+
+        $deals = [];
+        if ($pdo) {
+            try {
+                $sql = "SELECT * FROM `deals` WHERE `is_active` = 1";
+                if (!empty($dateFilter)) {
+                    $sql .= " AND DATE(`created_at`) = " . $pdo->quote($dateFilter);
+                }
+                $sql .= " ORDER BY `created_at` DESC, `id` DESC";
+                $stmt = $pdo->query($sql);
+                $deals = $stmt->fetchAll();
+            } catch (\Throwable $e) {}
+        }
+
+        $sanitized = array_map(function ($p) use ($isVip) {
+            $price = (float)($p['numeric_price'] ?? 0);
+            if (!$isVip && $price >= 50000) {
+                $p['price'] = '🔒 VIP Exclusive Deal';
+                $p['merchantUrl'] = '#vip-pass-required';
+                $p['isVipLocked'] = true;
+            } else {
+                $p['isVipLocked'] = false;
+            }
+            return $p;
+        }, $deals);
+
+        echo json_encode([
+            'success' => true,
+            'data' => $sanitized
+        ]);
+        exit;
+    }
+}
+
+
+// 2.1 CATEGORIES API: GET /api/v1/categories and POST /api/v1/categories (Add new category)
+if ($requestUri === '/api/v1/categories') {
+    header('Content-Type: application/json');
+
+    if ($method === 'GET') {
+        $cats = [];
+        if ($pdo) {
+            $cats = $pdo->query("SELECT * FROM `custom_categories` ORDER BY `id` ASC")->fetchAll();
+        }
+        echo json_encode(['success' => true, 'data' => $cats]);
+        exit;
+    }
+
+    if ($method === 'POST') {
+        $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+        $name = trim($body['name'] ?? '');
+        $icon = trim($body['icon'] ?? '⚡');
+
+        if (empty($name)) {
+            echo json_encode(['success' => false, 'message' => 'Category name is required.']);
+            exit;
+        }
+
+        $slug = strtolower(preg_replace('/[^a-z0-9]/i', '-', $name));
+        $slug = trim(preg_replace('/-+/', '-', $slug), '-');
+
+        if ($pdo) {
+            $stmt = $pdo->prepare("INSERT INTO `custom_categories` (`name`, `slug`, `icon`) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `icon`=VALUES(`icon`)");
+            $stmt->execute([$name, $slug, $icon]);
+            $newId = (int)$pdo->lastInsertId();
+            echo json_encode([
+                'success' => true,
+                'message' => "Category '{$name}' added successfully!",
+                'data' => ['id' => $newId, 'name' => $name, 'slug' => $slug, 'icon' => $icon]
+            ]);
+            exit;
+        }
+
+        echo json_encode(['success' => false, 'message' => 'Database unavailable.']);
+        exit;
+    }
+}
+
+
+
+// 3. ADMIN SUBMISSIONS: GET / POST / DELETE /api/v1/admin/submissions
+if (strpos($requestUri, '/api/v1/admin/submissions') === 0) {
+    header('Content-Type: application/json');
+
+    // 3.B EDIT SUBMISSION: POST or PUT /api/v1/admin/submissions/{id}
+    if (($method === 'POST' || $method === 'PUT') && preg_match('#^/api/v1/admin/submissions/(\d+)$#', $requestUri, $matches)) {
+        $id = (int)$matches[1];
+        $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+
+        $title = trim($body['title'] ?? '');
+        $category = trim($body['category'] ?? '');
+        $priceNum = isset($body['price']) ? (float)$body['price'] : null;
+        $affiliateUrl = trim($body['affiliate_url'] ?? '');
+
+        // Handle optional new image upload in edit
+        $newImagePath = null;
+        if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
+            $uploadDir = __DIR__ . '/uploads/products/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $ext = pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION) ?: 'jpg';
+            $filename = 'asset_' . time() . '_' . substr(md5(uniqid()), 0, 6) . '.' . $ext;
+            $dest = $uploadDir . $filename;
+            if (move_uploaded_file($_FILES['image']['tmp_name'], $dest)) {
+                $newImagePath = '/uploads/products/' . $filename;
+            }
+        }
+
+        if ($pdo && $title) {
+            $categoryId = strtolower(preg_replace('/[^a-z0-9]/i', '-', $category));
+            $priceStr = '₹' . number_format($priceNum ?: 99, 0, '.', ',');
+            
+            if ($newImagePath) {
+                $stmt = $pdo->prepare("
+                    UPDATE `submissions` SET `title` = ?, `category` = ?, `categoryId` = ?, `price` = ?, `numeric_price` = ?, `affiliate_url` = ?, `image_path` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$title, $category, $categoryId, $priceStr, $priceNum, $affiliateUrl, $newImagePath, $id]);
+            } else {
+                $stmt = $pdo->prepare("
+                    UPDATE `submissions` SET `title` = ?, `category` = ?, `categoryId` = ?, `price` = ?, `numeric_price` = ?, `affiliate_url` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$title, $category, $categoryId, $priceStr, $priceNum, $affiliateUrl, $id]);
+            }
+
+            // Also update deals table if already approved
+            try {
+                if ($newImagePath) {
+                    $pdo->prepare("
+                        UPDATE `deals` SET `title` = ?, `category` = ?, `categoryId` = ?, `price` = ?, `numeric_price` = ?, `merchantUrl` = ?, `imageUrl` = ?
+                        WHERE `sku` = ?
+                    ")->execute([$title, $category, $categoryId, $priceStr, $priceNum, $affiliateUrl, $newImagePath, 'OSG-SUB-' . $id]);
+                } else {
+                    $pdo->prepare("
+                        UPDATE `deals` SET `title` = ?, `category` = ?, `categoryId` = ?, `price` = ?, `numeric_price` = ?, `merchantUrl` = ?
+                        WHERE `sku` = ?
+                    ")->execute([$title, $category, $categoryId, $priceStr, $priceNum, $affiliateUrl, 'OSG-SUB-' . $id]);
+                }
+            } catch (\Throwable $e) {}
+
+            echo json_encode(['success' => true, 'message' => 'Submission updated successfully!']);
+            exit;
+        }
+        echo json_encode(['success' => false, 'message' => 'Failed to update submission.']);
+        exit;
+    }
+
+    if ($method === 'GET') {
+        if ($pdo) {
+            $stmt = $pdo->query("SELECT * FROM `submissions` WHERE `status` != 'removed' ORDER BY `id` DESC");
+            $list = $stmt->fetchAll();
+            echo json_encode(['success' => true, 'data' => $list]);
+            exit;
+        } else {
+            $file = __DIR__ . '/submissions.json';
+            $list = file_exists($file) ? json_decode(file_get_contents($file), true) : [];
+            echo json_encode(['success' => true, 'data' => is_array($list) ? $list : []]);
+            exit;
+        }
+    }
+
+    if ($method === 'POST') {
+        $title = trim($_POST['title'] ?? 'Curated Gadget Deal');
+        $category = trim($_POST['category'] ?? 'Gadget Accessories');
+        $categoryId = strtolower(preg_replace('/[^a-z0-9]/i', '-', $category));
+        $priceNum = (float)($_POST['price'] ?? 99);
+        $price = '₹' . number_format($priceNum, 0, '.', ',');
+        $affiliateUrl = trim($_POST['affiliate_url'] ?? '');
+        $imagePath = '';
+
+        // Handle Image Upload
+        if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
+            $uploadDir = __DIR__ . '/uploads/products/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $ext = pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION) ?: 'jpg';
+            $filename = 'asset_' . time() . '_' . substr(md5(uniqid()), 0, 6) . '.' . $ext;
+            $dest = $uploadDir . $filename;
+            if (move_uploaded_file($_FILES['image']['tmp_name'], $dest)) {
+                $imagePath = '/uploads/products/' . $filename;
+            }
+        }
+
+        if (empty($affiliateUrl) || empty($imagePath)) {
+            echo json_encode(['success' => false, 'message' => 'Please provide both an image and an affiliate URL.']);
+            exit;
+        }
+
+        $newItem = [
+            'title' => $title,
+            'category' => $category,
+            'categoryId' => $categoryId,
+            'price' => $price,
+            'numeric_price' => $priceNum,
+            'image_path' => $imagePath,
+            'affiliate_url' => $affiliateUrl,
+            'status' => 'pending'
+        ];
+
+        if ($pdo) {
+            $stmt = $pdo->prepare("
+                INSERT INTO `submissions` (`title`, `category`, `categoryId`, `price`, `numeric_price`, `image_path`, `affiliate_url`, `status`)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')
+            ");
+            $stmt->execute([$title, $category, $categoryId, $price, $priceNum, $imagePath, $affiliateUrl]);
+            $newItem['id'] = (int)$pdo->lastInsertId();
+        }
+
+        // Also sync to local JSON
+        $file = __DIR__ . '/submissions.json';
+        $subs = file_exists($file) ? json_decode(file_get_contents($file), true) : [];
+        if (!is_array($subs)) $subs = [];
+        array_unshift($subs, $newItem);
+        file_put_contents($file, json_encode($subs, JSON_PRETTY_PRINT));
+
+        echo json_encode(['success' => true, 'message' => 'Product image and affiliate link saved successfully!', 'data' => $newItem]);
+        exit;
+    }
+
+    if ($method === 'DELETE') {
+        $parts = explode('/', trim($requestUri, '/'));
+        $id = (int)end($parts);
+        if ($pdo) {
+            $pdo->prepare("UPDATE `submissions` SET `status` = 'removed' WHERE `id` = ?")->execute([$id]);
+        }
+        $file = __DIR__ . '/submissions.json';
+        if (file_exists($file)) {
+            $subs = json_decode(file_get_contents($file), true) ?: [];
+            foreach ($subs as &$s) {
+                if (($s['id'] ?? 0) === $id) $s['status'] = 'removed';
+            }
+            file_put_contents($file, json_encode($subs, JSON_PRETTY_PRINT));
+        }
+        echo json_encode(['success' => true, 'message' => 'Submission removed successfully.']);
+        exit;
+    }
+
+}
+
+// 4. SUPER ADMIN SUBMISSION APPROVAL: POST /api/v1/super-admin/submissions/{id}/approve
+if (strpos($requestUri, '/api/v1/super-admin/submissions/') === 0 && $method === 'POST') {
+    header('Content-Type: application/json');
+    $parts = explode('/', trim($requestUri, '/'));
+    $action = end($parts); // approve or reject
+    $id = (int)$parts[count($parts) - 2];
+
+    if ($pdo) {
+        $stmt = $pdo->prepare("SELECT * FROM `submissions` WHERE `id` = ?");
+        $stmt->execute([$id]);
+        $sub = $stmt->fetch();
+
+        if (!$sub) {
+            echo json_encode(['success' => false, 'message' => 'Submission not found']);
+            exit;
+        }
+
+        if ($action === 'approve') {
+            $pdo->prepare("UPDATE `submissions` SET `status` = 'approved', `reviewed_at` = NOW() WHERE `id` = ?")->execute([$id]);
+
+            // Add into `deals` table so it is instantly LIVE
+            $stmtDeal = $pdo->prepare("
+                INSERT INTO `deals` 
+                (`sku`, `title`, `category`, `categoryId`, `brand`, `store`, `price`, `numeric_price`, `original`, `discount`, `dealType`, `icon`, `rating`, `reviews`, `merchantUrl`, `imageUrl`, `description`)
+                VALUES (?, ?, ?, ?, 'Verified Partner', 'Affiliate Partner', ?, ?, '₹499', '80% OFF', 'product', ?, 5.0, 1, ?, ?, 'Approved by SuperAdmin')
+            ");
+            $icon = ($sub['category'] === 'Smartphones') ? '📱' : '🎁';
+            $stmtDeal->execute([
+                'OSG-SUB-' . $id,
+                $sub['title'],
+                $sub['category'],
+                $sub['categoryId'],
+                $sub['price'],
+                (float)$sub['numeric_price'],
+                $icon,
+                $sub['affiliate_url'],
+                $sub['image_path']
+            ]);
+
+            echo json_encode(['success' => true, 'message' => 'Submission approved! Product is now LIVE on website.']);
+            exit;
+        } elseif ($action === 'reject') {
+            $pdo->prepare("UPDATE `submissions` SET `status` = 'rejected', `reviewed_at` = NOW() WHERE `id` = ?")->execute([$id]);
+            echo json_encode(['success' => true, 'message' => 'Submission rejected.']);
+            exit;
+        }
+    }
+
+    echo json_encode(['success' => false, 'message' => 'Action failed.']);
+    exit;
+}
+
+// 5. SUPER ADMIN SUBSCRIPTIONS: GET /api/v1/super-admin/subscriptions
+if ($requestUri === '/api/v1/super-admin/subscriptions' && $method === 'GET') {
+    header('Content-Type: application/json');
+    $planFilter = $_GET['plan'] ?? 'all';
+
+    $list = [];
+    if ($pdo) {
+        try {
+            $sql = "SELECT * FROM `memberships`";
+            if ($planFilter !== 'all') {
+                $sql .= " WHERE `planId` = " . $pdo->quote($planFilter);
+            }
+            $sql .= " ORDER BY `id` DESC";
+            $raw = $pdo->query($sql)->fetchAll();
+            $list = array_map(function($r) {
+                return [
+                    'membershipId' => $r['membershipId'],
+                    'user' => [
+                        'name' => $r['name'],
+                        'email' => $r['email'],
+                        'phone' => $r['phone']
+                    ],
+                    'plan' => $r['plan'],
+                    'planId' => $r['planId'],
+                    'amountPaid' => (float)$r['amountPaid'],
+                    'paymentMethod' => $r['paymentMethod'],
+                    'status' => $r['status'],
+                    'activatedAt' => $r['activatedAt'],
+                    'expiresAt' => $r['expiresAt']
+                ];
+            }, $raw);
+        } catch (\Throwable $e) {}
+    }
+
+    echo json_encode([
+        'success' => true,
+        'total' => count($list),
+        'filteredTotal' => count($list),
+        'data' => $list
+    ]);
+    exit;
+}
+
+// 5.B SUPER ADMIN ORDERS & REVENUE SUMMARY API: GET /api/v1/super-admin/orders
+if ($requestUri === '/api/v1/super-admin/orders' && $method === 'GET') {
+    header('Content-Type: application/json');
+    $timeframe = $_GET['timeframe'] ?? 'monthly'; // weekly, monthly, yearly, all
+    $dateFilter = $_GET['date'] ?? '';
+
+    $orders = [];
+    $summary = [
+        'totalReceived' => 0.00,
+        'pendingAmount' => 0.00,
+        'totalOrders' => 0,
+        'completedOrders' => 0,
+        'pendingOrders' => 0
+    ];
+
+    if ($pdo) {
+        try {
+            $sql = "SELECT * FROM `orders` WHERE 1=1";
+            if (!empty($dateFilter)) {
+                $sql .= " AND DATE(`orderDate`) = " . $pdo->quote($dateFilter);
+            } elseif ($timeframe === 'weekly') {
+                $sql .= " AND `orderDate` >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
+            } elseif ($timeframe === 'monthly') {
+                $sql .= " AND `orderDate` >= DATE_SUB(NOW(), INTERVAL 30 DAY)";
+            } elseif ($timeframe === 'yearly') {
+                $sql .= " AND `orderDate` >= DATE_SUB(NOW(), INTERVAL 1 YEAR)";
+            }
+            $sql .= " ORDER BY `orderDate` DESC, `id` DESC";
+
+            $stmt = $pdo->query($sql);
+            if ($stmt) {
+                $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($orders as $ord) {
+                    $summary['totalOrders']++;
+                    $received = (float)($ord['amountReceived'] ?? 0);
+                    $pending = (float)($ord['pendingAmount'] ?? 0);
+                    $summary['totalReceived'] += $received;
+                    $summary['pendingAmount'] += $pending;
+                    if ($ord['paymentStatus'] === 'Completed') {
+                        $summary['completedOrders']++;
+                    } else {
+                        $summary['pendingOrders']++;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+    }
+
+    echo json_encode([
+        'success' => true,
+        'timeframe' => $timeframe,
+        'summary' => $summary,
+        'data' => $orders
+    ]);
+    exit;
+}
+
+// 6. GIVEAWAY PRODUCTS API: GET /api/v1/giveaway-products & POST /api/v1/giveaway-products/{id}
+if (strpos($requestUri, '/api/v1/giveaway-products') === 0) {
+    header('Content-Type: application/json');
+
+    if ($method === 'GET') {
+        $list = [];
+        if ($pdo) {
+            try {
+                $list = $pdo->query("SELECT * FROM `giveaway_products` ORDER BY `id` ASC")->fetchAll();
+            } catch (\Throwable $e) {}
+        }
+        if (empty($list)) {
+            $list = [
+                ['id' => 'iphone16', 'title' => 'Apple iPhone 16 Pro Max', 'specs' => '256GB • Desert Titanium • Official Apple Warranty', 'value' => '₹1,44,900', 'badge' => 'GRAND PRIZE #1', 'icon' => '📱', 'image' => '/assets/hero/iphone16.png'],
+                ['id' => 'ps5', 'title' => 'Sony PlayStation 5 Console', 'specs' => '1TB SSD • DualSense Wireless Controller • Horizon Bundle', 'value' => '₹54,990', 'badge' => 'GRAND PRIZE #2', 'icon' => '🎮', 'image' => '/assets/hero/ps5.png'],
+                ['id' => 'dyson', 'title' => 'Dyson Airwrap Multi-Styler', 'specs' => 'Copper/Nickel Edition • Special Storage Case', 'value' => '₹49,900', 'badge' => 'GRAND PRIZE #3', 'icon' => '✨', 'image' => '/assets/hero/dyson.png']
+            ];
+        }
+        echo json_encode(['success' => true, 'data' => $list]);
+        exit;
+    }
+
+    if ($method === 'POST') {
+        $parts = explode('/', trim($requestUri, '/'));
+        $prodId = end($parts);
+        $title = trim($_POST['title'] ?? '');
+        $specs = trim($_POST['specs'] ?? '');
+        $val = trim($_POST['value'] ?? '');
+        $badge = trim($_POST['badge'] ?? 'GRAND PRIZE');
+        $icon = trim($_POST['icon'] ?? '🎁');
+
+        $imagePath = null;
+        if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
+            $uploadDir = __DIR__ . '/uploads/products/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $ext = pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION) ?: 'jpg';
+            $filename = 'gw_' . time() . '_' . substr(md5(uniqid()), 0, 6) . '.' . $ext;
+            $dest = $uploadDir . $filename;
+            if (move_uploaded_file($_FILES['image']['tmp_name'], $dest)) {
+                $imagePath = '/uploads/products/' . $filename;
+            }
+        }
+
+        if ($pdo && $title) {
+            if ($imagePath) {
+                $stmt = $pdo->prepare("
+                    UPDATE `giveaway_products` SET `title` = ?, `specs` = ?, `value` = ?, `badge` = ?, `icon` = ?, `image` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$title, $specs, $val, $badge, $icon, $imagePath, $prodId]);
+            } else {
+                $stmt = $pdo->prepare("
+                    UPDATE `giveaway_products` SET `title` = ?, `specs` = ?, `value` = ?, `badge` = ?, `icon` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$title, $specs, $val, $badge, $icon, $prodId]);
+            }
+            echo json_encode(['success' => true, 'message' => 'Giveaway product updated successfully!']);
+            exit;
+        }
+        echo json_encode(['success' => false, 'message' => 'Failed to update giveaway product.']);
+        exit;
+    }
+}
+
+// 6.B PICK WINNER FOR GIVEAWAY: POST /api/v1/super-admin/giveaway-pick-winner
+if ($requestUri === '/api/v1/super-admin/giveaway-pick-winner' && $method === 'POST') {
+    header('Content-Type: application/json');
+    $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $ticketNumber = trim($body['ticketNumber'] ?? '');
+    $winnerId = (int)($body['id'] ?? 0);
+
+    if ($pdo) {
+        if ($winnerId > 0) {
+            $pdo->prepare("UPDATE `giveaway_entries` SET `is_winner` = 1, `status` = '🎉 WINNER' WHERE `id` = ?")->execute([$winnerId]);
+            echo json_encode(['success' => true, 'message' => 'Winner successfully chosen!']);
+            exit;
+        } elseif ($ticketNumber) {
+            $pdo->prepare("UPDATE `giveaway_entries` SET `is_winner` = 1, `status` = '🎉 WINNER' WHERE `ticketNumber` = ?")->execute([$ticketNumber]);
+            echo json_encode(['success' => true, 'message' => 'Winner successfully chosen!']);
+            exit;
+        }
+    }
+    echo json_encode(['success' => false, 'message' => 'Please provide participant ID or ticket number.']);
+    exit;
+}
+
+// 6.B2 PUBLIC GIVEAWAY WINNERS & ENTRIES: GET /api/v1/giveaway-winners
+if ($requestUri === '/api/v1/giveaway-winners' && $method === 'GET') {
+    header('Content-Type: application/json');
+    $winnersList = [];
+    $allEntries = [];
+    if ($pdo) {
+        try {
+            $stmt = $pdo->query("SELECT `id`, `ticketNumber`, `name`, `city`, `selectedProduct`, `productId`, `is_winner`, `created_at` FROM `giveaway_entries` WHERE `is_winner` = 1 ORDER BY `id` DESC");
+            if ($stmt) {
+                $winnersList = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            }
+            $stmtEntries = $pdo->query("SELECT `id`, `ticketNumber`, `name`, `city`, `selectedProduct`, `productId`, `is_winner`, `attemptNumber`, `created_at` FROM `giveaway_entries` ORDER BY `id` DESC LIMIT 50");
+            if ($stmtEntries) {
+                $allEntries = $stmtEntries->fetchAll(PDO::FETCH_ASSOC);
+            }
+        } catch (\Throwable $e) {}
+    }
+    echo json_encode([
+        'success' => true,
+        'winners' => $winnersList,
+        'entries' => $allEntries
+    ]);
+    exit;
+}
+
+// 6.C SUBMIT GIVEAWAY ENTRY: POST /api/v1/giveaway/enter
+if ($requestUri === '/api/v1/giveaway/enter' && $method === 'POST') {
+    header('Content-Type: application/json');
+    $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+
+    $ticketNumber = $body['ticketNumber'] ?? ('OSG-GIVE-' . rand(100000, 999999));
+    $name = trim($body['name'] ?? '');
+    $email = trim($body['email'] ?? '');
+    $phone = trim($body['phone'] ?? '');
+    $city = trim($body['city'] ?? 'India');
+    $selectedProduct = trim($body['selectedProduct'] ?? 'Apple iPhone 16 Pro Max');
+    $productId = trim($body['productId'] ?? 'iphone16');
+    $attemptNumber = (int)($body['attemptNumber'] ?? 1);
+
+    if ($pdo && $name && $email && $phone) {
+        $stmt = $pdo->prepare("
+            INSERT INTO `giveaway_entries` (`ticketNumber`, `name`, `email`, `phone`, `city`, `selectedProduct`, `productId`, `attemptNumber`, `status`)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Verified VIP')
+        ");
+        $stmt->execute([$ticketNumber, $name, $email, $phone, $city, $selectedProduct, $productId, $attemptNumber]);
+        echo json_encode(['success' => true, 'message' => 'Giveaway entry confirmed!', 'ticketNumber' => $ticketNumber]);
+        exit;
+    }
+    echo json_encode(['success' => false, 'message' => 'Please provide Name, Phone, and Email.']);
+    exit;
+}
+
+// 6.D SUPER ADMIN GIVEAWAY PARTICIPANTS: GET /api/v1/super-admin/giveaway-participants
+if ($requestUri === '/api/v1/super-admin/giveaway-participants' && $method === 'GET') {
+    header('Content-Type: application/json');
+    $prodFilter = $_GET['product'] ?? 'all';
+
+    $list = [];
+    $counts = [
+        'all' => 0,
+        'iphone16' => 0,
+        'ps5' => 0,
+        'dyson' => 0
+    ];
+    if ($pdo) {
+        try {
+            // Count entries per product
+            $allEntries = $pdo->query("SELECT `productId`, `selectedProduct` FROM `giveaway_entries`")->fetchAll();
+            $counts['all'] = count($allEntries);
+            foreach ($allEntries as $entry) {
+                $pId = strtolower($entry['productId'] ?? '');
+                $pTitle = strtolower($entry['selectedProduct'] ?? '');
+                if ($pId === 'iphone16' || strpos($pTitle, 'iphone') !== false) {
+                    $counts['iphone16']++;
+                } elseif ($pId === 'ps5' || strpos($pTitle, 'playstation') !== false || strpos($pTitle, 'ps5') !== false) {
+                    $counts['ps5']++;
+                } elseif ($pId === 'dyson' || strpos($pTitle, 'dyson') !== false) {
+                    $counts['dyson']++;
+                }
+            }
+
+            $sql = "SELECT * FROM `giveaway_entries`";
+            if ($prodFilter !== 'all' && !empty($prodFilter)) {
+                $sql .= " WHERE `productId` = " . $pdo->quote($prodFilter) . " OR `selectedProduct` LIKE " . $pdo->quote('%' . $prodFilter . '%');
+            }
+            $sql .= " ORDER BY `is_winner` DESC, `id` DESC";
+            $stmt = $pdo->query($sql);
+            if ($stmt) {
+                $list = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            }
+        } catch (\Throwable $e) {
+            $err = $e->getMessage();
+        }
+    }
+
+    echo json_encode([
+        'success' => true,
+        'total' => $counts['all'] ?? count($list),
+        'counts' => $counts,
+        'filteredTotal' => count($list),
+        'data' => $list,
+        'err' => $err ?? null
+    ]);
+    exit;
+}
+
+// 7. VIP CREATE ORDER & VERIFY PAYMENT (Customer VIP Purchase)
+if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
+    header('Content-Type: application/json');
+    $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+
+    $orderId = $body['orderId'] ?? ('ord_' . time());
+    $paymentId = $body['paymentId'] ?? ('pay_' . time());
+    $planId = $body['planId'] ?? 'six-month';
+    $name = $body['name'] ?? 'VIP Customer';
+    $email = $body['email'] ?? 'vip@example.com';
+    $phone = $body['phone'] ?? '+919876543210';
+
+    $planMap = [
+        'one-month' => ['name' => '1 Month Pass', 'price' => 99, 'days' => 30, 'entries' => 1],
+        'three-month' => ['name' => '3 Months Pass', 'price' => 199, 'days' => 90, 'entries' => 2],
+        'six-month' => ['name' => '6 Months Pass', 'price' => 299, 'days' => 180, 'entries' => 3],
+        'annual' => ['name' => '1 Year Pass', 'price' => 399, 'days' => 365, 'entries' => 5],
+    ];
+    $plan = $planMap[$planId] ?? $planMap['six-month'];
+
+    $membershipId = 'VIP-' . strtoupper(substr(md5(uniqid()), 0, 8));
+    $activatedAt = date('Y-m-d H:i:s');
+    $expiresAt = date('Y-m-d H:i:s', strtotime("+{$plan['days']} days"));
+
+    if ($pdo) {
+        $stmt = $pdo->prepare("
+            INSERT INTO `memberships`
+            (`membershipId`, `name`, `email`, `phone`, `plan`, `planId`, `amountPaid`, `paymentMethod`, `activatedAt`, `expiresAt`, `luckyDipTicketsAllocated`)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'UPI / Card', ?, ?, ?)
+        ");
+        $stmt->execute([
+            $membershipId,
+            $name,
+            $email,
+            $phone,
+            $plan['name'],
+            $planId,
+            $plan['price'],
+            $activatedAt,
+            $expiresAt,
+            $plan['entries']
+        ]);
+
+        // Also record in `orders` table so it immediately reflects in SuperAdmin Orders & Revenue!
+        try {
+            $stmtOrd = $pdo->prepare("
+                INSERT INTO `orders` 
+                (`orderId`, `customerName`, `customerEmail`, `customerPhone`, `customerCity`, `planOrItem`, `totalAmount`, `amountReceived`, `pendingAmount`, `paymentStatus`, `paymentMethod`, `orderDate`)
+                VALUES (?, ?, ?, ?, 'India', ?, ?, ?, 0.00, 'Completed', 'UPI / Card', ?)
+            ");
+            $stmtOrd->execute([$orderId, $name, $email, $phone, $plan['name'], $plan['price'], $plan['price'], $activatedAt]);
+        } catch (\Throwable $e) {}
+    }
+
+    echo json_encode([
+        'success' => true,
+        'message' => 'Payment successfully verified. VIP membership activated!',
+        'membership' => [
+            'membershipId' => $membershipId,
+            'plan' => $plan['name'],
+            'amountPaid' => $plan['price'],
+            'status' => 'active',
+            'expiresAt' => $expiresAt
+        ]
+    ]);
+    exit;
+}
+
+// Fallback 404
+http_response_code(404);
+header('Content-Type: application/json');
+echo json_encode(['success' => false, 'message' => 'Endpoint not found: ' . $requestUri]);

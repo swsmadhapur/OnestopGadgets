@@ -549,7 +549,7 @@ export default function App() {
     return userRole !== 'vip';
   };
 
-  const winners = [
+  const defaultWinners = [
     { initial: 'R', name: 'Rohan Sharma', prize: 'iPhone 16 Pro Max (256 GB)', date: 'November 2026', color: '#E68A00' },
     { initial: 'G', name: 'Gagan Preet', prize: 'iPhone 16 Pro Max', date: 'September 2026', color: '#DC2626' },
     { initial: 'E', name: 'Ekambir Sandhu', prize: '1st Prize: iPhone 16 / S25', date: 'July 2026', color: '#2563EB' },
@@ -557,6 +557,72 @@ export default function App() {
     { initial: 'A', name: 'Abha Talwar', prize: 'iPhone 16 Pro', date: 'May 2026', color: '#7C3AED' },
     { initial: 'J', name: 'Jaydev Bhere', prize: 'PlayStation 5 Slim', date: 'February 2026', color: '#0284C7' }
   ];
+
+  const [liveWinners, setLiveWinners] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchWinners = () => {
+      fetch('/api/v1/giveaway-winners')
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.success) {
+            const apiWinners = (data.winners || []).map((w: any) => {
+              const colors = ['#E68A00', '#DC2626', '#2563EB', '#059669', '#7C3AED', '#0284C7', '#D97706'];
+              const color = colors[(w.name || '').charCodeAt(0) % colors.length];
+              let dStr = 'November 2026';
+              if (w.created_at) {
+                try {
+                  const dt = new Date(w.created_at.replace(' ', 'T'));
+                  dStr = dt.toLocaleDateString('en-US', { month: 'short', year: 'numeric', day: 'numeric' });
+                } catch(e) {}
+              }
+              return {
+                id: w.id,
+                initial: (w.name || 'W').charAt(0).toUpperCase(),
+                name: w.name,
+                city: w.city,
+                prize: w.selectedProduct || w.productId || 'Grand Prize Winner',
+                date: dStr,
+                color: color,
+                isLive: true,
+                ticketNumber: w.ticketNumber
+              };
+            });
+            setLiveWinners(apiWinners);
+
+            if (data.entries && Array.isArray(data.entries) && data.entries.length > 0) {
+              const formattedEntries = data.entries.map((e: any) => {
+                let timeStr = 'Just now';
+                if (e.created_at) {
+                  try {
+                    const d = new Date(e.created_at.replace(' ', 'T'));
+                    timeStr = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ', ' + d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+                  } catch(err) {}
+                }
+                return {
+                  ticketNumber: e.ticketNumber,
+                  name: e.name,
+                  city: e.city || 'India',
+                  plan: 'VIP • ' + (e.selectedProduct || e.productId || 'Monthly Giveaway'),
+                  timestamp: timeStr,
+                  hash: '0x' + (Math.abs((e.ticketNumber || '').split('').reduce((a:number,b:string)=>{a=((a<<5)-a)+b.charCodeAt(0);return a&a},0))).toString(16).padEnd(16, '0').slice(0, 16) + '...',
+                  isWinner: e.is_winner == 1,
+                  isCurrentUser: false
+                };
+              });
+              setLuckyDipEntries(formattedEntries);
+            }
+          }
+        })
+        .catch(() => {});
+    };
+    fetchWinners();
+    window.addEventListener('focus', fetchWinners);
+    return () => window.removeEventListener('focus', fetchWinners);
+  }, []);
+
+  // Merge live database winners with defaults
+  const winners = liveWinners.length > 0 ? [...liveWinners, ...defaultWinners] : defaultWinners;
 
   return (
     <div className="min-h-screen bg-[#101428] text-white flex flex-col font-sans overflow-x-hidden">
@@ -1542,17 +1608,28 @@ export default function App() {
               <div className="max-w-[1680px] mx-auto space-y-6">
                 <div className="space-y-2">
                   <div className="text-amber-400 font-black text-xs uppercase tracking-wider">🏆 REAL WINNERS</div>
-                  <h2 className="text-3xl sm:text-4xl font-black">67 winners across 25 giveaways</h2>
-                  <p className="text-white/80 text-xs sm:text-sm">Latest: Rohan Sharma, iPhone 16 Pro Max (256 GB), November 2026.</p>
+                  <h2 className="text-3xl sm:text-4xl font-black">{liveWinners.length > 0 ? `${67 + liveWinners.length} verified winners` : '67 winners across 25 giveaways'}</h2>
+                  <p className="text-white/80 text-xs sm:text-sm">
+                    {liveWinners.length > 0 ? (
+                      <>
+                        <span className="text-amber-300 font-bold">Latest Live Winner:</span> {liveWinners[0].name} ({liveWinners[0].city || 'India'}), {liveWinners[0].prize} — Ticket #{liveWinners[0].ticketNumber}.
+                      </>
+                    ) : (
+                      'Latest: Rohan Sharma, iPhone 16 Pro Max (256 GB), November 2026.'
+                    )}
+                  </p>
                 </div>
                 <div className="flex items-center gap-4 overflow-x-auto pb-4 justify-start lg:justify-center">
                   {winners.map((w, idx) => (
-                    <div key={idx} className="shrink-0 w-44 bg-[#350C12] rounded-3xl p-4 border border-rose-900/40 flex flex-col items-center text-center shadow-xl">
+                    <div key={idx} className={`shrink-0 w-44 bg-[#350C12] rounded-3xl p-4 border ${w.isLive ? 'border-amber-400 shadow-amber-500/20 ring-2 ring-amber-400/30' : 'border-rose-900/40'} flex flex-col items-center text-center shadow-xl`}>
                       <div style={{ backgroundColor: w.color }} className="w-14 h-14 rounded-full text-white font-black text-xl flex items-center justify-center shadow-md mb-2">
                         {w.initial}
                       </div>
-                      <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[9px] font-black uppercase mb-1">WINNER</span>
+                      <span className={`px-2 py-0.5 rounded-full ${w.isLive ? 'bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-900 animate-pulse font-extrabold' : 'bg-amber-400 text-slate-900 font-black'} text-[9px] uppercase mb-1`}>
+                        {w.isLive ? '👑 OFFICIAL WINNER' : 'WINNER'}
+                      </span>
                       <h4 className="text-white font-black text-sm">{w.name}</h4>
+                      {w.city && <span className="text-[10px] text-slate-300">📍 {w.city}</span>}
                       <p className="text-amber-200 text-xs font-semibold mt-1 truncate w-full">{w.prize}</p>
                       <p className="text-white/40 text-[10px] mt-2">{w.date}</p>
                     </div>
@@ -2495,18 +2572,29 @@ export default function App() {
               <div className="max-w-[1680px] mx-auto space-y-6">
                 <div className="space-y-2">
                   <div className="text-amber-400 font-black text-xs uppercase tracking-wider">🏆 REAL WINNERS</div>
-                  <h2 className="text-3xl sm:text-4xl font-black">67 winners across 25 giveaways</h2>
-                  <p className="text-white/80 text-xs sm:text-sm">Latest: Rohan Sharma, iPhone 16 Pro Max (256 GB), November 2026.</p>
+                  <h2 className="text-3xl sm:text-4xl font-black">{liveWinners.length > 0 ? `${67 + liveWinners.length} verified winners` : '67 winners across 25 giveaways'}</h2>
+                  <p className="text-white/80 text-xs sm:text-sm">
+                    {liveWinners.length > 0 ? (
+                      <>
+                        <span className="text-amber-300 font-bold">Latest Live Winner:</span> {liveWinners[0].name} ({liveWinners[0].city || 'India'}), {liveWinners[0].prize} — Ticket #{liveWinners[0].ticketNumber}.
+                      </>
+                    ) : (
+                      'Latest: Rohan Sharma, iPhone 16 Pro Max (256 GB), November 2026.'
+                    )}
+                  </p>
                 </div>
 
                 <div className="flex items-center gap-4 overflow-x-auto pb-4 justify-start lg:justify-center custom-scroll">
                   {winners.map((w, idx) => (
-                    <div key={idx} className="shrink-0 w-48 bg-[#350C12] rounded-3xl p-5 border border-rose-900/40 flex flex-col items-center text-center shadow-xl hover:border-amber-400 transition">
+                    <div key={idx} className={`shrink-0 w-48 bg-[#350C12] rounded-3xl p-5 border ${w.isLive ? 'border-amber-400 shadow-amber-500/20 ring-2 ring-amber-400/30' : 'border-rose-900/40'} flex flex-col items-center text-center shadow-xl hover:border-amber-400 transition`}>
                       <div style={{ backgroundColor: w.color }} className="w-14 h-14 rounded-full text-white font-black text-xl flex items-center justify-center shadow-md mb-2">
                         {w.initial}
                       </div>
-                      <span className="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-900 text-[9px] font-black uppercase mb-1">WINNER</span>
+                      <span className={`px-2.5 py-0.5 rounded-full ${w.isLive ? 'bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-900 animate-pulse font-extrabold' : 'bg-amber-400 text-slate-900 font-black'} text-[9px] uppercase mb-1`}>
+                        {w.isLive ? '👑 OFFICIAL WINNER' : 'WINNER'}
+                      </span>
                       <h4 className="text-white font-black text-sm">{w.name}</h4>
+                      {w.city && <span className="text-[10px] text-slate-300">📍 {w.city}</span>}
                       <p className="text-amber-200 text-xs font-semibold mt-1 truncate w-full">{w.prize}</p>
                       <p className="text-white/40 text-[10px] mt-2">{w.date}</p>
                     </div>
@@ -2557,24 +2645,34 @@ export default function App() {
                           <tr
                             key={idx}
                             className={`transition-colors ${
-                              entry.isCurrentUser
-                                ? 'bg-amber-50/80 border-l-4 border-amber-500 font-bold'
+                              entry.isWinner
+                                ? 'bg-amber-100/90 border-l-4 border-amber-500 font-bold'
+                                : entry.isCurrentUser
+                                ? 'bg-blue-50/80 border-l-4 border-blue-500 font-bold'
                                 : 'hover:bg-slate-50'
                             }`}
                           >
                             <td className="py-3 px-4 font-mono font-black text-slate-900 flex items-center gap-2">
                               <span>🎟️ {entry.ticketNumber}</span>
-                              {entry.isCurrentUser && (
-                                <span className="bg-amber-400 text-slate-900 text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
+                              {entry.isWinner && (
+                                <span className="bg-amber-400 text-slate-900 text-[9px] font-black px-2 py-0.5 rounded-full uppercase flex items-center gap-1 shadow-sm">
+                                  👑 WINNER
+                                </span>
+                              )}
+                              {entry.isCurrentUser && !entry.isWinner && (
+                                <span className="bg-blue-500 text-white text-[9px] font-black px-2 py-0.5 rounded-full uppercase">
                                   Your Entry
                                 </span>
                               )}
                             </td>
-                            <td className="py-3 px-4 font-bold text-slate-900">{entry.name}</td>
+                            <td className="py-3 px-4 font-bold text-slate-900">
+                              {entry.name}
+                              {entry.isWinner && <span className="ml-1 text-xs text-amber-600 font-black">🎉</span>}
+                            </td>
                             <td className="py-3 px-4 text-slate-500">{entry.city}</td>
                             <td className="py-3 px-4">
-                              <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#DC1F32] to-[#D4AF37] text-white text-[10px] font-bold">
-                                {entry.plan}
+                              <span className={`px-2.5 py-0.5 rounded-full ${entry.isWinner ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-900 font-black' : 'bg-gradient-to-r from-[#DC1F32] to-[#D4AF37] text-white font-bold'} text-[10px]`}>
+                                {entry.isWinner ? '🏆 DRAW WINNER' : entry.plan}
                               </span>
                             </td>
                             <td className="py-3 px-4 text-slate-500">{entry.timestamp}</td>

@@ -882,6 +882,31 @@ if ($requestUri === '/api/v1/super-admin/giveaway-pick-winner' && $method === 'P
     exit;
 }
 
+// 6.B2 PUBLIC GIVEAWAY WINNERS & ENTRIES: GET /api/v1/giveaway-winners
+if ($requestUri === '/api/v1/giveaway-winners' && $method === 'GET') {
+    header('Content-Type: application/json');
+    $winnersList = [];
+    $allEntries = [];
+    if ($pdo) {
+        try {
+            $stmt = $pdo->query("SELECT `id`, `ticketNumber`, `name`, `city`, `selectedProduct`, `productId`, `is_winner`, `created_at` FROM `giveaway_entries` WHERE `is_winner` = 1 ORDER BY `id` DESC");
+            if ($stmt) {
+                $winnersList = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            }
+            $stmtEntries = $pdo->query("SELECT `id`, `ticketNumber`, `name`, `city`, `selectedProduct`, `productId`, `is_winner`, `attemptNumber`, `created_at` FROM `giveaway_entries` ORDER BY `id` DESC LIMIT 50");
+            if ($stmtEntries) {
+                $allEntries = $stmtEntries->fetchAll(PDO::FETCH_ASSOC);
+            }
+        } catch (\Throwable $e) {}
+    }
+    echo json_encode([
+        'success' => true,
+        'winners' => $winnersList,
+        'entries' => $allEntries
+    ]);
+    exit;
+}
+
 // 6.C SUBMIT GIVEAWAY ENTRY: POST /api/v1/giveaway/enter
 if ($requestUri === '/api/v1/giveaway/enter' && $method === 'POST') {
     header('Content-Type: application/json');
