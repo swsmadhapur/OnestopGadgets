@@ -566,11 +566,15 @@
               </div>
               <p class="text-xs text-slate-400 mt-1">Audit full user details (Name, Phone Number, Email) and decide/pick contest winners.</p>
             </div>
+            <div class="text-xs text-slate-400 font-mono">
+              Total Participants: <span id="giveaway-total-badge" class="text-amber-400 font-bold">0</span>
+            </div>
+          </div>
 
           <!-- Clean Dropdown & Button Filters for Giveaway Product Selection -->
-          <div class="mb-4">
-            <div class="text-xs font-bold text-amber-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-              <span>🎁</span> <span>Filter by Monthly Give Away Product (3 Products / Month):</span>
+          <div class="mb-6">
+            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <span>🎁</span> <span>FILTER BY MONTHLY GIVE AWAY PRODUCT (3 PRODUCTS / MONTH):</span>
             </div>
             <div class="flex flex-wrap gap-2.5" id="gw-filter-buttons">
               <button onclick="setGiveawayProductFilter('all')" id="gw-btn-all" class="gw-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white shadow-md shadow-red-600/30 transition">
@@ -586,7 +590,6 @@
                 ✨ Grand Prize #3: Dyson Airwrap Multi-Styler (<span id="gw-cnt-dyson">0</span>)
               </button>
             </div>
-          </div>
           </div>
 
           <div id="giveaway-table-container">
@@ -1787,6 +1790,9 @@
         }
 
         document.getElementById('giveaway-count-badge').innerText = (data.filteredTotal ?? entries.length) + ' Entries';
+        if (document.getElementById('giveaway-total-badge')) {
+          document.getElementById('giveaway-total-badge').innerText = data.total ?? entries.length;
+        }
         document.getElementById('stat-giveaway-count').innerText = (data.total ?? entries.length) + ' Users';
 
         if (entries.length === 0) {
