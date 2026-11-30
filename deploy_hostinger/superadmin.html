@@ -167,6 +167,10 @@
           <button onclick="switchTab('products'); closeSaMobileMenu();" id="nav-products" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
             <span>🏷️</span> Manage & Delete
           </button>
+          <button onclick="switchTab('submissions'); closeSaMobileMenu();" id="nav-submissions" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span class="flex items-center gap-3"><span>🛡️</span> Pending Submissions</span>
+            <span id="nav-submissions-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-xs font-mono font-bold">0</span>
+          </button>
           <button onclick="switchTab('orders'); closeSaMobileMenu();" id="nav-orders" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
             <span class="flex items-center gap-3"><span>💳</span> Orders & Revenue</span>
             <span id="nav-orders-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-mono">0</span>
@@ -386,6 +390,38 @@
 
           <div id="sa-recent-list" class="mt-4 space-y-3">
             <div class="text-center py-8 text-slate-500 text-xs">Loading recently added products...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2.B: PENDING CATALOG SUBMISSIONS APPROVAL WORKFLOW -->
+      <section id="tab-submissions" class="hidden space-y-6">
+        <div class="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <span class="text-xl">🛡️</span>
+            <div>
+              <h4 class="text-sm font-bold text-white">Approval Workflow Enforcement</h4>
+              <p class="text-xs text-slate-400">Products submitted by Catalog Admins remain pending here. Once you click "Approve", the product is immediately published live on the customer website!</p>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30">
+            <span id="badge-pending-count">0</span> Pending
+          </span>
+        </div>
+
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <h3 class="text-lg font-bold text-white">Pending Catalog Submissions</h3>
+              <p class="text-xs text-slate-400">Review images, prices, and affiliate destination links before authorizing publication</p>
+            </div>
+            <button onclick="loadSubmissions()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition flex items-center gap-1.5">
+              <span>🔄</span> Refresh Submissions
+            </button>
+          </div>
+
+          <div id="submissions-table-container">
+            <div class="text-center py-12 text-slate-500">Loading pending catalog submissions...</div>
           </div>
         </div>
       </section>
@@ -1227,8 +1263,10 @@
         
         const badge = document.getElementById('badge-pending-count');
         const stat = document.getElementById('stat-pending-count');
+        const navBadge = document.getElementById('nav-submissions-badge');
         if (badge) badge.innerText = pending.length;
         if (stat) stat.innerText = pending.length;
+        if (navBadge) navBadge.innerText = pending.length;
 
         if (pending.length > 0) {
           container.innerHTML = `
@@ -1318,8 +1356,9 @@
       try {
         const res = await fetch('/api/v1/super-admin/submissions/' + id + '/approve', { method: 'POST' });
         const data = await res.json();
-        showToast(data.message || 'Approved!', 'success');
+        showToast(data.message || 'Approved! Product is now LIVE on the website.', 'success');
         loadSubmissions();
+        loadProducts();
       } catch (err) {
         showToast('Failed to approve submission.', 'error');
       }
@@ -1330,6 +1369,12 @@
       try {
         const res = await fetch('/api/v1/super-admin/submissions/' + id + '/reject', { method: 'POST' });
         const data = await res.json();
+        showToast(data.message || 'Submission rejected.', 'info');
+        loadSubmissions();
+      } catch (err) {
+        showToast('Failed to reject submission.', 'error');
+      }
+    }
         showToast(data.message || 'Rejected.', 'info');
         loadSubmissions();
       } catch (err) {
