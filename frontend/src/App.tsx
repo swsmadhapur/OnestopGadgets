@@ -549,15 +549,6 @@ export default function App() {
     return userRole !== 'vip';
   };
 
-  const defaultWinners = [
-    { initial: 'R', name: 'Rohan Sharma', prize: 'iPhone 16 Pro Max (256 GB)', date: 'November 2026', color: '#E68A00' },
-    { initial: 'G', name: 'Gagan Preet', prize: 'iPhone 16 Pro Max', date: 'September 2026', color: '#DC2626' },
-    { initial: 'E', name: 'Ekambir Sandhu', prize: '1st Prize: iPhone 16 / S25', date: 'July 2026', color: '#2563EB' },
-    { initial: 'S', name: 'Sukhjinder Singh', prize: '1st Prize: iPhone 16', date: 'June 2026', color: '#059669' },
-    { initial: 'A', name: 'Abha Talwar', prize: 'iPhone 16 Pro', date: 'May 2026', color: '#7C3AED' },
-    { initial: 'J', name: 'Jaydev Bhere', prize: 'PlayStation 5 Slim', date: 'February 2026', color: '#0284C7' }
-  ];
-
   const [liveWinners, setLiveWinners] = useState<any[]>([]);
 
   useEffect(() => {
@@ -621,8 +612,8 @@ export default function App() {
     return () => window.removeEventListener('focus', fetchWinners);
   }, []);
 
-  // Merge live database winners with defaults
-  const winners = liveWinners.length > 0 ? [...liveWinners, ...defaultWinners] : defaultWinners;
+  // ONLY real winners decided by Super Admin are displayed
+  const winners = liveWinners;
 
   return (
     <div className="min-h-screen bg-[#101428] text-white flex flex-col font-sans overflow-x-hidden">
@@ -1607,33 +1598,39 @@ export default function App() {
             <section style={{ background: 'radial-gradient(circle at 50% 30%, rgba(229, 9, 20, 0.25) 0%, #400B19 60%, #101428 100%)' }} className="w-full py-14 px-4 sm:px-6 lg:px-8 text-white text-center border-y border-[#400B19]">
               <div className="max-w-[1680px] mx-auto space-y-6">
                 <div className="space-y-2">
-                  <div className="text-amber-400 font-black text-xs uppercase tracking-wider">🏆 REAL WINNERS</div>
-                  <h2 className="text-3xl sm:text-4xl font-black">{liveWinners.length > 0 ? `${67 + liveWinners.length} verified winners` : '67 winners across 25 giveaways'}</h2>
+                  <div className="text-amber-400 font-black text-xs uppercase tracking-wider">🏆 OFFICIAL WINNERS</div>
+                  <h2 className="text-3xl sm:text-4xl font-black">{liveWinners.length > 0 ? `${liveWinners.length} verified winner${liveWinners.length > 1 ? 's' : ''}` : 'Official Give Away Winners'}</h2>
                   <p className="text-white/80 text-xs sm:text-sm">
                     {liveWinners.length > 0 ? (
                       <>
                         <span className="text-amber-300 font-bold">Latest Live Winner:</span> {liveWinners[0].name} ({liveWinners[0].city || 'India'}), {liveWinners[0].prize} — Ticket #{liveWinners[0].ticketNumber}.
                       </>
                     ) : (
-                      'Latest: Rohan Sharma, iPhone 16 Pro Max (256 GB), November 2026.'
+                      'No contest winners declared yet. Super Admin can announce winners directly from the command center!'
                     )}
                   </p>
                 </div>
                 <div className="flex items-center gap-4 overflow-x-auto pb-4 justify-start lg:justify-center">
-                  {winners.map((w, idx) => (
-                    <div key={idx} className={`shrink-0 w-44 bg-[#350C12] rounded-3xl p-4 border ${w.isLive ? 'border-amber-400 shadow-amber-500/20 ring-2 ring-amber-400/30' : 'border-rose-900/40'} flex flex-col items-center text-center shadow-xl`}>
-                      <div style={{ backgroundColor: w.color }} className="w-14 h-14 rounded-full text-white font-black text-xl flex items-center justify-center shadow-md mb-2">
-                        {w.initial}
+                  {winners.length > 0 ? (
+                    winners.map((w, idx) => (
+                      <div key={idx} className="shrink-0 w-48 bg-[#350C12] rounded-3xl p-5 border border-amber-400 shadow-amber-500/20 ring-2 ring-amber-400/30 flex flex-col items-center text-center shadow-xl">
+                        <div style={{ backgroundColor: w.color }} className="w-14 h-14 rounded-full text-white font-black text-xl flex items-center justify-center shadow-md mb-2">
+                          {w.initial}
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-900 animate-pulse font-extrabold text-[9px] uppercase mb-1">
+                          👑 OFFICIAL WINNER
+                        </span>
+                        <h4 className="text-white font-black text-sm">{w.name}</h4>
+                        {w.city && <span className="text-[10px] text-slate-300">📍 {w.city}</span>}
+                        <p className="text-amber-200 text-xs font-semibold mt-1 truncate w-full">{w.prize}</p>
+                        <p className="text-white/40 text-[10px] mt-2">{w.date}</p>
                       </div>
-                      <span className={`px-2 py-0.5 rounded-full ${w.isLive ? 'bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-900 animate-pulse font-extrabold' : 'bg-amber-400 text-slate-900 font-black'} text-[9px] uppercase mb-1`}>
-                        {w.isLive ? '👑 OFFICIAL WINNER' : 'WINNER'}
-                      </span>
-                      <h4 className="text-white font-black text-sm">{w.name}</h4>
-                      {w.city && <span className="text-[10px] text-slate-300">📍 {w.city}</span>}
-                      <p className="text-amber-200 text-xs font-semibold mt-1 truncate w-full">{w.prize}</p>
-                      <p className="text-white/40 text-[10px] mt-2">{w.date}</p>
+                    ))
+                  ) : (
+                    <div className="py-8 text-center text-white/60 text-sm">
+                      Winners will be showcased here once declared by the Super Admin.
                     </div>
-                  ))}
+                  )}
                 </div>
                 <button onClick={() => setCurrentScreen('luckydip')} className="text-xs font-bold text-amber-300 hover:underline">
                   SEE EVERY WINNER →
@@ -2571,34 +2568,40 @@ export default function App() {
             <section style={{ background: 'radial-gradient(circle at 50% 30%, rgba(229, 9, 20, 0.25) 0%, #400B19 60%, #101428 100%)' }} className="w-full py-16 px-4 sm:px-6 lg:px-8 text-white text-center border-b border-[#400B19]">
               <div className="max-w-[1680px] mx-auto space-y-6">
                 <div className="space-y-2">
-                  <div className="text-amber-400 font-black text-xs uppercase tracking-wider">🏆 REAL WINNERS</div>
-                  <h2 className="text-3xl sm:text-4xl font-black">{liveWinners.length > 0 ? `${67 + liveWinners.length} verified winners` : '67 winners across 25 giveaways'}</h2>
+                  <div className="text-amber-400 font-black text-xs uppercase tracking-wider">🏆 OFFICIAL WINNERS</div>
+                  <h2 className="text-3xl sm:text-4xl font-black">{liveWinners.length > 0 ? `${liveWinners.length} verified winner${liveWinners.length > 1 ? 's' : ''}` : 'Official Give Away Winners'}</h2>
                   <p className="text-white/80 text-xs sm:text-sm">
                     {liveWinners.length > 0 ? (
                       <>
                         <span className="text-amber-300 font-bold">Latest Live Winner:</span> {liveWinners[0].name} ({liveWinners[0].city || 'India'}), {liveWinners[0].prize} — Ticket #{liveWinners[0].ticketNumber}.
                       </>
                     ) : (
-                      'Latest: Rohan Sharma, iPhone 16 Pro Max (256 GB), November 2026.'
+                      'No contest winners declared yet. Super Admin can announce winners directly from the command center!'
                     )}
                   </p>
                 </div>
 
                 <div className="flex items-center gap-4 overflow-x-auto pb-4 justify-start lg:justify-center custom-scroll">
-                  {winners.map((w, idx) => (
-                    <div key={idx} className={`shrink-0 w-48 bg-[#350C12] rounded-3xl p-5 border ${w.isLive ? 'border-amber-400 shadow-amber-500/20 ring-2 ring-amber-400/30' : 'border-rose-900/40'} flex flex-col items-center text-center shadow-xl hover:border-amber-400 transition`}>
-                      <div style={{ backgroundColor: w.color }} className="w-14 h-14 rounded-full text-white font-black text-xl flex items-center justify-center shadow-md mb-2">
-                        {w.initial}
+                  {winners.length > 0 ? (
+                    winners.map((w, idx) => (
+                      <div key={idx} className="shrink-0 w-48 bg-[#350C12] rounded-3xl p-5 border border-amber-400 shadow-amber-500/20 ring-2 ring-amber-400/30 flex flex-col items-center text-center shadow-xl hover:border-amber-400 transition">
+                        <div style={{ backgroundColor: w.color }} className="w-14 h-14 rounded-full text-white font-black text-xl flex items-center justify-center shadow-md mb-2">
+                          {w.initial}
+                        </div>
+                        <span className="px-2.5 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-900 animate-pulse font-extrabold text-[9px] uppercase mb-1">
+                          👑 OFFICIAL WINNER
+                        </span>
+                        <h4 className="text-white font-black text-sm">{w.name}</h4>
+                        {w.city && <span className="text-[10px] text-slate-300">📍 {w.city}</span>}
+                        <p className="text-amber-200 text-xs font-semibold mt-1 truncate w-full">{w.prize}</p>
+                        <p className="text-white/40 text-[10px] mt-2">{w.date}</p>
                       </div>
-                      <span className={`px-2.5 py-0.5 rounded-full ${w.isLive ? 'bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-900 animate-pulse font-extrabold' : 'bg-amber-400 text-slate-900 font-black'} text-[9px] uppercase mb-1`}>
-                        {w.isLive ? '👑 OFFICIAL WINNER' : 'WINNER'}
-                      </span>
-                      <h4 className="text-white font-black text-sm">{w.name}</h4>
-                      {w.city && <span className="text-[10px] text-slate-300">📍 {w.city}</span>}
-                      <p className="text-amber-200 text-xs font-semibold mt-1 truncate w-full">{w.prize}</p>
-                      <p className="text-white/40 text-[10px] mt-2">{w.date}</p>
+                    ))
+                  ) : (
+                    <div className="py-8 text-center text-white/60 text-sm">
+                      Winners will be showcased here once declared by the Super Admin.
                     </div>
-                  ))}
+                  )}
                 </div>
 
                 <button onClick={() => setCurrentScreen('catalog')} className="text-xs font-bold text-amber-300 hover:underline">
