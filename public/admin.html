@@ -556,6 +556,8 @@
     function showDashboard() {
       document.getElementById('login-view').classList.add('hidden');
       document.getElementById('dashboard-view').classList.remove('hidden');
+      loadDynamicCategories();
+      fetchSubmissions();
     }
 
     function showLogin() {
@@ -660,30 +662,41 @@
 
     function switchView(view) {
       const isAdd = view === 'add';
-      document.getElementById('view-add').classList.toggle('hidden', !isAdd);
-      document.getElementById('view-remove').classList.toggle('hidden', isAdd);
+      const viewAdd = document.getElementById('view-add');
+      const viewRemove = document.getElementById('view-remove');
+      if (viewAdd) viewAdd.classList.toggle('hidden', !isAdd);
+      if (viewRemove) viewRemove.classList.toggle('hidden', isAdd);
 
       // Update Sidebar buttons
-      document.getElementById('btn-nav-add').className = isAdd
-        ? 'w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30 transition text-left'
-        : 'w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left';
-
-      document.getElementById('btn-nav-remove').className = !isAdd
-        ? 'w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30 transition text-left'
-        : 'w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left';
-
-      // Update Top Pills
-      document.getElementById('pill-add').className = isAdd
-        ? 'px-5 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30'
-        : 'px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-900/90 text-slate-400 hover:text-white border border-slate-800 transition';
-
-      document.getElementById('pill-remove').className = !isAdd
-        ? 'px-5 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30'
-        : 'px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-900/90 text-slate-400 hover:text-white border border-slate-800 transition';
-
-      if (!isAdd) {
-        fetchSubmissions();
+      const btnAdd = document.getElementById('btn-nav-add');
+      const btnRemove = document.getElementById('btn-nav-remove');
+      if (btnAdd) {
+        btnAdd.className = isAdd
+          ? 'w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30 transition text-left'
+          : 'w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left';
       }
+
+      if (btnRemove) {
+        btnRemove.className = !isAdd
+          ? 'w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30 transition text-left'
+          : 'w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left';
+      }
+
+      // Safe update for Top Pills if present
+      const pillAdd = document.getElementById('pill-add');
+      const pillRemove = document.getElementById('pill-remove');
+      if (pillAdd) {
+        pillAdd.className = isAdd
+          ? 'px-5 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30'
+          : 'px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-900/90 text-slate-400 hover:text-white border border-slate-800 transition';
+      }
+      if (pillRemove) {
+        pillRemove.className = !isAdd
+          ? 'px-5 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30'
+          : 'px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-900/90 text-slate-400 hover:text-white border border-slate-800 transition';
+      }
+
+      fetchSubmissions();
     }
 
     async function loadDynamicCategories() {
