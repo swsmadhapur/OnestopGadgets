@@ -317,6 +317,22 @@ export default function App() {
       isCurrentUser: true
     };
 
+    // Send to backend API so it syncs with Hostinger MySQL & SuperAdmin dashboard
+    fetch('/api/v1/giveaway/enter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        ticketNumber,
+        name: luckyDipName,
+        email: luckyDipEmail,
+        phone: luckyDipPhone,
+        city: luckyDipCity.trim() || 'India',
+        selectedProduct: chosenProductObj.title,
+        productId: selectedGiveawayProduct,
+        attemptNumber: giveawayMonthEntriesCount + 1
+      })
+    }).catch(() => {});
+
     setLuckyDipEntries(prev => [newEntry, ...prev]);
     setGiveawayMonthEntriesCount(prev => prev + 1);
     setLuckyDipSuccessModal({

@@ -137,10 +137,41 @@ function initializeDatabase(PDO $pdo): void {
             `selectedProduct` VARCHAR(150) DEFAULT 'iPhone 16 Pro Max',
             `productId` VARCHAR(50) DEFAULT 'p1',
             `attemptNumber` INT DEFAULT 1,
+            `is_winner` TINYINT(1) DEFAULT 0,
             `status` VARCHAR(50) DEFAULT 'Verified VIP',
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
+
+    // Ensure is_winner column exists if table was created previously without it
+    try {
+        $pdo->exec("ALTER TABLE `giveaway_entries` ADD COLUMN `is_winner` TINYINT(1) DEFAULT 0 AFTER `attemptNumber`");
+    } catch (\Throwable $e) {}
+
+    // 4.B Giveaway Products table
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `giveaway_products` (
+            `id` VARCHAR(50) PRIMARY KEY,
+            `title` VARCHAR(150) NOT NULL,
+            `specs` TEXT,
+            `value` VARCHAR(50) NOT NULL,
+            `badge` VARCHAR(50) DEFAULT 'GRAND PRIZE',
+            `icon` VARCHAR(20) DEFAULT '🎁',
+            `image` TEXT,
+            `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    // Seed default 3 giveaway products if empty
+    $checkGw = $pdo->query("SELECT COUNT(*) as cnt FROM `giveaway_products`")->fetch();
+    if ((int)($checkGw['cnt'] ?? 0) === 0) {
+        $pdo->exec("
+            INSERT INTO `giveaway_products` (`id`, `title`, `specs`, `value`, `badge`, `icon`, `image`) VALUES
+            ('iphone16', 'Apple iPhone 16 Pro Max', '256GB • Desert Titanium • Official Apple Warranty', '₹1,44,900', 'GRAND PRIZE #1', '📱', '/assets/hero/iphone16.png'),
+            ('ps5', 'Sony PlayStation 5 Console', '1TB SSD • DualSense Wireless Controller • Horizon Bundle', '₹54,990', 'GRAND PRIZE #2', '🎮', '/assets/hero/ps5.png'),
+            ('dyson', 'Dyson Airwrap Multi-Styler', 'Copper/Nickel Edition • Special Storage Case', '₹49,900', 'GRAND PRIZE #3', '✨', '/assets/hero/dyson.png');
+        ");
+    }
 
     // 5. Categories table
     $pdo->exec("
@@ -612,28 +643,172 @@ if ($requestUri === '/api/v1/super-admin/subscriptions' && $method === 'GET') {
     exit;
 }
 
-// 6. SUPER ADMIN GIVEAWAY PARTICIPANTS: GET /api/v1/super-admin/giveaway-participants
+// 6. GIVEAWAY PRODUCTS API: GET /api/v1/giveaway-products & POST /api/v1/giveaway-products/{id}
+if (strpos($requestUri, '/api/v1/giveaway-products') === 0) {
+    header('Content-Type: application/json');
+
+    if ($method === 'GET') {
+        $list = [];
+        if ($pdo) {
+            try {
+                $list = $pdo->query("SELECT * FROM `giveaway_products` ORDER BY `id` ASC")->fetchAll();
+            } catch (\Throwable $e) {}
+        }
+        if (empty($list)) {
+            $list = [
+                ['id' => 'iphone16', 'title' => 'Apple iPhone 16 Pro Max', 'specs' => '256GB • Desert Titanium • Official Apple Warranty', 'value' => '₹1,44,900', 'badge' => 'GRAND PRIZE #1', 'icon' => '📱', 'image' => '/assets/hero/iphone16.png'],
+                ['id' => 'ps5', 'title' => 'Sony PlayStation 5 Console', 'specs' => '1TB SSD • DualSense Wireless Controller • Horizon Bundle', 'value' => '₹54,990', 'badge' => 'GRAND PRIZE #2', 'icon' => '🎮', 'image' => '/assets/hero/ps5.png'],
+                ['id' => 'dyson', 'title' => 'Dyson Airwrap Multi-Styler', 'specs' => 'Copper/Nickel Edition • Special Storage Case', 'value' => '₹49,900', 'badge' => 'GRAND PRIZE #3', 'icon' => '✨', 'image' => '/assets/hero/dyson.png']
+            ];
+        }
+        echo json_encode(['success' => true, 'data' => $list]);
+        exit;
+    }
+
+    if ($method === 'POST') {
+        $parts = explode('/', trim($requestUri, '/'));
+        $prodId = end($parts);
+        $title = trim($_POST['title'] ?? '');
+        $specs = trim($_POST['specs'] ?? '');
+        $val = trim($_POST['value'] ?? '');
+        $badge = trim($_POST['badge'] ?? 'GRAND PRIZE');
+        $icon = trim($_POST['icon'] ?? '🎁');
+
+        $imagePath = null;
+        if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
+            $uploadDir = __DIR__ . '/uploads/products/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $ext = pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION) ?: 'jpg';
+            $filename = 'gw_' . time() . '_' . substr(md5(uniqid()), 0, 6) . '.' . $ext;
+            $dest = $uploadDir . $filename;
+            if (move_uploaded_file($_FILES['image']['tmp_name'], $dest)) {
+                $imagePath = '/uploads/products/' . $filename;
+            }
+        }
+
+        if ($pdo && $title) {
+            if ($imagePath) {
+                $stmt = $pdo->prepare("
+                    UPDATE `giveaway_products` SET `title` = ?, `specs` = ?, `value` = ?, `badge` = ?, `icon` = ?, `image` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$title, $specs, $val, $badge, $icon, $imagePath, $prodId]);
+            } else {
+                $stmt = $pdo->prepare("
+                    UPDATE `giveaway_products` SET `title` = ?, `specs` = ?, `value` = ?, `badge` = ?, `icon` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$title, $specs, $val, $badge, $icon, $prodId]);
+            }
+            echo json_encode(['success' => true, 'message' => 'Giveaway product updated successfully!']);
+            exit;
+        }
+        echo json_encode(['success' => false, 'message' => 'Failed to update giveaway product.']);
+        exit;
+    }
+}
+
+// 6.B PICK WINNER FOR GIVEAWAY: POST /api/v1/super-admin/giveaway-pick-winner
+if ($requestUri === '/api/v1/super-admin/giveaway-pick-winner' && $method === 'POST') {
+    header('Content-Type: application/json');
+    $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $ticketNumber = trim($body['ticketNumber'] ?? '');
+    $winnerId = (int)($body['id'] ?? 0);
+
+    if ($pdo) {
+        if ($winnerId > 0) {
+            $pdo->prepare("UPDATE `giveaway_entries` SET `is_winner` = 1, `status` = '🎉 WINNER' WHERE `id` = ?")->execute([$winnerId]);
+            echo json_encode(['success' => true, 'message' => 'Winner successfully chosen!']);
+            exit;
+        } elseif ($ticketNumber) {
+            $pdo->prepare("UPDATE `giveaway_entries` SET `is_winner` = 1, `status` = '🎉 WINNER' WHERE `ticketNumber` = ?")->execute([$ticketNumber]);
+            echo json_encode(['success' => true, 'message' => 'Winner successfully chosen!']);
+            exit;
+        }
+    }
+    echo json_encode(['success' => false, 'message' => 'Please provide participant ID or ticket number.']);
+    exit;
+}
+
+// 6.C SUBMIT GIVEAWAY ENTRY: POST /api/v1/giveaway/enter
+if ($requestUri === '/api/v1/giveaway/enter' && $method === 'POST') {
+    header('Content-Type: application/json');
+    $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+
+    $ticketNumber = $body['ticketNumber'] ?? ('OSG-GIVE-' . rand(100000, 999999));
+    $name = trim($body['name'] ?? '');
+    $email = trim($body['email'] ?? '');
+    $phone = trim($body['phone'] ?? '');
+    $city = trim($body['city'] ?? 'India');
+    $selectedProduct = trim($body['selectedProduct'] ?? 'Apple iPhone 16 Pro Max');
+    $productId = trim($body['productId'] ?? 'iphone16');
+    $attemptNumber = (int)($body['attemptNumber'] ?? 1);
+
+    if ($pdo && $name && $email && $phone) {
+        $stmt = $pdo->prepare("
+            INSERT INTO `giveaway_entries` (`ticketNumber`, `name`, `email`, `phone`, `city`, `selectedProduct`, `productId`, `attemptNumber`, `status`)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Verified VIP')
+        ");
+        $stmt->execute([$ticketNumber, $name, $email, $phone, $city, $selectedProduct, $productId, $attemptNumber]);
+        echo json_encode(['success' => true, 'message' => 'Giveaway entry confirmed!', 'ticketNumber' => $ticketNumber]);
+        exit;
+    }
+    echo json_encode(['success' => false, 'message' => 'Please provide Name, Phone, and Email.']);
+    exit;
+}
+
+// 6.D SUPER ADMIN GIVEAWAY PARTICIPANTS: GET /api/v1/super-admin/giveaway-participants
 if ($requestUri === '/api/v1/super-admin/giveaway-participants' && $method === 'GET') {
     header('Content-Type: application/json');
     $prodFilter = $_GET['product'] ?? 'all';
 
     $list = [];
+    $counts = [
+        'all' => 0,
+        'iphone16' => 0,
+        'ps5' => 0,
+        'dyson' => 0
+    ];
     if ($pdo) {
         try {
-            $sql = "SELECT * FROM `giveaway_entries`";
-            if ($prodFilter !== 'all') {
-                $sql .= " WHERE `productId` = " . $pdo->quote($prodFilter);
+            // Count entries per product
+            $allEntries = $pdo->query("SELECT `productId`, `selectedProduct` FROM `giveaway_entries`")->fetchAll();
+            $counts['all'] = count($allEntries);
+            foreach ($allEntries as $entry) {
+                $pId = strtolower($entry['productId'] ?? '');
+                $pTitle = strtolower($entry['selectedProduct'] ?? '');
+                if ($pId === 'iphone16' || strpos($pTitle, 'iphone') !== false) {
+                    $counts['iphone16']++;
+                } elseif ($pId === 'ps5' || strpos($pTitle, 'playstation') !== false || strpos($pTitle, 'ps5') !== false) {
+                    $counts['ps5']++;
+                } elseif ($pId === 'dyson' || strpos($pTitle, 'dyson') !== false) {
+                    $counts['dyson']++;
+                }
             }
-            $sql .= " ORDER BY `id` DESC";
-            $list = $pdo->query($sql)->fetchAll();
-        } catch (\Throwable $e) {}
+
+            $sql = "SELECT * FROM `giveaway_entries`";
+            if ($prodFilter !== 'all' && !empty($prodFilter)) {
+                $sql .= " WHERE `productId` = " . $pdo->quote($prodFilter) . " OR `selectedProduct` LIKE " . $pdo->quote('%' . $prodFilter . '%');
+            }
+            $sql .= " ORDER BY `is_winner` DESC, `id` DESC";
+            $stmt = $pdo->query($sql);
+            if ($stmt) {
+                $list = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            }
+        } catch (\Throwable $e) {
+            $err = $e->getMessage();
+        }
     }
 
     echo json_encode([
         'success' => true,
-        'total' => count($list),
+        'total' => $counts['all'] ?? count($list),
+        'counts' => $counts,
         'filteredTotal' => count($list),
-        'data' => $list
+        'data' => $list,
+        'err' => $err ?? null
     ]);
     exit;
 }

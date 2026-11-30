@@ -324,35 +324,59 @@
         </div>
       </section>
 
-      <!-- SECTION 5: GIVE AWAY PARTICIPANTS -->
+      <!-- SECTION 5: GIVE AWAY MANAGEMENT & PARTICIPANTS -->
       <section id="tab-giveaway" class="hidden space-y-6">
+        <!-- 5.A: Manage 3 Monthly Giveaway Products (Change Details, Edit Image & Preview) -->
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-lg font-bold text-white">Monthly Giveaway Products</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-600 text-white">3 Flagship Prizes</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">SuperAdmin can edit titles, specifications, values, upload new images, and preview products.</p>
+            </div>
+            <button onclick="loadGiveawayProducts()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition flex items-center gap-1.5 self-start sm:self-auto">
+              <span>🔄</span> Refresh Prizes
+            </button>
+          </div>
+
+          <!-- 3 Giveaway Products Cards -->
+          <div id="giveaway-products-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="text-center py-8 text-slate-500 text-xs col-span-3">Loading giveaway products...</div>
+          </div>
+        </div>
+
+        <!-- 5.B: Giveaway Contest Participants Audit & Winner Decision -->
         <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
             <div>
-              <h3 class="text-lg font-bold text-white">Give Away Contest Participants</h3>
-              <p class="text-xs text-slate-400">Audit user participation details (Name, Phone Number, Email) and filter by the 3 monthly giveaway products</p>
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-lg font-bold text-white">Give Away Contest Participants</h3>
+                <span id="giveaway-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-600 text-white">0 Entries</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Audit full user details (Name, Phone Number, Email) and decide/pick contest winners.</p>
             </div>
-            <div class="text-xs text-slate-400 font-mono">
-              Total Entries: <span id="giveaway-count-badge" class="text-purple-400 font-bold">0</span>
-            </div>
-          </div>
 
-          <!-- 3 Monthly Featured Product Filter Buttons -->
-          <div class="mb-6">
-            <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Filter by Monthly Give Away Product (3 Products / Month):</div>
-            <div class="flex flex-wrap gap-2" id="giveaway-filter-buttons">
-              <button onclick="setGiveawayProductFilter('all')" class="gw-btn px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white shadow-md shadow-red-600/30" data-gw="all">
-                All Give Away Products (All 3)
-              </button>
-              <button onclick="setGiveawayProductFilter('iPhone 16 Pro Max')" class="gw-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-gw="iPhone 16 Pro Max">
-                📱 Give Away #1: iPhone 16 Pro Max
-              </button>
-              <button onclick="setGiveawayProductFilter('Sony PlayStation 5')" class="gw-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-gw="Sony PlayStation 5">
-                🎮 Give Away #2: Sony PlayStation 5
-              </button>
-              <button onclick="setGiveawayProductFilter('Dyson Airwrap Multi-Styler')" class="gw-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800" data-gw="Dyson Airwrap Multi-Styler">
-                💨 Give Away #3: Dyson Airwrap Multi-Styler
-              </button>
+            <!-- Clean Dropdown Filter for Giveaway Product Selection -->
+            <div class="flex items-center gap-3">
+              <label for="gw-product-dropdown" class="text-xs font-bold text-amber-300 uppercase tracking-wider shrink-0 flex items-center gap-1">
+                <span>🎁</span> <span>Filter Prize:</span>
+              </label>
+              <div class="relative min-w-[220px]">
+                <select id="gw-product-dropdown" onchange="handleGwDropdownChange(this.value)"
+                  class="w-full appearance-none px-4 py-2 pr-8 rounded-xl font-bold text-xs bg-[#070b13] text-white border border-slate-700 hover:border-purple-500 focus:outline-none focus:border-purple-500 transition cursor-pointer shadow-inner">
+                  <option value="all">All Giveaway Products</option>
+                  <option value="iphone16">Apple iPhone 16 Pro Max</option>
+                  <option value="ps5">Sony PlayStation 5 Console</option>
+                  <option value="dyson">Dyson Airwrap Multi-Styler</option>
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -405,6 +429,68 @@
           Close Preview
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- EDIT MONTHLY GIVEAWAY PRODUCT MODAL -->
+  <div id="sa-edit-gw-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="bg-[#0d1527] border border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/30 flex items-center justify-center text-purple-400 font-bold text-sm">🎁</span>
+          <div>
+            <h3 class="text-base font-bold text-white">Edit Giveaway Product</h3>
+            <p class="text-xs text-slate-400">Update prize details, value, and change the product image</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeEditGwModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+
+      <form id="edit-gw-form" onsubmit="handleSaveGwProduct(event)" class="p-6 space-y-4 overflow-y-auto">
+        <input type="hidden" id="edit-gw-id">
+
+        <!-- Image Preview & File Upload -->
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1.5">Prize Image & Preview</label>
+          <div class="flex items-center gap-4 p-3 rounded-xl bg-[#070b13] border border-slate-800">
+            <div class="w-20 h-20 rounded-lg bg-white p-1.5 flex items-center justify-center overflow-hidden shrink-0 border border-slate-700">
+              <img id="edit-gw-preview-img" src="/assets/hero/iphone16.png" alt="Preview" class="w-full h-full object-contain">
+            </div>
+            <div class="flex-1">
+              <input type="file" id="edit-gw-image-file" accept="image/*" onchange="previewGwImageFile(this)" class="block w-full text-xs text-slate-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-600 file:text-white hover:file:bg-purple-500 cursor-pointer">
+              <p class="text-[11px] text-slate-500 mt-1.5">Upload high-res PNG, JPG or WebP (transparent background recommended).</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Prize Title / Name <span class="text-red-500">*</span></label>
+          <input type="text" id="edit-gw-title" required class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-purple-500 focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Prize Value (₹) <span class="text-red-500">*</span></label>
+            <input type="text" id="edit-gw-value" placeholder="₹1,44,900" required class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-purple-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Prize Badge</label>
+            <input type="text" id="edit-gw-badge" placeholder="GRAND PRIZE #1" class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-purple-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Specifications / Highlights</label>
+          <textarea id="edit-gw-specs" rows="3" class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-xs focus:border-purple-500 focus:outline-none" placeholder="e.g. 256GB • Titanium Edition • Official Brand Warranty"></textarea>
+        </div>
+
+        <div id="edit-gw-error" class="hidden p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs"></div>
+
+        <div class="pt-2 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeEditGwModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancel</button>
+          <button type="submit" id="edit-gw-save-btn" class="px-5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-lg shadow-purple-600/30 transition">Save Changes</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -505,6 +591,7 @@
       loadSubmissions();
       loadProducts();
       loadSubscriptions();
+      loadGiveawayProducts();
       loadGiveawayParticipants();
       loadDynamicCategories();
       initCharts();
@@ -541,7 +628,10 @@
       if (tabId === 'submissions') loadSubmissions();
       if (tabId === 'products') loadProducts();
       if (tabId === 'subscriptions') loadSubscriptions();
-      if (tabId === 'giveaway') loadGiveawayParticipants();
+      if (tabId === 'giveaway') {
+        loadGiveawayProducts();
+        loadGiveawayParticipants();
+      }
     }
 
     function refreshCurrentTab() {
@@ -1028,7 +1118,168 @@
       renderSubscriptionsTable();
     }
 
-    // --- 4. GIVE AWAY PARTICIPANTS ---
+    // --- 4. GIVE AWAY PRODUCTS & PARTICIPANTS ---
+    let cachedGwProducts = [];
+
+    async function loadGiveawayProducts() {
+      const container = document.getElementById('giveaway-products-cards');
+      if (!container) return;
+      try {
+        const res = await fetch('/api/v1/giveaway-products');
+        const data = await res.json();
+        const products = data.data || [];
+        cachedGwProducts = products;
+
+        if (products.length === 0) {
+          container.innerHTML = '<div class="text-center py-8 text-slate-500 text-xs col-span-3">No giveaway products found.</div>';
+          return;
+        }
+
+        container.innerHTML = products.map((p, idx) => `
+          <div class="p-4 rounded-xl bg-[#070b13] border border-slate-800 hover:border-purple-500/50 transition flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-purple-500/20 text-purple-300 border border-purple-500/30 uppercase tracking-wider">
+                  ${p.badge || 'GRAND PRIZE #' + (idx + 1)}
+                </span>
+                <span class="text-sm font-black text-amber-400 font-mono">${p.value}</span>
+              </div>
+              <div class="w-full h-36 rounded-lg bg-white/95 p-2 mb-3 flex items-center justify-center overflow-hidden border border-slate-700/60 shadow-inner group">
+                <img src="${p.image || '/assets/hero/iphone16.png'}" alt="${p.title}" class="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300" onerror="this.src='/logo.jpg'">
+              </div>
+              <h4 class="font-bold text-white text-sm line-clamp-1">${p.title}</h4>
+              <p class="text-xs text-slate-400 mt-1 line-clamp-2 leading-relaxed">${p.specs || 'Special Monthly Giveaway Edition'}</p>
+            </div>
+
+            <div class="pt-3 mt-3 border-t border-slate-800/80 flex items-center gap-2">
+              <button type="button" onclick="openEditGwModal('${p.id}')" class="flex-1 py-1.5 px-3 rounded-lg text-xs font-bold bg-purple-600/20 hover:bg-purple-600/30 text-purple-300 border border-purple-500/30 flex items-center justify-center gap-1.5 transition">
+                <span>✏️</span> Edit Prize
+              </button>
+              <button type="button" onclick="openSaPreviewModalDirect('${p.title.replace(/'/g, "\\'")}', 'Monthly Giveaway', '${p.value}', '${p.id}', '${p.image || ''}')" class="py-1.5 px-3 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center gap-1 transition">
+                <span>👁️</span> Preview
+              </button>
+            </div>
+          </div>
+        `).join('');
+
+        // Populate dropdown options with real names
+        updateGwDropdownOptions();
+      } catch (e) {
+        container.innerHTML = '<div class="text-center py-8 text-red-400 text-xs col-span-3">Failed to load giveaway prizes.</div>';
+      }
+    }
+
+    function openSaPreviewModalDirect(title, category, price, sku, image) {
+      document.getElementById('sa-preview-title').innerText = title;
+      document.getElementById('sa-preview-cat').innerText = category;
+      document.getElementById('sa-preview-price').innerText = price;
+      document.getElementById('sa-preview-sku').innerText = sku;
+      document.getElementById('sa-preview-img').src = image || '/logo.jpg';
+      document.getElementById('sa-preview-link').innerText = window.location.origin + '/#giveaway';
+      document.getElementById('sa-preview-link').href = window.location.origin + '/#giveaway';
+      document.getElementById('sa-preview-modal').classList.remove('hidden');
+    }
+
+    function openEditGwModal(productId) {
+      const p = cachedGwProducts.find(item => item.id === productId);
+      if (!p) return;
+      document.getElementById('edit-gw-id').value = p.id;
+      document.getElementById('edit-gw-title').value = p.title;
+      document.getElementById('edit-gw-value').value = p.value;
+      document.getElementById('edit-gw-badge').value = p.badge || '';
+      document.getElementById('edit-gw-specs').value = p.specs || '';
+      document.getElementById('edit-gw-preview-img').src = p.image || '/assets/hero/iphone16.png';
+      document.getElementById('edit-gw-image-file').value = '';
+      document.getElementById('edit-gw-error').classList.add('hidden');
+      document.getElementById('sa-edit-gw-modal').classList.remove('hidden');
+    }
+
+    function closeEditGwModal() {
+      document.getElementById('sa-edit-gw-modal').classList.add('hidden');
+    }
+
+    function previewGwImageFile(input) {
+      if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          document.getElementById('edit-gw-preview-img').src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    async function handleSaveGwProduct(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-gw-id').value;
+      const title = document.getElementById('edit-gw-title').value.trim();
+      const value = document.getElementById('edit-gw-value').value.trim();
+      const badge = document.getElementById('edit-gw-badge').value.trim();
+      const specs = document.getElementById('edit-gw-specs').value.trim();
+      const fileInput = document.getElementById('edit-gw-image-file');
+      const errEl = document.getElementById('edit-gw-error');
+      const btn = document.getElementById('edit-gw-save-btn');
+
+      if (!title || !value) {
+        errEl.innerText = 'Title and Value are required.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Saving...';
+      errEl.classList.add('hidden');
+
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('value', value);
+      formData.append('badge', badge);
+      formData.append('specs', specs);
+      if (fileInput.files && fileInput.files[0]) {
+        formData.append('image', fileInput.files[0]);
+      }
+
+      try {
+        const res = await fetch(`/api/v1/giveaway-products/${encodeURIComponent(id)}`, {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert('✓ Giveaway product updated successfully!');
+          closeEditGwModal();
+          await loadGiveawayProducts();
+        } else {
+          errEl.innerText = data.message || 'Error updating giveaway product.';
+          errEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        errEl.innerText = 'Network error while updating product.';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Save Changes';
+      }
+    }
+
+    let gwCountsCache = { all: 0, iphone16: 0, ps5: 0, dyson: 0 };
+
+    function updateGwDropdownOptions() {
+      const dropdown = document.getElementById('gw-product-dropdown');
+      if (!dropdown) return;
+      const selected = currentGwFilter;
+      dropdown.innerHTML = `
+        <option value="all" ${selected === 'all' ? 'selected' : ''}>All Giveaway Products (${gwCountsCache.all || 0})</option>
+        <option value="iphone16" ${selected === 'iphone16' ? 'selected' : ''}>Apple iPhone 16 Pro Max (${gwCountsCache.iphone16 || 0})</option>
+        <option value="ps5" ${selected === 'ps5' ? 'selected' : ''}>Sony PlayStation 5 Console (${gwCountsCache.ps5 || 0})</option>
+        <option value="dyson" ${selected === 'dyson' ? 'selected' : ''}>Dyson Airwrap Multi-Styler (${gwCountsCache.dyson || 0})</option>
+      `;
+    }
+
+    function handleGwDropdownChange(val) {
+      currentGwFilter = val;
+      loadGiveawayParticipants();
+    }
+
     async function loadGiveawayParticipants() {
       const container = document.getElementById('giveaway-table-container');
       try {
@@ -1036,67 +1287,107 @@
         const res = await fetch(url);
         const data = await res.json();
         const entries = data.data || [];
-        document.getElementById('giveaway-count-badge').innerText = entries.length;
-        document.getElementById('stat-giveaway-count').innerText = entries.length + ' Entries';
+
+        if (data.counts) {
+          gwCountsCache = data.counts;
+          updateGwDropdownOptions();
+        }
+
+        document.getElementById('giveaway-count-badge').innerText = (data.filteredTotal ?? entries.length) + ' Entries';
+        document.getElementById('stat-giveaway-count').innerText = (data.total ?? entries.length) + ' Users';
 
         if (entries.length === 0) {
-          container.innerHTML = '<div class="text-center py-12 text-slate-500">No participants registered for this giveaway product.</div>';
+          container.innerHTML = '<div class="text-center py-12 text-slate-500 text-sm">No participants registered for this giveaway product.</div>';
           return;
         }
 
         container.innerHTML = `
-          <table class="w-full text-left text-sm text-slate-300">
-            <thead class="text-xs uppercase text-slate-500 border-b border-slate-800">
-              <tr>
-                <th class="py-3 px-4">Ticket ID</th>
-                <th class="py-3 px-4">Participant Name</th>
-                <th class="py-3 px-4">Phone Number</th>
-                <th class="py-3 px-4">Email ID</th>
-                <th class="py-3 px-4">Selected Give Away Product</th>
-                <th class="py-3 px-4">Monthly Attempt (Max 3)</th>
-                <th class="py-3 px-4">Status</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-800">
-              ${entries.map(e => `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+              <thead class="text-xs uppercase text-slate-500 border-b border-slate-800 bg-[#070b13]/60">
                 <tr>
-                  <td class="py-3.5 px-4 font-mono font-bold text-amber-400 text-xs">${e.ticketNumber}</td>
-                  <td class="py-3.5 px-4 font-bold text-white">${e.name}</td>
-                  <td class="py-3.5 px-4 text-xs font-mono text-emerald-400">${e.phone}</td>
-                  <td class="py-3.5 px-4 text-xs font-mono text-slate-400">${e.email}</td>
-                  <td class="py-3.5 px-4">
-                    <span class="px-2.5 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs font-bold">
-                      🎁 ${e.selectedProduct || 'Featured Monthly Giveaway'}
-                    </span>
-                  </td>
-                  <td class="py-3.5 px-4">
-                    <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 text-xs font-bold">
-                      Attempt ${e.attemptNumber || 1} of 3
-                    </span>
-                  </td>
-                  <td class="py-3.5 px-4">
-                    <span class="text-emerald-400 font-semibold text-xs">✓ ${e.status || 'Verified VIP'}</span>
-                  </td>
+                  <th class="py-3.5 px-4">Ticket ID</th>
+                  <th class="py-3.5 px-4">Participant Name</th>
+                  <th class="py-3.5 px-4">Phone Number</th>
+                  <th class="py-3.5 px-4">Email ID</th>
+                  <th class="py-3.5 px-4">Selected Give Away</th>
+                  <th class="py-3.5 px-4">Attempt #</th>
+                  <th class="py-3.5 px-4 text-center">Contest Status</th>
+                  <th class="py-3.5 px-4 text-right">Decide Winner</th>
                 </tr>
-              `).join('')}
-            </tbody>
-          </table>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                ${entries.map(e => {
+                  const isWinner = e.is_winner == 1 || (e.status && e.status.includes('WINNER'));
+                  return `
+                    <tr class="${isWinner ? 'bg-amber-500/10 border-l-4 border-amber-500' : 'hover:bg-slate-800/30'} transition">
+                      <td class="py-3.5 px-4 font-mono font-bold text-amber-400 text-xs">${e.ticketNumber}</td>
+                      <td class="py-3.5 px-4 font-bold text-white whitespace-nowrap">
+                        ${e.name}
+                        ${isWinner ? '<span class="ml-2 text-xs text-amber-400">👑 WINNER</span>' : ''}
+                      </td>
+                      <td class="py-3.5 px-4 text-xs font-mono text-emerald-400 whitespace-nowrap">${e.phone}</td>
+                      <td class="py-3.5 px-4 text-xs font-mono text-slate-300">${e.email}</td>
+                      <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-bold">
+                          🎁 ${e.selectedProduct || e.productId || 'Monthly Giveaway'}
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 text-xs font-bold">
+                          Attempt ${e.attemptNumber || 1} of 3
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                        ${isWinner ? `
+                          <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 text-xs font-black animate-pulse">
+                            🎉 WINNER
+                          </span>
+                        ` : `
+                          <span class="text-emerald-400 font-semibold text-xs">✓ ${e.status || 'Verified VIP'}</span>
+                        `}
+                      </td>
+                      <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                        ${isWinner ? `
+                          <span class="text-xs font-bold text-amber-400">🏆 Selected Winner</span>
+                        ` : `
+                          <button type="button" onclick="pickGiveawayWinner(${e.id}, '${e.ticketNumber}', '${e.name.replace(/'/g, "\\'")}')" class="px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/30 transition flex items-center gap-1 inline-flex">
+                            <span>🏆</span> Pick Winner
+                          </button>
+                        `}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
         `;
       } catch (err) {
-        container.innerHTML = '<div class="text-center py-12 text-red-400">Failed to load giveaway participants.</div>';
+        container.innerHTML = '<div class="text-center py-12 text-red-400 text-sm">Failed to load giveaway participants.</div>';
       }
     }
 
-    function setGiveawayProductFilter(product) {
-      currentGwFilter = product;
-      document.querySelectorAll('.gw-btn').forEach(b => {
-        if (b.getAttribute('data-gw') === product) {
-          b.className = 'gw-btn px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white shadow-md shadow-red-600/30';
+    async function pickGiveawayWinner(id, ticketNumber, name) {
+      if (!confirm(`Are you sure you want to select "${name}" (Ticket: ${ticketNumber}) as the WINNER for this giveaway?`)) {
+        return;
+      }
+      try {
+        const res = await fetch('/api/v1/super-admin/giveaway-pick-winner', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id, ticketNumber })
+        });
+        const data = await res.json();
+        if (data.success) {
+          alert(`🎉 Winner Declared!\n${name} (${ticketNumber}) has been marked as the winner!`);
+          loadGiveawayParticipants();
         } else {
-          b.className = 'gw-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800';
+          alert(data.message || 'Error declaring winner.');
         }
-      });
-      loadGiveawayParticipants();
+      } catch (e) {
+        alert('Network error while declaring winner.');
+      }
     }
 
     // Initialize Charts on Load
