@@ -522,14 +522,21 @@
     }
 
     // Authentication Check on Load
-    window.addEventListener('load', () => {
+    function checkAdminAuth() {
       const isAuth = sessionStorage.getItem('osg_admin_logged_in');
       if (isAuth === 'true') {
         showDashboard();
       } else {
         showLogin();
       }
-    });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', checkAdminAuth);
+    } else {
+      checkAdminAuth();
+    }
+    window.addEventListener('load', checkAdminAuth);
 
     function fillAdminDemo() {
       document.getElementById('login-email').value = 'admin@onestopgadgets.com';
