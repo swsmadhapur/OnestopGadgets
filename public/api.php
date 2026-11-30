@@ -181,6 +181,35 @@ function initializeDatabase(PDO $pdo): void {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
 
+    // 4.D Registered Website Users Table
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `users` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `username` VARCHAR(100) NOT NULL,
+            `email` VARCHAR(150) NOT NULL UNIQUE,
+            `phone` VARCHAR(50) DEFAULT NULL,
+            `role` VARCHAR(50) DEFAULT 'Member',
+            `status` VARCHAR(50) DEFAULT 'Active',
+            `auth_provider` VARCHAR(50) DEFAULT 'Website Registration',
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    // Seed initial users if empty
+    $checkUsers = $pdo->query("SELECT COUNT(*) as cnt FROM `users`")->fetch();
+    if ((int)($checkUsers['cnt'] ?? 0) === 0) {
+        $pdo->exec("
+            INSERT INTO `users` (`username`, `email`, `phone`, `role`, `status`, `auth_provider`, `created_at`)
+            VALUES
+            ('VenkataJagadeesh', 'jagadeesh@onestopgadgets.com', '+91 98765 43210', 'VIP Member', 'Active', 'Website Registration', NOW()),
+            ('RahulSharma', 'rahul.sharma@example.com', '+91 98451 23456', 'VIP Member', 'Active', 'Website Registration', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+            ('PoojaReddy', 'pooja.reddy@example.com', '+91 99887 76655', 'VIP Member', 'Active', 'Website Registration', DATE_SUB(NOW(), INTERVAL 5 DAY)),
+            ('SureshKumar', 'suresh.k@example.com', '+91 91234 56789', 'Registered User', 'Active', 'Website Registration', DATE_SUB(NOW(), INTERVAL 6 DAY)),
+            ('AnanyaVerma', 'ananya.v@example.com', '+91 97654 32109', 'VIP Member', 'Active', 'Facebook Login', DATE_SUB(NOW(), INTERVAL 8 DAY)),
+            ('Vinnu', 'vinnu45@gmail.com', '8897563456', 'Giveaway Participant', 'Active', 'Website Registration', DATE_SUB(NOW(), INTERVAL 1 DAY));
+        ");
+    }
+
     // Seed default orders if table is empty
     $checkOrders = $pdo->query("SELECT COUNT(*) as cnt FROM `orders`")->fetch();
     if ((int)($checkOrders['cnt'] ?? 0) === 0) {
@@ -1052,6 +1081,58 @@ if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
             'status' => 'active',
             'expiresAt' => $expiresAt
         ]
+    ]);
+    exit;
+}
+
+// 8. REGISTER / SYNC USER API: POST /api/v1/users/register
+if ($requestUri === '/api/v1/users/register' && $method === 'POST') {
+    header('Content-Type: application/json');
+    $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+    $username = trim($body['username'] ?? '');
+    $email = trim($body['email'] ?? '');
+    $phone = trim($body['phone'] ?? '');
+    $role = trim($body['role'] ?? 'Registered Member');
+    $authProvider = trim($body['auth_provider'] ?? 'Website Registration');
+
+    if ($pdo && $username && $email) {
+        try {
+            $stmt = $pdo->prepare("
+                INSERT INTO `users` (`username`, `email`, `phone`, `role`, `status`, `auth_provider`, `created_at`)
+                VALUES (?, ?, ?, ?, 'Active', ?, NOW())
+                ON DUPLICATE KEY UPDATE 
+                `username` = VALUES(`username`),
+                `phone` = COALESCE(NULLIF(VALUES(`phone`), ''), `phone`),
+                `auth_provider` = VALUES(`auth_provider`)
+            ");
+            $stmt->execute([$username, $email, $phone, $role, $authProvider]);
+            echo json_encode(['success' => true, 'message' => 'User registered successfully']);
+            exit;
+        } catch (\Throwable $e) {
+            echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+            exit;
+        }
+    }
+    echo json_encode(['success' => false, 'message' => 'Username and email are required']);
+    exit;
+}
+
+// 8.B SUPER ADMIN USERS LIST: GET /api/v1/super-admin/users
+if ($requestUri === '/api/v1/super-admin/users' && $method === 'GET') {
+    header('Content-Type: application/json');
+    $users = [];
+    if ($pdo) {
+        try {
+            $stmt = $pdo->query("SELECT * FROM `users` ORDER BY `id` DESC");
+            if ($stmt) {
+                $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            }
+        } catch (\Throwable $e) {}
+    }
+    echo json_encode([
+        'success' => true,
+        'total' => count($users),
+        'data' => $users
     ]);
     exit;
 }

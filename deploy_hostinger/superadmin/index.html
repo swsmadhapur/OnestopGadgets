@@ -9,6 +9,55 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    /* Modern Toast Notification Container */
+    #sa-toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .sa-toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 300px;
+      max-width: 420px;
+      padding: 14px 18px;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(12px);
+      font-size: 13px;
+      font-weight: 600;
+      color: #fff;
+      animation: saToastIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      transition: all 0.25s ease;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .sa-toast.sa-toast-success {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.95), rgba(5, 150, 105, 0.95));
+      border-color: rgba(52, 211, 153, 0.4);
+    }
+    .sa-toast.sa-toast-error {
+      background: linear-gradient(135deg, rgba(239, 68, 68, 0.95), rgba(220, 38, 38, 0.95));
+      border-color: rgba(248, 113, 113, 0.4);
+    }
+    .sa-toast.sa-toast-info {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.95), rgba(37, 99, 235, 0.95));
+      border-color: rgba(96, 165, 250, 0.4);
+    }
+    @keyframes saToastIn {
+      from { opacity: 0; transform: translateY(20px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes saToastOut {
+      from { opacity: 1; transform: translateY(0) scale(1); }
+      to { opacity: 0; transform: translateY(15px) scale(0.95); }
+    }
   </style>
 </head>
 <body class="bg-[#070b13] text-slate-100 min-h-screen">
@@ -128,6 +177,10 @@
           </button>
           <button onclick="switchTab('giveaway'); closeSaMobileMenu();" id="nav-giveaway" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
             <span>🎁</span> Give Away Participants
+          </button>
+          <button onclick="switchTab('users'); closeSaMobileMenu();" id="nav-users" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span class="flex items-center gap-3"><span>👥</span> Registered Users</span>
+            <span id="nav-users-badge" class="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 text-xs font-mono">0</span>
           </button>
         </nav>
       </div>
@@ -597,6 +650,29 @@
           </div>
         </div>
       </section>
+
+      <!-- SECTION 6: REGISTERED USERS TAB -->
+      <section id="tab-users" class="hidden space-y-6">
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-lg font-bold text-white">Registered Website Users</h3>
+                <span id="users-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-blue-600 text-white">0 Users</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Audit all users registered via website signup, Facebook login, VIP passes, and giveaway entries</p>
+            </div>
+            <div class="flex items-center gap-3">
+              <input type="text" id="users-search-input" oninput="filterUsersTable()" placeholder="Search user name, email or phone..." 
+                class="px-4 py-2 bg-[#070b13] border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-500 min-w-[240px]">
+            </div>
+          </div>
+
+          <div id="users-table-container">
+            <div class="text-center py-12 text-slate-500">Loading registered users...</div>
+          </div>
+        </div>
+      </section>
     <!-- SUPERADMIN PRODUCT PREVIEW MODAL POPUP -->
   <div id="sa-preview-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
     <div class="bg-[#0d1527] border border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
@@ -706,12 +782,44 @@
     </div>
   </div>
 
+  <!-- Toast Notification Container -->
+  <div id="sa-toast-container"></div>
+
   <script>
     let currentTab = 'overview';
     let allProducts = [];
     let currentPriceFilter = 'all';
     let currentPlanFilter = 'all';
     let currentGwFilter = 'all';
+    let allUsersList = [];
+
+    // Modern Toast Notification Function
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('sa-toast-container');
+      if (!container) return;
+
+      const toast = document.createElement('div');
+      toast.className = `sa-toast sa-toast-${type}`;
+
+      let icon = '✓';
+      if (type === 'error') icon = '✕';
+      if (type === 'info') icon = 'ℹ️';
+
+      toast.innerHTML = `
+        <span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center font-bold text-xs shrink-0">${icon}</span>
+        <div class="flex-1 text-xs leading-relaxed">${message}</div>
+      `;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.animation = 'saToastOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards';
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    // Override or alias alert to toast for modern non-blocking notifications
+    window.showSaToast = showToast;
 
     function toggleSaMobileMenu() {
       const sidebar = document.getElementById('sa-sidebar');
@@ -787,13 +895,13 @@
         });
         const data = await res.json();
         if (data.success) {
-          alert('✓ ' + data.message);
+          showToast('✓ ' + data.message, 'success');
           await loadDynamicCategories();
         } else {
-          alert(data.message || 'Error creating category.');
+          showToast(data.message || 'Error creating category.', 'error');
         }
       } catch (e) {
-        alert('Failed to connect to server.');
+        showToast('Failed to connect to server.', 'error');
       }
     }
 
@@ -806,6 +914,7 @@
       loadOrdersAndRevenue();
       loadGiveawayProducts();
       loadGiveawayParticipants();
+      loadWebsiteUsers();
       loadDynamicCategories();
       renderSaRecentProducts();
       initCharts();
@@ -826,17 +935,17 @@
 
     function switchTab(tabId) {
       currentTab = tabId;
-      const tabs = ['overview', 'add-product', 'products', 'orders', 'submissions', 'subscriptions', 'giveaway'];
+      const tabs = ['overview', 'add-product', 'products', 'orders', 'submissions', 'subscriptions', 'giveaway', 'users'];
       tabs.forEach(t => {
         const el = document.getElementById('tab-' + t);
         const nav = document.getElementById('nav-' + t);
         if (el) {
           if (t === tabId) {
             el.classList.remove('hidden');
-            if (nav) nav.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold shadow-md shadow-red-600/20 text-left transition';
+            if (nav) nav.className = 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold shadow-md shadow-red-600/20 text-left transition';
           } else {
             el.classList.add('hidden');
-            if (nav) nav.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left';
+            if (nav) nav.className = 'w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left';
           }
         }
       });
@@ -850,6 +959,7 @@
         loadGiveawayProducts();
         loadGiveawayParticipants();
       }
+      if (tabId === 'users') loadWebsiteUsers();
     }
 
     function refreshCurrentTab() {
@@ -1208,10 +1318,10 @@
       try {
         const res = await fetch('/api/v1/super-admin/submissions/' + id + '/approve', { method: 'POST' });
         const data = await res.json();
-        alert(data.message || 'Approved!');
+        showToast(data.message || 'Approved!', 'success');
         loadSubmissions();
       } catch (err) {
-        alert('Failed to approve submission.');
+        showToast('Failed to approve submission.', 'error');
       }
     }
 
@@ -1220,10 +1330,10 @@
       try {
         const res = await fetch('/api/v1/super-admin/submissions/' + id + '/reject', { method: 'POST' });
         const data = await res.json();
-        alert(data.message || 'Rejected.');
+        showToast(data.message || 'Rejected.', 'info');
         loadSubmissions();
       } catch (err) {
-        alert('Failed to reject submission.');
+        showToast('Failed to reject submission.', 'error');
       }
     }
 
@@ -1395,13 +1505,13 @@
         });
         const data = await res.json();
         if (data.success) {
-          alert('✓ ' + data.message);
+          showToast('✓ ' + data.message, 'success');
           loadProducts();
         } else {
-          alert(data.message || 'Error updating product.');
+          showToast(data.message || 'Error updating product.', 'error');
         }
       } catch (err) {
-        alert('Failed to update product.');
+        showToast('Failed to update product.', 'error');
       }
     }
 
@@ -1410,10 +1520,10 @@
       try {
         const res = await fetch('/api/v1/products/' + id, { method: 'DELETE' });
         const data = await res.json();
-        alert(data.message || 'Deleted successfully');
+        showToast(data.message || 'Deleted successfully', 'success');
         loadProducts();
       } catch (err) {
-        alert('Failed to delete product.');
+        showToast('Failed to delete product.', 'error');
       }
     }
 
@@ -1713,7 +1823,7 @@
         });
         const data = await res.json();
         if (data.success) {
-          alert('✓ Giveaway product updated successfully!');
+          showToast('✓ Giveaway product updated successfully!', 'success');
           closeEditGwModal();
           await loadGiveawayProducts();
         } else {
@@ -1881,14 +1991,109 @@
         });
         const data = await res.json();
         if (data.success) {
-          alert(`🎉 Winner Declared!\n${name} (${ticketNumber}) has been marked as the winner!`);
+          showToast(`🎉 Winner Declared! ${name} (${ticketNumber}) has been marked as the winner!`, 'success');
           loadGiveawayParticipants();
         } else {
-          alert(data.message || 'Error declaring winner.');
+          showToast(data.message || 'Error declaring winner.', 'error');
         }
       } catch (e) {
-        alert('Network error while declaring winner.');
+        showToast('Network error while declaring winner.', 'error');
       }
+    }
+
+    // --- REGISTERED USERS MANAGEMENT ---
+    async function loadWebsiteUsers() {
+      const container = document.getElementById('users-table-container');
+      try {
+        const res = await fetch('/api/v1/super-admin/users');
+        const data = await res.json();
+        allUsersList = data.data || [];
+
+        const badge = document.getElementById('users-count-badge');
+        if (badge) badge.innerText = `${allUsersList.length} Users`;
+        const navBadge = document.getElementById('nav-users-badge');
+        if (navBadge) navBadge.innerText = allUsersList.length;
+
+        renderUsersTable(allUsersList);
+      } catch (err) {
+        container.innerHTML = '<div class="text-center py-12 text-red-400 text-sm">Failed to load registered users.</div>';
+      }
+    }
+
+    function renderUsersTable(users) {
+      const container = document.getElementById('users-table-container');
+      if (users.length === 0) {
+        container.innerHTML = '<div class="text-center py-12 text-slate-500 text-sm">No registered users found.</div>';
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="text-xs uppercase text-slate-500 border-b border-slate-800 bg-[#070b13]/60">
+              <tr>
+                <th class="py-3.5 px-4">User ID</th>
+                <th class="py-3.5 px-4">Username</th>
+                <th class="py-3.5 px-4">Email Address</th>
+                <th class="py-3.5 px-4">Phone Number</th>
+                <th class="py-3.5 px-4">Membership Role</th>
+                <th class="py-3.5 px-4">Registered Via</th>
+                <th class="py-3.5 px-4">Account Status</th>
+                <th class="py-3.5 px-4 text-right">Registered Date</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              ${users.map(u => {
+                const isVip = (u.role || '').toLowerCase().includes('vip');
+                return `
+                  <tr class="hover:bg-slate-800/30 transition">
+                    <td class="py-3.5 px-4 font-mono font-bold text-slate-400 text-xs">#USR-${u.id}</td>
+                    <td class="py-3.5 px-4 font-bold text-white whitespace-nowrap flex items-center gap-2">
+                      <span class="w-7 h-7 rounded-full bg-blue-500/20 text-blue-400 flex items-center justify-center text-xs font-black">
+                        ${(u.username || 'U').charAt(0).toUpperCase()}
+                      </span>
+                      <span>${u.username}</span>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs font-mono text-slate-300">${u.email}</td>
+                    <td class="py-3.5 px-4 text-xs font-mono text-emerald-400 whitespace-nowrap">${u.phone || '—'}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                      <span class="px-2.5 py-1 rounded-full text-xs font-bold ${isVip ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-slate-800 text-slate-300'}">
+                        ${isVip ? '👑 VIP Member' : (u.role || 'Member')}
+                      </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-xs text-slate-400 whitespace-nowrap">
+                      ${u.auth_provider === 'Facebook Login' ? '📘 Facebook' : '🌐 Website Direct'}
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                      <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                        ● ${u.status || 'Active'}
+                      </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-right text-xs text-slate-400 font-mono whitespace-nowrap">
+                      ${u.created_at ? u.created_at.split(' ')[0] : 'Recent'}
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function filterUsersTable() {
+      const q = (document.getElementById('users-search-input')?.value || '').toLowerCase().trim();
+      if (!q) {
+        renderUsersTable(allUsersList);
+        return;
+      }
+      const filtered = allUsersList.filter(u => 
+        (u.username && u.username.toLowerCase().includes(q)) ||
+        (u.email && u.email.toLowerCase().includes(q)) ||
+        (u.phone && u.phone.includes(q)) ||
+        (u.role && u.role.toLowerCase().includes(q))
+      );
+      renderUsersTable(filtered);
     }
 
     // Initialize Charts on Load

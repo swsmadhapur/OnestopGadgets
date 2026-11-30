@@ -3449,7 +3449,14 @@ export default function App() {
                       alert('Please fill in all required signup fields.');
                       return;
                     }
-                    setLoggedInUser({ username: authUsername, email: authEmail });
+                    const userObj = { username: authUsername, email: authEmail, phone: authPhone };
+                    setLoggedInUser(userObj);
+                    // Sync to database
+                    fetch('/api/v1/users/register', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify(userObj)
+                    }).catch(() => {});
                     alert(`🎉 Account created successfully! Welcome to One Stop Gadgets, ${authUsername}.`);
                     setCurrentScreen('storefront');
                   }}
