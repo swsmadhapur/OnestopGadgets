@@ -2294,9 +2294,12 @@ export default function App() {
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {/* Mission */}
-                  <div className="bg-white/10 backdrop-blur-md rounded-3xl p-7 border border-white/20 hover:border-amber-300/60 shadow-xl transition-all duration-300 flex flex-col justify-between">
+                  <div
+                    style={{ transition: 'background-color 0.3s ease, border-color 0.3s ease, transform 0.3s ease' }}
+                    className="bg-white/10 backdrop-blur-md rounded-3xl p-7 border border-white/20 hover:!bg-[#460d1b] hover:border-[#FF304D]/60 shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer group"
+                  >
                     <div className="space-y-3">
-                      <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">
+                      <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
                         🎯
                       </div>
                       <h3 className="text-xl font-black text-white">Our Mission</h3>
@@ -2307,9 +2310,12 @@ export default function App() {
                   </div>
 
                   {/* Vision */}
-                  <div className="bg-white/10 backdrop-blur-md rounded-3xl p-7 border border-white/20 hover:border-amber-300/60 shadow-xl transition-all duration-300 flex flex-col justify-between">
+                  <div
+                    style={{ transition: 'background-color 0.3s ease, border-color 0.3s ease, transform 0.3s ease' }}
+                    className="bg-white/10 backdrop-blur-md rounded-3xl p-7 border border-white/20 hover:!bg-[#460d1b] hover:border-[#FF304D]/60 shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer group"
+                  >
                     <div className="space-y-3">
-                      <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">
+                      <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
                         🔭
                       </div>
                       <h3 className="text-xl font-black text-white">Our Vision</h3>
@@ -2320,9 +2326,12 @@ export default function App() {
                   </div>
 
                   {/* Promise */}
-                  <div className="bg-white/10 backdrop-blur-md rounded-3xl p-7 border border-white/20 hover:border-amber-300/60 shadow-xl transition-all duration-300 flex flex-col justify-between">
+                  <div
+                    style={{ transition: 'background-color 0.3s ease, border-color 0.3s ease, transform 0.3s ease' }}
+                    className="bg-white/10 backdrop-blur-md rounded-3xl p-7 border border-white/20 hover:!bg-[#460d1b] hover:border-[#FF304D]/60 shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between cursor-pointer group"
+                  >
                     <div className="space-y-3">
-                      <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl">
+                      <div className="w-12 h-12 rounded-2xl bg-white/15 flex items-center justify-center text-2xl group-hover:scale-110 transition-transform">
                         🤝
                       </div>
                       <h3 className="text-xl font-black text-white">Our Promise</h3>
