@@ -119,8 +119,9 @@
           <button onclick="switchTab('products'); closeSaMobileMenu();" id="nav-products" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
             <span>🏷️</span> Manage Products
           </button>
-          <button onclick="switchTab('subscriptions'); closeSaMobileMenu();" id="nav-subscriptions" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
-            <span>👑</span> VIP Subscriptions
+          <button onclick="switchTab('subscriptions'); closeSaMobileMenu();" id="nav-subscriptions" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span class="flex items-center gap-3"><span>👑</span> VIP Subscriptions</span>
+            <span id="nav-subs-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-xs font-mono">0</span>
           </button>
           <button onclick="switchTab('giveaway'); closeSaMobileMenu();" id="nav-giveaway" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
             <span>🎁</span> Give Away Participants
@@ -503,6 +504,8 @@
       document.getElementById('sa-dashboard-view').classList.remove('hidden');
       loadSubmissions();
       loadProducts();
+      loadSubscriptions();
+      loadGiveawayParticipants();
       loadDynamicCategories();
       initCharts();
     }
@@ -902,61 +905,115 @@
       document.getElementById('sa-preview-modal').classList.add('hidden');
     }
 
+    let allSubscriptions = [];
+
     // --- 3. VIP SUBSCRIPTIONS ---
     async function loadSubscriptions() {
       const container = document.getElementById('subscriptions-table-container');
       try {
-        const url = '/api/v1/super-admin/subscriptions' + (currentPlanFilter !== 'all' ? '?plan=' + currentPlanFilter : '');
-        const res = await fetch(url);
+        const res = await fetch('/api/v1/super-admin/subscriptions?plan=all');
         const data = await res.json();
-        const subs = data.data || [];
-        document.getElementById('subs-count-badge').innerText = subs.length;
-        document.getElementById('stat-subs-count').innerText = subs.length + ' Active';
-
-        if (subs.length === 0) {
-          container.innerHTML = '<div class="text-center py-12 text-slate-500">No subscribers found for this VIP plan.</div>';
-          return;
-        }
-
-        container.innerHTML = `
-          <table class="w-full text-left text-sm text-slate-300">
-            <thead class="text-xs uppercase text-slate-500 border-b border-slate-800">
-              <tr>
-                <th class="py-3 px-4">Subscriber Name</th>
-                <th class="py-3 px-4">Email ID</th>
-                <th class="py-3 px-4">Phone Number</th>
-                <th class="py-3 px-4">Purchased Plan</th>
-                <th class="py-3 px-4">Amount Paid</th>
-                <th class="py-3 px-4">Payment Method</th>
-                <th class="py-3 px-4">Expiry Date</th>
-                <th class="py-3 px-4">Status</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-800">
-              ${subs.map(s => `
-                <tr>
-                  <td class="py-3.5 px-4 font-bold text-white">${s.user.name}</td>
-                  <td class="py-3.5 px-4 text-xs font-mono text-slate-400">${s.user.email}</td>
-                  <td class="py-3.5 px-4 text-xs font-mono text-slate-300">${s.user.phone}</td>
-                  <td class="py-3.5 px-4">
-                    <span class="px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-bold">
-                      ${s.plan}
-                    </span>
-                  </td>
-                  <td class="py-3.5 px-4 font-mono font-bold text-emerald-400">₹${s.amountPaid}</td>
-                  <td class="py-3.5 px-4 text-xs text-slate-400">${s.paymentMethod || 'UPI / Card'}</td>
-                  <td class="py-3.5 px-4 text-xs text-slate-400">${new Date(s.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
-                  <td class="py-3.5 px-4">
-                    <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-xs font-bold">Active VIP</span>
-                  </td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        `;
+        allSubscriptions = data.data || [];
+        
+        // Update Overview Card Stat
+        const totalSubs = allSubscriptions.length;
+        document.getElementById('stat-subs-count').innerText = `${totalSubs} Active`;
+        document.getElementById('nav-subs-badge').innerText = totalSubs;
+        
+        renderSubscriptionsTable();
       } catch (err) {
         container.innerHTML = '<div class="text-center py-12 text-red-400">Failed to load VIP subscriptions.</div>';
       }
+    }
+
+    function renderSubscriptionsTable() {
+      const container = document.getElementById('subscriptions-table-container');
+      
+      // Calculate per-plan counts
+      const countAll = allSubscriptions.length;
+      const count1M = allSubscriptions.filter(s => s.planId === 'one-month').length;
+      const count3M = allSubscriptions.filter(s => s.planId === 'three-month').length;
+      const count6M = allSubscriptions.filter(s => s.planId === 'six-month').length;
+      const count1Y = allSubscriptions.filter(s => s.planId === 'annual').length;
+
+      // Update button text with counts
+      const btnAll = document.querySelector('.plan-btn[data-plan="all"]');
+      const btn1M = document.querySelector('.plan-btn[data-plan="one-month"]');
+      const btn3M = document.querySelector('.plan-btn[data-plan="three-month"]');
+      const btn6M = document.querySelector('.plan-btn[data-plan="six-month"]');
+      const btn1Y = document.querySelector('.plan-btn[data-plan="annual"]');
+
+      if (btnAll) btnAll.innerHTML = `All Plans (${countAll})`;
+      if (btn1M) btn1M.innerHTML = `1 Month (₹99) <span class="ml-1 opacity-75">(${count1M})</span>`;
+      if (btn3M) btn3M.innerHTML = `3 Months (₹199) <span class="ml-1 opacity-75">(${count3M})</span>`;
+      if (btn6M) btn6M.innerHTML = `6 Months (₹299) <span class="ml-1 opacity-75">(${count6M})</span>`;
+      if (btn1Y) btn1Y.innerHTML = `1 Year (₹399) <span class="ml-1 opacity-75">(${count1Y})</span>`;
+
+      // Filter by current active plan
+      let subs = allSubscriptions;
+      if (currentPlanFilter !== 'all') {
+        subs = allSubscriptions.filter(s => s.planId === currentPlanFilter);
+      }
+
+      document.getElementById('subs-count-badge').innerText = `${subs.length} of ${countAll}`;
+
+      if (subs.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-16 bg-[#070b13] rounded-2xl border border-slate-800">
+            <div class="text-4xl mb-2">👑</div>
+            <div class="text-base font-bold text-white">No Subscribers for this Plan Tier</div>
+            <div class="text-xs text-slate-400 mt-1">There are currently no active subscribers under the selected VIP tier.</div>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="overflow-x-auto rounded-2xl border border-slate-800 bg-[#070b13]">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="text-xs uppercase text-slate-400 bg-slate-900/80 border-b border-slate-800">
+              <tr>
+                <th class="py-3.5 px-4">Membership ID</th>
+                <th class="py-3.5 px-4">Subscriber Name</th>
+                <th class="py-3.5 px-4">Email ID</th>
+                <th class="py-3.5 px-4">Phone Number</th>
+                <th class="py-3.5 px-4">Plan Tier</th>
+                <th class="py-3.5 px-4">Amount Paid</th>
+                <th class="py-3.5 px-4">Payment Method</th>
+                <th class="py-3.5 px-4">Activated On</th>
+                <th class="py-3.5 px-4">Expiry Date</th>
+                <th class="py-3.5 px-4 text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80 font-normal">
+              ${subs.map(s => {
+                const activatedStr = s.activatedAt ? new Date(s.activatedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent';
+                const expiresStr = s.expiresAt ? new Date(s.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'N/A';
+                return `
+                  <tr class="hover:bg-slate-800/30 transition">
+                    <td class="py-3.5 px-4 font-mono font-bold text-amber-400 text-xs">${s.membershipId}</td>
+                    <td class="py-3.5 px-4 font-bold text-white whitespace-nowrap">${s.user.name}</td>
+                    <td class="py-3.5 px-4 text-xs font-mono text-slate-400">${s.user.email}</td>
+                    <td class="py-3.5 px-4 text-xs font-mono text-slate-300 whitespace-nowrap">${s.user.phone}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                      <span class="px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold">
+                        ${s.plan}
+                      </span>
+                    </td>
+                    <td class="py-3.5 px-4 font-mono font-extrabold text-emerald-400 text-base whitespace-nowrap">₹${s.amountPaid}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-400 whitespace-nowrap">${s.paymentMethod || 'UPI / Card'}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-400 whitespace-nowrap font-mono">${activatedStr}</td>
+                    <td class="py-3.5 px-4 text-xs text-slate-300 whitespace-nowrap font-mono">${expiresStr}</td>
+                    <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                      <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold">● Active VIP</span>
+                    </td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
     }
 
     function setPlanFilter(plan) {
@@ -968,7 +1025,7 @@
           b.className = 'plan-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800';
         }
       });
-      loadSubscriptions();
+      renderSubscriptionsTable();
     }
 
     // --- 4. GIVE AWAY PARTICIPANTS ---
