@@ -567,26 +567,26 @@
               <p class="text-xs text-slate-400 mt-1">Audit full user details (Name, Phone Number, Email) and decide/pick contest winners.</p>
             </div>
 
-            <!-- Clean Dropdown Filter for Giveaway Product Selection -->
-            <div class="flex items-center gap-3">
-              <label for="gw-product-dropdown" class="text-xs font-bold text-amber-300 uppercase tracking-wider shrink-0 flex items-center gap-1">
-                <span>🎁</span> <span>Filter Prize:</span>
-              </label>
-              <div class="relative min-w-[220px]">
-                <select id="gw-product-dropdown" onchange="handleGwDropdownChange(this.value)"
-                  class="w-full appearance-none px-4 py-2 pr-8 rounded-xl font-bold text-xs bg-[#070b13] text-white border border-slate-700 hover:border-purple-500 focus:outline-none focus:border-purple-500 transition cursor-pointer shadow-inner">
-                  <option value="all">All Giveaway Products</option>
-                  <option value="iphone16">Apple iPhone 16 Pro Max</option>
-                  <option value="ps5">Sony PlayStation 5 Console</option>
-                  <option value="dyson">Dyson Airwrap Multi-Styler</option>
-                </select>
-                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                  </svg>
-                </div>
-              </div>
+          <!-- Clean Dropdown & Button Filters for Giveaway Product Selection -->
+          <div class="mb-4">
+            <div class="text-xs font-bold text-amber-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <span>🎁</span> <span>Filter by Monthly Give Away Product (3 Products / Month):</span>
             </div>
+            <div class="flex flex-wrap gap-2.5" id="gw-filter-buttons">
+              <button onclick="setGiveawayProductFilter('all')" id="gw-btn-all" class="gw-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white shadow-md shadow-red-600/30 transition">
+                🎁 All Give Away Products (All 3) (<span id="gw-cnt-all">0</span>)
+              </button>
+              <button onclick="setGiveawayProductFilter('iphone16')" id="gw-btn-iphone16" class="gw-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 transition">
+                📱 Grand Prize #1: iPhone 16 Pro Max (<span id="gw-cnt-iphone16">0</span>)
+              </button>
+              <button onclick="setGiveawayProductFilter('ps5')" id="gw-btn-ps5" class="gw-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 transition">
+                🎮 Grand Prize #2: Sony PlayStation 5 (<span id="gw-cnt-ps5">0</span>)
+              </button>
+              <button onclick="setGiveawayProductFilter('dyson')" id="gw-btn-dyson" class="gw-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800 transition">
+                ✨ Grand Prize #3: Dyson Airwrap Multi-Styler (<span id="gw-cnt-dyson">0</span>)
+              </button>
+            </div>
+          </div>
           </div>
 
           <div id="giveaway-table-container">
@@ -1728,20 +1728,48 @@
 
     let gwCountsCache = { all: 0, iphone16: 0, ps5: 0, dyson: 0 };
 
+    function setGiveawayProductFilter(product) {
+      currentGwFilter = product;
+      updateGwButtonStyles();
+      loadGiveawayParticipants();
+    }
+
+    function updateGwButtonStyles() {
+      const btnAll = document.getElementById('gw-btn-all');
+      const btnIphone = document.getElementById('gw-btn-iphone16');
+      const btnPs5 = document.getElementById('gw-btn-ps5');
+      const btnDyson = document.getElementById('gw-btn-dyson');
+
+      const activeClass = 'bg-red-600 text-white shadow-md shadow-red-600/30';
+      const inactiveClass = 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800';
+
+      const buttons = [
+        { el: btnAll, key: 'all' },
+        { el: btnIphone, key: 'iphone16' },
+        { el: btnPs5, key: 'ps5' },
+        { el: btnDyson, key: 'dyson' }
+      ];
+
+      buttons.forEach(b => {
+        if (!b.el) return;
+        b.el.className = 'gw-filter-btn px-4 py-2 rounded-xl text-xs font-bold transition ' + 
+          (currentGwFilter === b.key ? activeClass : inactiveClass);
+      });
+
+      // Update count numbers in buttons
+      if (document.getElementById('gw-cnt-all')) document.getElementById('gw-cnt-all').innerText = gwCountsCache.all || 0;
+      if (document.getElementById('gw-cnt-iphone16')) document.getElementById('gw-cnt-iphone16').innerText = gwCountsCache.iphone16 || 0;
+      if (document.getElementById('gw-cnt-ps5')) document.getElementById('gw-cnt-ps5').innerText = gwCountsCache.ps5 || 0;
+      if (document.getElementById('gw-cnt-dyson')) document.getElementById('gw-cnt-dyson').innerText = gwCountsCache.dyson || 0;
+    }
+
     function updateGwDropdownOptions() {
-      const dropdown = document.getElementById('gw-product-dropdown');
-      if (!dropdown) return;
-      const selected = currentGwFilter;
-      dropdown.innerHTML = `
-        <option value="all" ${selected === 'all' ? 'selected' : ''}>All Giveaway Products (${gwCountsCache.all || 0})</option>
-        <option value="iphone16" ${selected === 'iphone16' ? 'selected' : ''}>Apple iPhone 16 Pro Max (${gwCountsCache.iphone16 || 0})</option>
-        <option value="ps5" ${selected === 'ps5' ? 'selected' : ''}>Sony PlayStation 5 Console (${gwCountsCache.ps5 || 0})</option>
-        <option value="dyson" ${selected === 'dyson' ? 'selected' : ''}>Dyson Airwrap Multi-Styler (${gwCountsCache.dyson || 0})</option>
-      `;
+      updateGwButtonStyles();
     }
 
     function handleGwDropdownChange(val) {
       currentGwFilter = val;
+      updateGwButtonStyles();
       loadGiveawayParticipants();
     }
 
