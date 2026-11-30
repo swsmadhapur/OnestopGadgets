@@ -162,6 +162,40 @@ function initializeDatabase(PDO $pdo): void {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
 
+    // 4.C Orders / Transactions Table
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `orders` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `orderId` VARCHAR(50) NOT NULL UNIQUE,
+            `customerName` VARCHAR(150) NOT NULL,
+            `customerEmail` VARCHAR(150) NOT NULL,
+            `customerPhone` VARCHAR(50) NOT NULL,
+            `customerCity` VARCHAR(100) DEFAULT 'India',
+            `planOrItem` VARCHAR(150) NOT NULL,
+            `totalAmount` DECIMAL(10,2) NOT NULL,
+            `amountReceived` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            `pendingAmount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+            `paymentStatus` ENUM('Completed', 'Pending', 'Failed') DEFAULT 'Completed',
+            `paymentMethod` VARCHAR(100) DEFAULT 'UPI / Card',
+            `orderDate` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    // Seed default orders if table is empty
+    $checkOrders = $pdo->query("SELECT COUNT(*) as cnt FROM `orders`")->fetch();
+    if ((int)($checkOrders['cnt'] ?? 0) === 0) {
+        $pdo->exec("
+            INSERT INTO `orders` 
+            (`orderId`, `customerName`, `customerEmail`, `customerPhone`, `customerCity`, `planOrItem`, `totalAmount`, `amountReceived`, `pendingAmount`, `paymentStatus`, `paymentMethod`, `orderDate`)
+            VALUES
+            ('ORD-89412', 'Venkata Jagadeesh', 'jagadeesh@onestopgadgets.com', '+91 98765 43210', 'Hyderabad', 'VIP 6-Month Pass (₹299)', 299.00, 299.00, 0.00, 'Completed', 'UPI / PhonePe', NOW()),
+            ('ORD-89413', 'Rahul Sharma', 'rahul.sharma@example.com', '+91 98451 23456', 'Bangalore', 'VIP 1-Year Pass (₹399)', 399.00, 399.00, 0.00, 'Completed', 'Credit Card', DATE_SUB(NOW(), INTERVAL 2 DAY)),
+            ('ORD-89414', 'Pooja Reddy', 'pooja.reddy@example.com', '+91 99887 76655', 'Chennai', 'VIP 3-Month Pass (₹199)', 199.00, 199.00, 0.00, 'Completed', 'Google Pay', DATE_SUB(NOW(), INTERVAL 5 DAY)),
+            ('ORD-89415', 'Suresh Kumar', 'suresh.k@example.com', '+91 91234 56789', 'Mumbai', 'VIP 1-Month Pass (₹99)', 99.00, 0.00, 99.00, 'Pending', 'NetBanking', DATE_SUB(NOW(), INTERVAL 1 DAY)),
+            ('ORD-89416', 'Ananya Verma', 'ananya.v@example.com', '+91 97654 32109', 'Delhi', 'VIP 6-Month Pass (₹299)', 299.00, 299.00, 0.00, 'Completed', 'UPI / Paytm', DATE_SUB(NOW(), INTERVAL 8 DAY));
+        ");
+    }
+
     // Seed default 3 giveaway products if empty
     $checkGw = $pdo->query("SELECT COUNT(*) as cnt FROM `giveaway_products`")->fetch();
     if ((int)($checkGw['cnt'] ?? 0) === 0) {
@@ -262,8 +296,67 @@ if ($requestUri === '/api/v1/health') {
 }
 
 // 2. PRODUCT CATALOG: /api/v1/products
-if (strpos($requestUri, '/api/v1/products') === 0) {
+if (strpos($requestUri, '/api/v1/products') === 0 || $requestUri === '/api/v1/super-admin/products') {
     header('Content-Type: application/json');
+
+    // 2.0 DIRECT PRODUCT CREATION (Direct to website without approval): POST /api/v1/super-admin/products
+    if ($method === 'POST' && ($requestUri === '/api/v1/super-admin/products' || (isset($_POST['direct_publish']) && $_POST['direct_publish'] === '1'))) {
+        $title = trim($_POST['title'] ?? 'Direct Product Deal');
+        $category = trim($_POST['category'] ?? 'Gadget Accessories');
+        $categoryId = strtolower(preg_replace('/[^a-z0-9]/i', '-', $category));
+        $priceNum = (float)($_POST['price'] ?? 99);
+        $price = '₹' . number_format($priceNum, 0, '.', ',');
+        $affiliateUrl = trim($_POST['affiliate_url'] ?? '');
+        $imagePath = '';
+
+        // Handle Image Upload
+        if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
+            $uploadDir = __DIR__ . '/uploads/products/';
+            if (!is_dir($uploadDir)) {
+                mkdir($uploadDir, 0755, true);
+            }
+            $ext = pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION) ?: 'jpg';
+            $filename = 'asset_' . time() . '_' . substr(md5(uniqid()), 0, 6) . '.' . $ext;
+            $dest = $uploadDir . $filename;
+            if (move_uploaded_file($_FILES['image']['tmp_name'], $dest)) {
+                $imagePath = '/uploads/products/' . $filename;
+            }
+        }
+
+        if (empty($affiliateUrl) || empty($imagePath)) {
+            echo json_encode(['success' => false, 'message' => 'Please provide both an image and an affiliate URL.']);
+            exit;
+        }
+
+        if ($pdo) {
+            $sku = 'OSG-DIR-' . rand(1000, 9999);
+            $icon = ($category === 'Smartphones') ? '📱' : (($category === 'Laptops & Computers') ? '💻' : '⚡');
+            $stmt = $pdo->prepare("
+                INSERT INTO `deals` 
+                (`sku`, `title`, `category`, `categoryId`, `brand`, `store`, `price`, `numeric_price`, `original`, `discount`, `dealType`, `icon`, `rating`, `reviews`, `merchantUrl`, `imageUrl`, `description`, `is_active`)
+                VALUES (?, ?, ?, ?, 'Verified Partner', 'Affiliate Partner', ?, ?, '₹499', '80% OFF', 'product', ?, 5.0, 1, ?, ?, 'Published directly by SuperAdmin', 1)
+            ");
+            $stmt->execute([$sku, $title, $category, $categoryId, $price, $priceNum, $icon, $affiliateUrl, $imagePath]);
+            $newId = (int)$pdo->lastInsertId();
+
+            // Also mirror in submissions table with status 'approved' so it displays in all listings
+            $stmtSub = $pdo->prepare("
+                INSERT INTO `submissions` (`title`, `category`, `categoryId`, `price`, `numeric_price`, `image_path`, `affiliate_url`, `status`, `reviewed_at`)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'approved', NOW())
+            ");
+            $stmtSub->execute([$title, $category, $categoryId, $price, $priceNum, $imagePath, $affiliateUrl]);
+
+            echo json_encode([
+                'success' => true,
+                'message' => 'Product directly published to website catalog! No approval needed.',
+                'dealId' => $newId,
+                'sku' => $sku
+            ]);
+            exit;
+        }
+        echo json_encode(['success' => false, 'message' => 'Database connection unavailable.']);
+        exit;
+    }
 
     // 2.A EDIT PRODUCT: POST or PUT /api/v1/products/{id}
     if (($method === 'POST' || $method === 'PUT') && preg_match('#^/api/v1/products/(\d+)$#', $requestUri, $matches)) {
@@ -643,6 +736,63 @@ if ($requestUri === '/api/v1/super-admin/subscriptions' && $method === 'GET') {
     exit;
 }
 
+// 5.B SUPER ADMIN ORDERS & REVENUE SUMMARY API: GET /api/v1/super-admin/orders
+if ($requestUri === '/api/v1/super-admin/orders' && $method === 'GET') {
+    header('Content-Type: application/json');
+    $timeframe = $_GET['timeframe'] ?? 'monthly'; // weekly, monthly, yearly, all
+    $dateFilter = $_GET['date'] ?? '';
+
+    $orders = [];
+    $summary = [
+        'totalReceived' => 0.00,
+        'pendingAmount' => 0.00,
+        'totalOrders' => 0,
+        'completedOrders' => 0,
+        'pendingOrders' => 0
+    ];
+
+    if ($pdo) {
+        try {
+            $sql = "SELECT * FROM `orders` WHERE 1=1";
+            if (!empty($dateFilter)) {
+                $sql .= " AND DATE(`orderDate`) = " . $pdo->quote($dateFilter);
+            } elseif ($timeframe === 'weekly') {
+                $sql .= " AND `orderDate` >= DATE_SUB(NOW(), INTERVAL 7 DAY)";
+            } elseif ($timeframe === 'monthly') {
+                $sql .= " AND `orderDate` >= DATE_SUB(NOW(), INTERVAL 30 DAY)";
+            } elseif ($timeframe === 'yearly') {
+                $sql .= " AND `orderDate` >= DATE_SUB(NOW(), INTERVAL 1 YEAR)";
+            }
+            $sql .= " ORDER BY `orderDate` DESC, `id` DESC";
+
+            $stmt = $pdo->query($sql);
+            if ($stmt) {
+                $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($orders as $ord) {
+                    $summary['totalOrders']++;
+                    $received = (float)($ord['amountReceived'] ?? 0);
+                    $pending = (float)($ord['pendingAmount'] ?? 0);
+                    $summary['totalReceived'] += $received;
+                    $summary['pendingAmount'] += $pending;
+                    if ($ord['paymentStatus'] === 'Completed') {
+                        $summary['completedOrders']++;
+                    } else {
+                        $summary['pendingOrders']++;
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+    }
+
+    echo json_encode([
+        'success' => true,
+        'timeframe' => $timeframe,
+        'summary' => $summary,
+        'data' => $orders
+    ]);
+    exit;
+}
+
 // 6. GIVEAWAY PRODUCTS API: GET /api/v1/giveaway-products & POST /api/v1/giveaway-products/{id}
 if (strpos($requestUri, '/api/v1/giveaway-products') === 0) {
     header('Content-Type: application/json');
@@ -855,6 +1005,16 @@ if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
             $expiresAt,
             $plan['entries']
         ]);
+
+        // Also record in `orders` table so it immediately reflects in SuperAdmin Orders & Revenue!
+        try {
+            $stmtOrd = $pdo->prepare("
+                INSERT INTO `orders` 
+                (`orderId`, `customerName`, `customerEmail`, `customerPhone`, `customerCity`, `planOrItem`, `totalAmount`, `amountReceived`, `pendingAmount`, `paymentStatus`, `paymentMethod`, `orderDate`)
+                VALUES (?, ?, ?, ?, 'India', ?, ?, ?, 0.00, 'Completed', 'UPI / Card', ?)
+            ");
+            $stmtOrd->execute([$orderId, $name, $email, $phone, $plan['name'], $plan['price'], $plan['price'], $activatedAt]);
+        } catch (\Throwable $e) {}
     }
 
     echo json_encode([

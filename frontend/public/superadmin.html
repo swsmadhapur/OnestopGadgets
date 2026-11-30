@@ -112,12 +112,19 @@
           <button onclick="switchTab('overview'); closeSaMobileMenu();" id="nav-overview" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold shadow-md shadow-red-600/20 text-left transition">
             <span>📊</span> Dashboard Overview
           </button>
+          <button onclick="switchTab('add-product'); closeSaMobileMenu();" id="nav-add-product" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span>➕</span> Add Product (Direct)
+          </button>
+          <button onclick="switchTab('products'); closeSaMobileMenu();" id="nav-products" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span>🏷️</span> Manage & Delete
+          </button>
+          <button onclick="switchTab('orders'); closeSaMobileMenu();" id="nav-orders" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span class="flex items-center gap-3"><span>💳</span> Orders & Revenue</span>
+            <span id="nav-orders-badge" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-mono">0</span>
+          </button>
           <button onclick="switchTab('submissions'); closeSaMobileMenu();" id="nav-submissions" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
             <span class="flex items-center gap-3"><span>📥</span> Admin Submissions</span>
             <span id="badge-pending-count" class="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 text-xs font-mono">0</span>
-          </button>
-          <button onclick="switchTab('products'); closeSaMobileMenu();" id="nav-products" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
-            <span>🏷️</span> Manage Products
           </button>
           <button onclick="switchTab('subscriptions'); closeSaMobileMenu();" id="nav-subscriptions" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
             <span class="flex items-center gap-3"><span>👑</span> VIP Subscriptions</span>
@@ -204,8 +211,249 @@
         </div>
       </section>
 
-      <!-- SECTION 2: ADMIN SUBMISSIONS -->
-      <section id="tab-submissions" class="hidden space-y-6">
+      <!-- SECTION 1.B: DIRECT ADD PRODUCT (Direct to website without approval) -->
+      <section id="tab-add-product" class="hidden space-y-6">
+        <div class="flex items-center justify-between pb-2">
+          <!-- Two Navigation Buttons like Admin Portal -->
+          <div class="flex items-center gap-3">
+            <button onclick="switchTab('add-product')" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30 transition">
+              1. Add Product Image & Affiliate Link
+            </button>
+            <button onclick="switchTab('products')" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-900/90 text-slate-400 hover:text-white border border-slate-800 transition">
+              2. Manage & Edit / Remove Products
+            </button>
+          </div>
+          <a href="/" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs bg-slate-900/90 hover:bg-slate-800 text-white border border-slate-700 hover:border-slate-600 shadow-md transition">
+            <span>🌐 Preview Website</span>
+            <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Add Product Form Card -->
+          <div class="lg:col-span-8 bg-[#0d1527] border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-xl sm:text-2xl font-bold text-white">Add Product Image & Affiliate Link</h2>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                🚀 Instant Direct-to-Website
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-400 mb-6">Upload a high-resolution product image and its corresponding affiliate destination link. Directly published to the customer website — no approval required!</p>
+
+            <form id="sa-add-form" onsubmit="handleSuperAdminDirectAdd(event)" class="space-y-5">
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Product Title / Name <span class="text-red-500">*</span>
+                </label>
+                <input type="text" id="sa-prod-title" required placeholder="e.g. Apple iPhone 16 Pro Max or Anker Type-C Cable"
+                  class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-red-500 transition text-sm">
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label class="block text-xs font-semibold text-slate-300">Category <span class="text-red-500">*</span></label>
+                    <button type="button" onclick="openSuperAdminAddCategory()" class="text-xs font-bold text-red-400 hover:text-red-300 transition">+ Add New Category</button>
+                  </div>
+                  <select id="sa-prod-category" required class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white focus:outline-none focus:border-red-500 transition text-sm">
+                    <option value="Smartphones">Smartphones</option>
+                    <option value="Laptops & Computers">Laptops & Computers</option>
+                    <option value="Smartwatches">Smartwatches</option>
+                    <option value="Headphones & Earbuds">Headphones & Earbuds</option>
+                    <option value="Gaming & Consoles">Gaming & Consoles</option>
+                    <option value="Tablets">Tablets</option>
+                    <option value="Cameras & Accessories">Cameras & Accessories</option>
+                    <option value="Smart TVs">Smart TVs</option>
+                    <option value="Home Appliances">Home Appliances</option>
+                    <option value="Gadget Accessories" selected>Gadget Accessories</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-300 mb-1.5">Price Category / Tier <span class="text-red-500">*</span></label>
+                  <select id="sa-prod-price-tier" onchange="handleSaPriceTierChange(this.value)" class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white focus:outline-none focus:border-red-500 transition text-sm font-semibold text-amber-400">
+                    <option value="99">Under 99</option>
+                    <option value="199">Under 199</option>
+                    <option value="299">Under 299</option>
+                    <option value="399">Under 399</option>
+                    <option value="499">Under 499</option>
+                    <option value="599">Under 599</option>
+                    <option value="more_than_599">More than 599</option>
+                  </select>
+
+                  <div class="mt-2.5">
+                    <label class="block text-[11px] font-semibold text-slate-400 mb-1">Exact Product Price (₹) <span class="text-red-500">*</span></label>
+                    <input type="number" id="sa-exact-price-input" required min="1" value="99" placeholder="Enter exact price (e.g. 79, 89, 99)"
+                      class="w-full px-4 py-2.5 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-red-500 transition text-sm font-semibold text-amber-400">
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Product Image <span class="text-red-500">*</span></label>
+                <div class="flex items-center bg-[#070b13] border border-slate-800 rounded-xl px-3 py-2 focus-within:border-red-500 transition">
+                  <label for="sa-image-input" class="cursor-pointer px-4 py-2 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 text-white text-xs font-bold rounded-lg shrink-0 shadow-md transition">
+                    Choose File
+                  </label>
+                  <input type="file" id="sa-image-input" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="previewSaDirectImage(this)">
+                  <span id="sa-file-chosen-text" class="ml-4 text-xs text-slate-400 truncate">No file chosen</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-1.5">Accepted formats: JPG, PNG, WEBP (Max: 5MB)</p>
+
+                <!-- Live Preview Card -->
+                <div id="sa-image-preview-wrapper" class="hidden mt-3 p-3 bg-[#070b13] border border-slate-800 rounded-xl flex items-center gap-4">
+                  <div class="w-16 h-16 rounded-lg overflow-hidden border border-slate-700 bg-white p-1 shrink-0 flex items-center justify-center">
+                    <img id="sa-image-preview-img" src="" alt="Preview" class="w-full h-full object-contain">
+                  </div>
+                  <div>
+                    <div class="text-xs font-bold text-white flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Live Preview Loaded
+                    </div>
+                    <div id="sa-image-preview-meta" class="text-[11px] text-slate-400 mt-0.5">Ready to publish to website</div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Affiliate Destination Link <span class="text-red-500">*</span></label>
+                <input type="url" id="sa-affiliate-url" required placeholder="https://amzn.to/... or https://fkrt.co/..."
+                  class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white placeholder-slate-600 focus:outline-none focus:border-red-500 transition text-sm">
+              </div>
+
+              <div id="sa-add-status" class="hidden p-3 rounded-xl text-xs font-medium"></div>
+
+              <button type="submit" id="sa-add-btn" class="w-full py-3.5 bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 text-white font-bold rounded-xl shadow-lg shadow-red-600/30 transition text-sm flex items-center justify-center gap-2">
+                <span>Save &amp; Directly Publish to Website</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Recently Added Products Section -->
+          <div class="lg:col-span-4 bg-[#0d1527] border border-slate-800 rounded-2xl p-6 shadow-2xl flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between pb-3 border-b border-slate-800 mb-4">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-base font-bold text-white">Recently Added Products</h3>
+                  <span id="sa-recent-count-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-red-600 text-white">0</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 mb-3">
+                <input type="date" id="sa-recent-date" onchange="renderSaRecentProducts()" class="w-full px-3 py-1.5 rounded-xl bg-[#070b13] border border-slate-800 text-white text-xs font-semibold focus:outline-none focus:border-red-500">
+                <button onclick="document.getElementById('sa-recent-date').value=''; renderSaRecentProducts();" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">Clear</button>
+              </div>
+
+              <div id="sa-recent-list" class="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+                <div class="text-center py-8 text-slate-500 text-xs">Loading recently added products...</div>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-800 mt-4 text-center">
+              <button onclick="switchTab('products')" class="text-xs font-bold text-red-400 hover:text-red-300 transition">
+                View Full Catalog in Manage &amp; Delete →
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 1.C: ORDERS & REVENUE SECTION -->
+      <section id="tab-orders" class="hidden space-y-6">
+        <!-- Revenue Statistics Cards with Dropdown Selector -->
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-lg font-bold text-white">Revenue &amp; Orders Intelligence</h3>
+                <span id="orders-timeframe-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 uppercase">
+                  Monthly View
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Track total amount received, pending balances, and audit all customer orders by timeframe.</p>
+            </div>
+
+            <!-- Timeframe Dropdown (Weekly, Monthly, Yearly) -->
+            <div class="flex items-center gap-3">
+              <label for="orders-timeframe-select" class="text-xs font-bold text-amber-300 uppercase tracking-wider shrink-0">
+                Select Timeframe:
+              </label>
+              <div class="relative min-w-[170px]">
+                <select id="orders-timeframe-select" onchange="handleOrdersTimeframeChange(this.value)"
+                  class="w-full appearance-none px-4 py-2 pr-8 rounded-xl font-bold text-xs bg-[#070b13] text-white border border-slate-700 hover:border-emerald-500 focus:outline-none focus:border-emerald-500 transition cursor-pointer shadow-inner">
+                  <option value="weekly">📅 Weekly View</option>
+                  <option value="monthly" selected>🗓️ Monthly View</option>
+                  <option value="yearly">📈 Yearly View</option>
+                  <option value="all">♾️ All Time View</option>
+                </select>
+                <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-slate-400">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
+              <button onclick="loadOrdersAndRevenue()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+                🔄
+              </button>
+            </div>
+          </div>
+
+          <!-- 3 Highlight Revenue Metric Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+            <div class="p-6 rounded-2xl bg-gradient-to-br from-emerald-950/40 to-[#070b13] border border-emerald-500/30 shadow-xl">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Total Amount Received</span>
+                <span class="text-lg">💰</span>
+              </div>
+              <div class="text-3xl font-black text-emerald-400 mt-2" id="rev-total-received">₹0.00</div>
+              <div class="text-xs text-slate-400 mt-2">Verified successful transactions</div>
+            </div>
+
+            <div class="p-6 rounded-2xl bg-gradient-to-br from-amber-950/40 to-[#070b13] border border-amber-500/30 shadow-xl">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-amber-400 uppercase tracking-wider">Pending Amount</span>
+                <span class="text-lg">⏳</span>
+              </div>
+              <div class="text-3xl font-black text-amber-400 mt-2" id="rev-pending-amount">₹0.00</div>
+              <div class="text-xs text-slate-400 mt-2">Awaiting payment settlement</div>
+            </div>
+
+            <div class="p-6 rounded-2xl bg-[#070b13] border border-slate-800 shadow-xl">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">Total Orders Count</span>
+                <span class="text-lg">📦</span>
+              </div>
+              <div class="text-3xl font-black text-white mt-2" id="rev-total-orders">0 Orders</div>
+              <div class="text-xs text-slate-400 mt-2" id="rev-orders-breakdown">0 Completed • 0 Pending</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Orders Table List -->
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-800">
+            <div>
+              <h4 class="text-base font-bold text-white">Detailed Customer Orders List</h4>
+              <p class="text-xs text-slate-400">Order ID, customer details, purchased plan or item, amount, and payment status</p>
+            </div>
+            <!-- Filter by specific order date -->
+            <div class="flex items-center gap-2">
+              <span class="text-xs text-slate-400 font-semibold">Date:</span>
+              <input type="date" id="order-date-filter" onchange="loadOrdersAndRevenue()"
+                class="px-3 py-1.5 rounded-xl bg-[#070b13] border border-slate-800 text-white text-xs font-semibold focus:outline-none focus:border-emerald-500">
+              <button onclick="document.getElementById('order-date-filter').value=''; loadOrdersAndRevenue();"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold transition">
+                Clear
+              </button>
+            </div>
+          </div>
+
+          <div id="orders-table-container">
+            <div class="text-center py-12 text-slate-500">Loading orders...</div>
+          </div>
+        </div>
+      </section>
         <div class="p-4 rounded-xl bg-blue-950/40 border border-blue-800/40 text-blue-200 text-sm flex items-center justify-between">
           <span>🛡️ <strong>Approval Workflow:</strong> Products submitted by Catalog Admins are held in this pending queue. Once you click <strong>"Approve & Publish"</strong>, they immediately go live on the customer website catalog!</span>
         </div>
@@ -226,11 +474,29 @@
 
       <!-- SECTION 3: MANAGE PRODUCTS (FULL CATALOG + PRICE & CATEGORY FILTERS) -->
       <section id="tab-products" class="hidden space-y-6">
+        <!-- Top Pill Buttons identical to Admin Portal UI -->
+        <div class="flex items-center justify-between pb-2">
+          <div class="flex items-center gap-3">
+            <button onclick="switchTab('add-product')" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-900/90 text-slate-400 hover:text-white border border-slate-800 transition">
+              1. Add Product Image & Affiliate Link
+            </button>
+            <button onclick="switchTab('products')" class="px-5 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-red-600 to-red-500 text-white shadow-lg shadow-red-600/30 transition">
+              2. Manage & Edit / Remove Products
+            </button>
+          </div>
+          <a href="/" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl font-bold text-xs bg-slate-900/90 hover:bg-slate-800 text-white border border-slate-700 hover:border-slate-600 shadow-md transition">
+            <span>🌐 Preview Website</span>
+            <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+        </div>
+
         <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
             <div>
               <h3 class="text-lg font-bold text-white">Full Product Catalog</h3>
-              <p class="text-xs text-slate-400">Manage all live deals, filter by category or specific price points</p>
+              <p class="text-xs text-slate-400">Manage all live deals, preview, edit, or delete items directly from the catalog</p>
             </div>
             <div class="text-xs text-slate-400 font-mono">
               Showing: <span id="products-count-badge" class="text-white font-bold">0</span> products
@@ -591,9 +857,11 @@
       loadSubmissions();
       loadProducts();
       loadSubscriptions();
+      loadOrdersAndRevenue();
       loadGiveawayProducts();
       loadGiveawayParticipants();
       loadDynamicCategories();
+      renderSaRecentProducts();
       initCharts();
     }
 
@@ -612,21 +880,25 @@
 
     function switchTab(tabId) {
       currentTab = tabId;
-      const tabs = ['overview', 'submissions', 'products', 'subscriptions', 'giveaway'];
+      const tabs = ['overview', 'add-product', 'products', 'orders', 'submissions', 'subscriptions', 'giveaway'];
       tabs.forEach(t => {
         const el = document.getElementById('tab-' + t);
         const nav = document.getElementById('nav-' + t);
-        if (t === tabId) {
-          el.classList.remove('hidden');
-          nav.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold shadow-md shadow-red-600/20 text-left transition';
-        } else {
-          el.classList.add('hidden');
-          nav.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left';
+        if (el) {
+          if (t === tabId) {
+            el.classList.remove('hidden');
+            if (nav) nav.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold shadow-md shadow-red-600/20 text-left transition';
+          } else {
+            el.classList.add('hidden');
+            if (nav) nav.className = 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left';
+          }
         }
       });
 
+      if (tabId === 'add-product') renderSaRecentProducts();
       if (tabId === 'submissions') loadSubmissions();
       if (tabId === 'products') loadProducts();
+      if (tabId === 'orders') loadOrdersAndRevenue();
       if (tabId === 'subscriptions') loadSubscriptions();
       if (tabId === 'giveaway') {
         loadGiveawayProducts();
@@ -636,6 +908,249 @@
 
     function refreshCurrentTab() {
       switchTab(currentTab);
+    }
+
+    // --- DIRECT PRODUCT ADD (Instant to Website, No Approval Required) ---
+    function handleSaPriceTierChange(val) {
+      const exactInput = document.getElementById('sa-exact-price-input');
+      if (val === 'more_than_599') {
+        exactInput.value = '699';
+        exactInput.placeholder = 'Enter exact price (e.g. 699, 999, 1499)';
+      } else {
+        exactInput.value = val;
+        exactInput.placeholder = `Enter exact price (e.g. ${val})`;
+      }
+    }
+
+    function previewSaDirectImage(input) {
+      const fileText = document.getElementById('sa-file-chosen-text');
+      const wrapper = document.getElementById('sa-image-preview-wrapper');
+      const previewImg = document.getElementById('sa-image-preview-img');
+      const meta = document.getElementById('sa-image-preview-meta');
+
+      if (input.files && input.files[0]) {
+        const file = input.files[0];
+        fileText.innerText = file.name;
+        meta.innerText = `${(file.size / 1024).toFixed(1)} KB • Ready to publish`;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          previewImg.src = e.target.result;
+          wrapper.classList.remove('hidden');
+        };
+        reader.readAsDataURL(file);
+      } else {
+        fileText.innerText = 'No file chosen';
+        wrapper.classList.add('hidden');
+      }
+    }
+
+    async function handleSuperAdminDirectAdd(e) {
+      e.preventDefault();
+      const title = document.getElementById('sa-prod-title').value.trim();
+      const category = document.getElementById('sa-prod-category').value;
+      const price = document.getElementById('sa-exact-price-input').value.trim();
+      const affiliateUrl = document.getElementById('sa-affiliate-url').value.trim();
+      const imageFile = document.getElementById('sa-image-input').files[0];
+      const statusEl = document.getElementById('sa-add-status');
+      const btn = document.getElementById('sa-add-btn');
+
+      if (!imageFile) {
+        statusEl.className = 'p-3 rounded-xl text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/40';
+        statusEl.innerText = 'Please select a product image before submitting.';
+        statusEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = 'Publishing directly to website...';
+      statusEl.classList.add('hidden');
+
+      const formData = new FormData();
+      formData.append('title', title);
+      formData.append('category', category);
+      formData.append('price', price);
+      formData.append('affiliate_url', affiliateUrl);
+      formData.append('image', imageFile);
+      formData.append('direct_publish', '1');
+
+      try {
+        const res = await fetch('/api/v1/super-admin/products', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          statusEl.className = 'p-3.5 rounded-xl text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          statusEl.innerText = '✓ ' + data.message;
+          statusEl.classList.remove('hidden');
+
+          // Reset form
+          document.getElementById('sa-add-form').reset();
+          document.getElementById('sa-file-chosen-text').innerText = 'No file chosen';
+          document.getElementById('sa-image-preview-wrapper').classList.add('hidden');
+          document.getElementById('sa-exact-price-input').value = '99';
+
+          // Refresh products and recent list
+          await loadProducts();
+          await renderSaRecentProducts();
+        } else {
+          statusEl.className = 'p-3 rounded-xl text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/40';
+          statusEl.innerText = data.message || 'Error publishing product.';
+          statusEl.classList.remove('hidden');
+        }
+      } catch (err) {
+        statusEl.className = 'p-3 rounded-xl text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/40';
+        statusEl.innerText = 'Network error while connecting to server.';
+        statusEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Save & Directly Publish to Website';
+      }
+    }
+
+    async function renderSaRecentProducts() {
+      const container = document.getElementById('sa-recent-list');
+      const badge = document.getElementById('sa-recent-count-badge');
+      const dateFilter = document.getElementById('sa-recent-date').value;
+
+      if (!container) return;
+
+      try {
+        const res = await fetch('/api/v1/products' + (dateFilter ? '?date=' + dateFilter : ''));
+        const data = await res.json();
+        let products = data.data || [];
+
+        if (badge) badge.innerText = products.length + ' Products';
+
+        if (products.length === 0) {
+          container.innerHTML = '<div class="text-center py-8 text-slate-500 text-xs">No products found for this selection.</div>';
+          return;
+        }
+
+        container.innerHTML = products.slice(0, 15).map(p => {
+          const priceDisplay = p.price || ('₹' + (p.numeric_price || ''));
+          const dateStr = p.created_at ? new Date(p.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : 'Live';
+          const imgSrc = p.imageUrl || p.image_path || '/logo.jpg';
+          return `
+            <div class="p-3 bg-[#070b13] border border-slate-800 rounded-xl flex items-center justify-between gap-3 hover:border-slate-700 transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-12 h-12 rounded-lg bg-white p-1 flex items-center justify-center shrink-0 border border-slate-700 overflow-hidden">
+                  <img src="${imgSrc}" alt="${p.title}" class="max-h-full max-w-full object-contain" onerror="this.src='/logo.jpg'">
+                </div>
+                <div class="min-w-0">
+                  <h4 class="text-xs font-bold text-white truncate">${p.title}</h4>
+                  <div class="flex items-center gap-2 mt-0.5">
+                    <span class="text-[11px] font-black text-emerald-400 font-mono">${priceDisplay}</span>
+                    <span class="text-[10px] text-slate-500">• ${dateStr}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openSaPreviewModalDirect('${p.title.replace(/'/g, "\\'")}', '${p.category || 'General'}', '${priceDisplay}', '${p.sku || 'OSG'}', '${imgSrc}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Preview">
+                  👁️
+                </button>
+                <button type="button" onclick="deleteProduct(${p.id}, '${p.title.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white transition" title="Delete">
+                  🗑️
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        container.innerHTML = '<div class="text-center py-6 text-red-400 text-xs">Failed to load recent products.</div>';
+      }
+    }
+
+    // --- ORDERS & REVENUE INTELLIGENCE ---
+    let currentOrdersTimeframe = 'monthly';
+
+    function handleOrdersTimeframeChange(val) {
+      currentOrdersTimeframe = val;
+      const badge = document.getElementById('orders-timeframe-badge');
+      if (badge) {
+        badge.innerText = val === 'all' ? 'All Time View' : (val.toUpperCase() + ' VIEW');
+      }
+      loadOrdersAndRevenue();
+    }
+
+    async function loadOrdersAndRevenue() {
+      const container = document.getElementById('orders-table-container');
+      const dateFilter = document.getElementById('order-date-filter') ? document.getElementById('order-date-filter').value : '';
+
+      try {
+        let url = `/api/v1/super-admin/orders?timeframe=${currentOrdersTimeframe}`;
+        if (dateFilter) url += `&date=${encodeURIComponent(dateFilter)}`;
+
+        const res = await fetch(url);
+        const data = await res.json();
+        const orders = data.data || [];
+        const summary = data.summary || { totalReceived: 0, pendingAmount: 0, totalOrders: 0, completedOrders: 0, pendingOrders: 0 };
+
+        // Update Summary Cards
+        document.getElementById('rev-total-received').innerText = '₹' + Number(summary.totalReceived).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+        document.getElementById('rev-pending-amount').innerText = '₹' + Number(summary.pendingAmount).toLocaleString('en-IN', { minimumFractionDigits: 2 });
+        document.getElementById('rev-total-orders').innerText = summary.totalOrders + ' Orders';
+        document.getElementById('rev-orders-breakdown').innerText = `${summary.completedOrders} Completed • ${summary.pendingOrders} Pending`;
+        
+        const ordersBadge = document.getElementById('nav-orders-badge');
+        if (ordersBadge) ordersBadge.innerText = summary.totalOrders;
+
+        if (orders.length === 0) {
+          container.innerHTML = '<div class="text-center py-12 text-slate-500 text-sm">No orders recorded for this timeframe.</div>';
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+              <thead class="text-xs uppercase text-slate-500 border-b border-slate-800 bg-[#070b13]/60">
+                <tr>
+                  <th class="py-3.5 px-4">Order ID</th>
+                  <th class="py-3.5 px-4">Customer Name</th>
+                  <th class="py-3.5 px-4">Phone Number</th>
+                  <th class="py-3.5 px-4">Email ID</th>
+                  <th class="py-3.5 px-4">Plan / Item</th>
+                  <th class="py-3.5 px-4">Total Amount</th>
+                  <th class="py-3.5 px-4">Amount Received</th>
+                  <th class="py-3.5 px-4">Pending</th>
+                  <th class="py-3.5 px-4 text-center">Payment Status</th>
+                  <th class="py-3.5 px-4 text-right">Order Date</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                ${orders.map(o => {
+                  const isCompleted = o.paymentStatus === 'Completed';
+                  const dateStr = o.orderDate ? new Date(o.orderDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Recent';
+                  return `
+                    <tr class="hover:bg-slate-800/30 transition">
+                      <td class="py-3.5 px-4 font-mono font-bold text-amber-400 text-xs">${o.orderId}</td>
+                      <td class="py-3.5 px-4 font-bold text-white whitespace-nowrap">${o.customerName}</td>
+                      <td class="py-3.5 px-4 text-xs font-mono text-emerald-400 whitespace-nowrap">${o.customerPhone}</td>
+                      <td class="py-3.5 px-4 text-xs font-mono text-slate-400">${o.customerEmail}</td>
+                      <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="px-2.5 py-1 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-semibold">
+                          ${o.planOrItem}
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-4 font-bold text-white font-mono">₹${Number(o.totalAmount).toLocaleString('en-IN')}</td>
+                      <td class="py-3.5 px-4 font-bold text-emerald-400 font-mono">₹${Number(o.amountReceived).toLocaleString('en-IN')}</td>
+                      <td class="py-3.5 px-4 font-bold ${Number(o.pendingAmount) > 0 ? 'text-amber-400' : 'text-slate-500'} font-mono">₹${Number(o.pendingAmount).toLocaleString('en-IN')}</td>
+                      <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${isCompleted ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-400' : 'bg-amber-500/15 border border-amber-500/30 text-amber-400'}">
+                          ${isCompleted ? '✓ Completed' : '⏳ Pending'}
+                        </span>
+                      </td>
+                      <td class="py-3.5 px-4 text-right text-xs text-slate-400 font-mono whitespace-nowrap">${dateStr}</td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } catch (e) {
+        container.innerHTML = '<div class="text-center py-12 text-red-400 text-sm">Failed to load orders record.</div>';
+      }
     }
 
     // --- 1. SUBMISSIONS & APPROVAL WORKFLOW ---
@@ -1310,7 +1825,8 @@
                   <th class="py-3.5 px-4">Participant Name</th>
                   <th class="py-3.5 px-4">Phone Number</th>
                   <th class="py-3.5 px-4">Email ID</th>
-                  <th class="py-3.5 px-4">Selected Give Away</th>
+                  <th class="py-3.5 px-4">City / Location</th>
+                  <th class="py-3.5 px-4">Selected Give Away Prize</th>
                   <th class="py-3.5 px-4">Attempt #</th>
                   <th class="py-3.5 px-4 text-center">Contest Status</th>
                   <th class="py-3.5 px-4 text-right">Decide Winner</th>
@@ -1328,6 +1844,7 @@
                       </td>
                       <td class="py-3.5 px-4 text-xs font-mono text-emerald-400 whitespace-nowrap">${e.phone}</td>
                       <td class="py-3.5 px-4 text-xs font-mono text-slate-300">${e.email}</td>
+                      <td class="py-3.5 px-4 text-xs text-slate-300 whitespace-nowrap">${e.city || 'India'}</td>
                       <td class="py-3.5 px-4 whitespace-nowrap">
                         <span class="px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-300 text-xs font-bold">
                           🎁 ${e.selectedProduct || e.productId || 'Monthly Giveaway'}
