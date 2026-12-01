@@ -848,7 +848,7 @@ export default function App() {
                 Unlock Better Deals. Discover Bigger Opportunities!
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 max-w-xl mx-auto">
-                Special limited-time access to secret voucher links, unblurred pricing over ₹50,000, and weekly Lucky Dip prize entries.
+                Special limited-time access to secret voucher links, unblurred pricing over ₹50,000, and weekly Giveaway prize entries.
               </p>
             </div>
 
@@ -874,7 +874,7 @@ export default function App() {
                     <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Access to premium gadget deals</li>
                     <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Exclusive VIP discounts</li>
                     <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Instant deal notifications</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>1 Lucky Dip entry</strong> / draw</li>
+                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>1 Giveaway entry</strong> / draw</li>
                   </ul>
                 </div>
                 <button
@@ -906,7 +906,7 @@ export default function App() {
                   </div>
                   <ul className="space-y-1.5 pt-2 border-t border-white/10 text-xs text-white/95">
                     <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Everything in 1 Month VIP</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>2 Lucky Dip entries</strong> / draw</li>
+                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>2 Giveaway entries</strong> / draw</li>
                     <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Early access to flash drops</li>
                     <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Secret partner vouchers</li>
                   </ul>
@@ -943,7 +943,7 @@ export default function App() {
                   </div>
                   <ul className="space-y-1.5 pt-2 border-t border-white/15 text-xs text-white">
                     <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Everything in 3 Months VIP</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>3 Lucky Dip entries</strong> / draw</li>
+                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>3 Giveaway entries</strong> / draw</li>
                     <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Priority Telegram concierge</li>
                     <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Exclusive VIP vouchers &amp; alerts</li>
                   </ul>
@@ -977,7 +977,7 @@ export default function App() {
                   </div>
                   <ul className="space-y-1.5 pt-2 border-t border-white/10 text-xs text-white/95">
                     <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Everything in 6 Months VIP</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>5 Lucky Dip entries</strong> / draw</li>
+                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>5 Giveaway entries</strong> / draw</li>
                     <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Dedicated WhatsApp concierge</li>
                     <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Priority customer support</li>
                   </ul>
@@ -1956,7 +1956,7 @@ export default function App() {
                         </li>
                         <li className="flex items-center gap-2">
                           <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span><strong>1x</strong> Weekly VIP Lucky Dip ticket</span>
+                          <span><strong>1x</strong> Weekly VIP Giveaway ticket</span>
                         </li>
                         <li className="flex items-center gap-2">
                           <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
@@ -2009,7 +2009,7 @@ export default function App() {
                         </li>
                         <li className="flex items-center gap-2">
                           <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span><strong>2x</strong> Weekly Lucky Dip entries</span>
+                          <span><strong>2x</strong> Weekly Giveaway entries</span>
                         </li>
                         <li className="flex items-center gap-2">
                           <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
@@ -2072,7 +2072,7 @@ export default function App() {
                         </li>
                         <li className="flex items-center gap-2">
                           <span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span>
-                          <span><strong>3x Lucky Dip entries</strong> / draw</span>
+                          <span><strong>3x Giveaway entries</strong> / draw</span>
                         </li>
                         <li className="flex items-center gap-2">
                           <span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span>
@@ -2131,7 +2131,7 @@ export default function App() {
                         </li>
                         <li className="flex items-center gap-2">
                           <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span><strong>5x Lucky Dip entries</strong> / draw</span>
+                          <span><strong>5x Giveaway entries</strong> / draw</span>
                         </li>
                         <li className="flex items-center gap-2">
                           <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
@@ -3252,7 +3252,7 @@ export default function App() {
                         <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Access to premium gadget deals</span></li>
                         <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Exclusive VIP discounts</span></li>
                         <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Instant deal notifications</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>1 Lucky Dip entry</strong> per eligible weekly draw</span></li>
+                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>1 Giveaway entry</strong> per eligible weekly draw</span></li>
                       </ul>
                     </div>
                     <button
@@ -3288,7 +3288,7 @@ export default function App() {
                       </div>
                       <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
                         <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Everything in 1 Month VIP</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>2 Lucky Dip entries</strong> per eligible draw</span></li>
+                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>2 Giveaway entries</strong> per eligible draw</span></li>
                         <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Early access to flash deals</span></li>
                         <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Exclusive partner discount coupons</span></li>
                       </ul>
@@ -3327,7 +3327,7 @@ export default function App() {
                       </div>
                       <ul className="space-y-2.5 pt-3 border-t border-white/15 text-xs text-white">
                         <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span>Everything in 3 Months VIP</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span><strong>3 Lucky Dip entries</strong> per eligible draw</span></li>
+                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span><strong>3 Giveaway entries</strong> per eligible draw</span></li>
                         <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span>Early access to special offers</span></li>
                         <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span>Exclusive VIP vouchers &amp; alerts</span></li>
                       </ul>
@@ -3363,7 +3363,7 @@ export default function App() {
                       </div>
                       <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
                         <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Everything in 6 Months VIP</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>5 Lucky Dip entries</strong> per eligible draw</span></li>
+                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>5 Giveaway entries</strong> per eligible draw</span></li>
                         <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Dedicated WhatsApp concierge</span></li>
                         <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Priority customer support</span></li>
                       </ul>
