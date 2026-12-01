@@ -696,7 +696,7 @@
                 <h3 class="text-lg font-bold text-white">Registered Website Users</h3>
                 <span id="users-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-blue-600 text-white">0 Users</span>
               </div>
-              <p class="text-xs text-slate-400 mt-1">Audit all users registered via website signup, Facebook login, VIP passes, and giveaway entries</p>
+              <p class="text-xs text-slate-400 mt-1">Audit all users registered via website signup, Google login, VIP passes, and giveaway entries</p>
             </div>
             <div class="flex items-center gap-3">
               <input type="text" id="users-search-input" oninput="filterUsersTable()" placeholder="Search user name, email or phone..." 
@@ -2101,7 +2101,7 @@
                       </span>
                     </td>
                     <td class="py-3.5 px-4 text-xs text-slate-400 whitespace-nowrap">
-                      ${u.auth_provider === 'Facebook Login' ? '📘 Facebook' : '🌐 Website Direct'}
+                      ${u.auth_provider === 'Google Login' ? '🔵 Google' : u.auth_provider === 'Facebook Login' ? '📘 Facebook' : '🌐 Website Direct'}
                     </td>
                     <td class="py-3.5 px-4 whitespace-nowrap">
                       <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">

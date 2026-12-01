@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import LegalPage, { LegalRoute } from './LegalPage';
+import { supabase } from './supabaseClient';
 
 type Screen = 'storefront' | 'catalog' | 'pricing' | 'luckydip' | 'about' | 'contact' | 'signin' | 'membership' | 'admin' | 'superadmin' | 'legal';
 type UserRole = 'free' | 'vip' | 'expired';
@@ -78,12 +79,126 @@ export default function App() {
   const [authUsername, setAuthUsername] = useState('');
   const [authPhone, setAuthPhone] = useState('');
   const [authShowPassword, setAuthShowPassword] = useState(false);
-  const [loggedInUser, setLoggedInUser] = useState<{ username: string; email: string; phone?: string } | null>(null);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [loggedInUser, setLoggedInUser] = useState<{ username: string; email: string; phone?: string; avatarUrl?: string } | null>(null);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [showEditDetailsModal, setShowEditDetailsModal] = useState(false);
   const [editUsername, setEditUsername] = useState('');
   const [editEmail, setEditEmail] = useState('');
   const [editPhone, setEditPhone] = useState('');
+
+  // Sync Supabase Google OAuth session & auth state listener
+  useEffect(() => {
+    const syncGoogleUserToApp = (user: any, shouldRedirectToHome = false) => {
+      if (!user) return;
+      const email = user.email || '';
+      const username =
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        (email ? email.split('@')[0] : 'Google User');
+      const phone = user.phone || user.user_metadata?.phone || '';
+      const avatarUrl = user.user_metadata?.avatar_url || user.user_metadata?.picture || '';
+
+      setLoggedInUser({ username, email, phone, avatarUrl });
+      setGoogleLoading(false);
+
+      if (email && !sessionStorage.getItem(`osg_google_synced_${email}`)) {
+        sessionStorage.setItem(`osg_google_synced_${email}`, '1');
+        fetch('/api/v1/users/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username,
+            email,
+            phone,
+            role: 'Registered Member',
+            auth_provider: 'Google Login',
+          }),
+        }).catch(() => {});
+      }
+
+      if (shouldRedirectToHome) {
+        setCurrentScreen(prev => (prev === 'signin' ? 'storefront' : prev));
+        if (window.location.hash.includes('access_token') || window.location.search.includes('code=')) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+        }
+      }
+    };
+
+    // Surface OAuth redirect errors if any
+    const params = new URLSearchParams(window.location.search);
+    const oauthError = params.get('error_description') || params.get('error');
+    if (oauthError) {
+      alert(`Google Sign-In error: ${oauthError}`);
+      window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        syncGoogleUserToApp(session.user, true);
+      }
+    });
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (session?.user && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED')) {
+        syncGoogleUserToApp(session.user, event === 'SIGNED_IN');
+      } else if (event === 'SIGNED_OUT') {
+        setLoggedInUser(null);
+      }
+    });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleGoogleSignIn = async () => {
+    try {
+      setGoogleLoading(true);
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+          queryParams: {
+            access_type: 'offline',
+            prompt: 'select_account',
+          },
+        },
+      });
+      if (error) {
+        alert(`Google Sign-In failed: ${error.message}`);
+        setGoogleLoading(false);
+      }
+    } catch (err: any) {
+      alert(`Google Sign-In error: ${err?.message || 'Unable to connect to Google authentication.'}`);
+      setGoogleLoading(false);
+    }
+  };
+
+  const renderGoogleSignInSection = () => (
+    <>
+      <div className="relative flex py-2 items-center">
+        <div className="flex-grow border-t border-slate-200"></div>
+        <span className="flex-shrink mx-3 text-slate-400 text-xs">Or</span>
+        <div className="flex-grow border-t border-slate-200"></div>
+      </div>
+
+      <button
+        type="button"
+        disabled={googleLoading}
+        onClick={handleGoogleSignIn}
+        className="w-full py-3 px-4 rounded-xl font-bold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 shadow-sm active:scale-[0.99] transition duration-150 text-sm flex items-center justify-center gap-2.5 disabled:opacity-60 disabled:cursor-not-allowed"
+      >
+        <svg className="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.54-5.17 3.54-8.97z" />
+          <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96h-3.98v3.14C3.515 21.3 7.565 24 12.255 24z" />
+          <path fill="#FBBC05" d="M5.535 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62h-3.98a11.98 11.98 0 000 10.76l3.98-3.14z" />
+          <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0 7.565 0 3.515 2.7 1.555 6.62l3.98 3.14c.95-2.85 3.6-4.96 6.72-4.96z" />
+        </svg>
+        <span>{googleLoading ? 'Connecting to Google...' : 'Sign in with Google'}</span>
+      </button>
+    </>
+  );
 
   // Handle direct browser URL navigation and browser back/forward buttons
   useEffect(() => {
@@ -1398,7 +1513,15 @@ export default function App() {
                   className="h-[32px] sm:h-[36px] px-3 sm:px-4 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md flex items-center gap-1.5 shrink-0 transition"
                   title="My Account"
                 >
-                  <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px]">👤</span>
+                  {loggedInUser.avatarUrl ? (
+                    <img
+                      src={loggedInUser.avatarUrl}
+                      alt={loggedInUser.username}
+                      className="w-5 h-5 rounded-full object-cover border border-white/40"
+                    />
+                  ) : (
+                    <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px]">👤</span>
+                  )}
                   <span className="hidden sm:inline font-bold">{loggedInUser.username}</span>
                   <svg className={`w-3.5 h-3.5 transition-transform ${profileDropdownOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M19 9l-7 7-7-7" />
@@ -1432,7 +1555,8 @@ export default function App() {
 
                       <button
                         type="button"
-                        onClick={() => {
+                        onClick={async () => {
+                          await supabase.auth.signOut().catch(() => {});
                           setLoggedInUser(null);
                           setProfileDropdownOpen(false);
                           alert('You have logged out successfully.');
@@ -3444,24 +3568,7 @@ export default function App() {
                       </button>
                     </div>
 
-                    {/* Divider */}
-                    <div className="relative flex py-2 items-center">
-                      <div className="flex-grow border-t border-slate-200"></div>
-                      <span className="flex-shrink mx-3 text-slate-400 text-xs">Or</span>
-                      <div className="flex-grow border-t border-slate-200"></div>
-                    </div>
-
-                    {/* Login with Facebook */}
-                    <button
-                      type="button"
-                      onClick={() => alert('Facebook Social Login integration connected.')}
-                      className="w-full py-3 px-4 rounded-xl font-bold text-white bg-[#1877F2] hover:bg-[#166fe5] shadow-md shadow-blue-600/20 active:scale-[0.99] transition duration-150 text-sm flex items-center justify-center gap-2.5"
-                    >
-                      <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24">
-                        <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-                      </svg>
-                      <span>Login with Facebook</span>
-                    </button>
+                    {renderGoogleSignInSection()}
                   </div>
                 </form>
               ) : (
@@ -3573,6 +3680,8 @@ export default function App() {
                         Login
                       </button>
                     </div>
+
+                    {renderGoogleSignInSection()}
                   </div>
                 </form>
               )}
