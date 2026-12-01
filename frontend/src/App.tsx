@@ -3998,7 +3998,7 @@ export default function App() {
                     📞
                   </div>
                   <div>
-                    <a href="tel:+917569950963" className="font-bold text-white hover:text-[#E50914] transition">+91 7569950963</a>
+                    <a href="tel:+917989410963" className="font-bold text-white hover:text-[#E50914] transition">+91 7989410963</a>
                     <div className="text-[10px] text-slate-400">Mon - Sat: 9:00 AM - 8:00 PM IST</div>
                   </div>
                 </li>
@@ -4007,7 +4007,7 @@ export default function App() {
                     ✉️
                   </div>
                   <div>
-                    <a href="mailto:example@gmail.com" className="font-bold text-white hover:text-[#E50914] transition break-all">example@gmail.com</a>
+                    <a href="mailto:onestopgadgets99@gmail.com" className="font-bold text-white hover:text-[#E50914] transition break-all">onestopgadgets99@gmail.com</a>
                     <div className="text-[10px] text-slate-400">Official Support &amp; Enquiries</div>
                   </div>
                 </li>
@@ -4017,16 +4017,9 @@ export default function App() {
           </div>
 
           {/* Bottom Sub-Footer Bar */}
-          <div className="border-t border-[#1645C4]/40 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-300">
+          <div className="border-t border-[#1645C4]/40 pt-6 flex flex-col sm:flex-row items-center justify-center gap-3 text-xs text-slate-300 text-center">
             <div>
               Copyright © 2026 <strong className="text-white font-semibold">One Stop Gadgets</strong> | Designed by <a href="https://sunwebsitesolutions.in/" target="_blank" rel="noopener noreferrer" className="text-[#E50914] hover:text-white font-bold hover:underline transition">Sun Web Solutions</a>
-            </div>
-            <div className="flex items-center gap-2 text-[11px] text-slate-400">
-              <span>Palette:</span>
-              <span className="w-2.5 h-2.5 rounded-full bg-[#101428] inline-block border border-white/20" title="#101428"></span>
-              <span className="w-2.5 h-2.5 rounded-full bg-[#1645C4] inline-block" title="#1645C4"></span>
-              <span className="w-2.5 h-2.5 rounded-full bg-[#E50914] inline-block" title="#E50914"></span>
-              <span className="w-2.5 h-2.5 rounded-full bg-white inline-block border border-slate-300" title="#FFFFFF"></span>
             </div>
           </div>
 

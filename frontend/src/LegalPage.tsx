@@ -269,8 +269,8 @@ export default function LegalPage({ route, onNavigate, onBackToHome, onOpenPrici
           <div className="bg-[#FAF7F2] p-4 rounded-xl border border-slate-200 space-y-1 text-slate-800 text-xs">
             <p><strong>Grievance Officer:</strong> Legal & Compliance Desk</p>
             <p><strong>Platform:</strong> ONE STOP GADGETS (India)</p>
-            <p><strong>Email:</strong> <a href="mailto:example@gmail.com" className="text-[#245DE8] hover:underline font-bold">example@gmail.com</a></p>
-            <p><strong>Helpline:</strong> <a href="tel:+917569950963" className="text-[#245DE8] hover:underline font-bold">+91 7569950963</a> (Mon – Sat, 9:00 AM – 8:00 PM IST)</p>
+            <p><strong>Email:</strong> <a href="mailto:onestopgadgets99@gmail.com" className="text-[#245DE8] hover:underline font-bold">onestopgadgets99@gmail.com</a></p>
+            <p><strong>Helpline:</strong> <a href="tel:+917989410963" className="text-[#245DE8] hover:underline font-bold">+91 7989410963</a> (Mon – Sat, 9:00 AM – 8:00 PM IST)</p>
             <p><strong>Physical Address:</strong> Operations & Support Directorate, India</p>
           </div>
           <p className="text-[11px] text-slate-500">We will acknowledge grievances within 48 hours and work toward resolution within 30 business days.</p>
@@ -508,7 +508,7 @@ export default function LegalPage({ route, onNavigate, onBackToHome, onOpenPrici
         <div className="space-y-3">
           <p>To initiate an eligible refund request, follow these simple steps:</p>
           <ol className="list-decimal pl-5 space-y-2 text-slate-700">
-            <li>Send an email to <a href="mailto:example@gmail.com" className="text-[#245DE8] font-bold hover:underline">example@gmail.com</a> with the subject line: <code>Refund Request - [Your Registered Mobile Number]</code>.</li>
+            <li>Send an email to <a href="mailto:onestopgadgets99@gmail.com" className="text-[#245DE8] font-bold hover:underline">onestopgadgets99@gmail.com</a> with the subject line: <code>Refund Request - [Your Registered Mobile Number]</code>.</li>
             <li>Include your full name, registered email address, payment date, plan name, and the official Payment Transaction ID (e.g., <code>pay_rzp_XXXXXX</code>) received from Razorpay.</li>
             <li>Attach a digital copy of the payment receipt or bank deduction statement showing the debit.</li>
             <li>Our billing team will review your application, verify payment ledger status, and respond within 2 business days.</li>
@@ -780,7 +780,7 @@ export default function LegalPage({ route, onNavigate, onBackToHome, onOpenPrici
             Please note that ONE STOP GADGETS does not process billing, fulfill shipments, or provide post-purchase product warranties for physical items purchased through external links. For questions regarding order status, returns, warranty repairs, or merchant payments, please contact the respective retailer directly.
           </p>
           <p>
-            For questions about our affiliate disclosure or to report an expired or inaccurate deal listing, please email our support desk at <a href="mailto:example@gmail.com" className="text-[#245DE8] font-bold hover:underline">example@gmail.com</a>.
+            For questions about our affiliate disclosure or to report an expired or inaccurate deal listing, please email our support desk at <a href="mailto:onestopgadgets99@gmail.com" className="text-[#245DE8] font-bold hover:underline">onestopgadgets99@gmail.com</a>.
           </p>
         </div>
       )
@@ -961,11 +961,11 @@ export default function LegalPage({ route, onNavigate, onBackToHome, onOpenPrici
                 If you require clarification on our terms, subscription refund rights, Lucky Dip draw audits, or privacy practices, reach our authorized compliance officers directly:
               </p>
               <div className="flex flex-wrap items-center gap-4 pt-2 text-xs">
-                <a href="mailto:example@gmail.com" className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 font-bold text-white transition flex items-center gap-2">
-                  <span>✉️</span> <span>example@gmail.com</span>
+                <a href="mailto:onestopgadgets99@gmail.com" className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 font-bold text-white transition flex items-center gap-2">
+                  <span>✉️</span> <span>onestopgadgets99@gmail.com</span>
                 </a>
-                <a href="tel:+917569950963" className="px-4 py-2 rounded-xl bg-[#245DE8] hover:bg-[#1b4cc4] font-bold text-white transition flex items-center gap-2">
-                  <span>📞</span> <span>+91 7569950963</span>
+                <a href="tel:+917989410963" className="px-4 py-2 rounded-xl bg-[#245DE8] hover:bg-[#1b4cc4] font-bold text-white transition flex items-center gap-2">
+                  <span>📞</span> <span>+91 7989410963</span>
                 </a>
                 <button onClick={onBackToHome} className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-white transition">
                   Back to Deals Home →
