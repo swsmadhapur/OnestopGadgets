@@ -251,8 +251,8 @@ export default function App() {
   const [giveawayMonthEntriesCount, setGiveawayMonthEntriesCount] = useState(0);
   const [luckyDipSuccessModal, setLuckyDipSuccessModal] = useState<any | null>(null);
 
-  // 3 Featured Monthly Giveaway Products
-  const monthlyGiveawayProducts = [
+  // 3 Featured Monthly Giveaway Products (dynamically synced from SuperAdmin / API)
+  const DEFAULT_GIVEAWAY_PRODUCTS = [
     {
       id: 'iphone16',
       title: 'Apple iPhone 16 Pro Max',
@@ -260,7 +260,7 @@ export default function App() {
       value: '₹1,44,900',
       badge: 'GRAND PRIZE #1',
       icon: '📱',
-      image: '/hero-showcase/iphone-16.png'
+      image: '/assets/hero/iphone16.png'
     },
     {
       id: 'ps5',
@@ -269,7 +269,7 @@ export default function App() {
       value: '₹54,990',
       badge: 'GRAND PRIZE #2',
       icon: '🎮',
-      image: '/hero-showcase/ps5-console.png'
+      image: '/assets/hero/ps5.png'
     },
     {
       id: 'dyson',
@@ -278,10 +278,37 @@ export default function App() {
       value: '₹49,900',
       badge: 'GRAND PRIZE #3',
       icon: '✨',
-      image: '/hero-showcase/dyson-airwrap.png'
+      image: '/assets/hero/dyson.png'
     }
   ];
+  const [monthlyGiveawayProducts, setMonthlyGiveawayProducts] = useState(DEFAULT_GIVEAWAY_PRODUCTS);
   const [luckyDipEntries, setLuckyDipEntries] = useState<any[]>([]);
+
+  useEffect(() => {
+    const fetchGiveawayProducts = () => {
+      fetch('/api/v1/giveaway-products')
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.success && Array.isArray(data.data) && data.data.length > 0) {
+            setMonthlyGiveawayProducts(
+              data.data.map((item: any, idx: number) => ({
+                id: item.id || DEFAULT_GIVEAWAY_PRODUCTS[idx]?.id || `prize-${idx + 1}`,
+                title: item.title || DEFAULT_GIVEAWAY_PRODUCTS[idx]?.title || 'Giveaway Prize',
+                specs: item.specs || '',
+                value: item.value || '₹0',
+                badge: item.badge || `GRAND PRIZE #${idx + 1}`,
+                icon: item.icon || DEFAULT_GIVEAWAY_PRODUCTS[idx]?.icon || '🎁',
+                image: item.image || DEFAULT_GIVEAWAY_PRODUCTS[idx]?.image || '/assets/hero/iphone16.png'
+              }))
+            );
+          }
+        })
+        .catch(() => {});
+    };
+    fetchGiveawayProducts();
+    window.addEventListener('focus', fetchGiveawayProducts);
+    return () => window.removeEventListener('focus', fetchGiveawayProducts);
+  }, [currentScreen]);
 
   const featuredScrollRef = useRef<HTMLDivElement>(null);
 
@@ -587,7 +614,7 @@ export default function App() {
     }
   };
 
-  const categories = [
+  const DEFAULT_CATEGORIES = [
     { id: 'smartphones', name: 'Smartphones', icon: '📱' },
     { id: 'laptops', name: 'Laptops', icon: '💻' },
     { id: 'audio-wearables', name: 'Audio & Wearables', icon: '🎧' },
@@ -597,6 +624,41 @@ export default function App() {
     { id: 'smart-home', name: 'Smart Home', icon: '🏠' },
     { id: 'accessories', name: 'Accessories', icon: '🔌' },
   ];
+
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+
+  useEffect(() => {
+    const fetchDynamicCategories = () => {
+      fetch('/api/v1/categories')
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.success && Array.isArray(data.data) && data.data.length > 0) {
+            const merged = [...DEFAULT_CATEGORIES];
+            const existingIds = new Set(merged.map(c => c.id.toLowerCase()));
+            const existingNames = new Set(merged.map(c => c.name.toLowerCase()));
+
+            data.data.forEach((raw: any) => {
+              const name = (raw.name || '').trim();
+              if (!name) return;
+              const slug = (raw.slug || name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')).trim();
+              const icon = raw.icon || '⚡';
+
+              if (!existingIds.has(slug.toLowerCase()) && !existingNames.has(name.toLowerCase())) {
+                merged.push({ id: slug, name, icon });
+                existingIds.add(slug.toLowerCase());
+                existingNames.add(name.toLowerCase());
+              }
+            });
+
+            setCategories(merged);
+          }
+        })
+        .catch(() => {});
+    };
+    fetchDynamicCategories();
+    window.addEventListener('focus', fetchDynamicCategories);
+    return () => window.removeEventListener('focus', fetchDynamicCategories);
+  }, [currentScreen]);
 
   // Empty initial catalog; fully populated in real-time from backend database API
   const masterDeals: Deal[] = [];
@@ -624,10 +686,17 @@ export default function App() {
 
   // Filtered and sorted deals for Deals page
   const filteredDeals = allCombinedDeals.filter(d => {
+    const selectedCatObj = categories.find(
+      c => c.id === activeCategoryFilter || c.name.toLowerCase() === activeCategoryFilter.toLowerCase()
+    );
     // 1. Gadget category match (match either category name or slug)
-    const matchesCat = activeCategoryFilter === 'all' || 
-      d.categoryId === activeCategoryFilter || 
-      d.category.toLowerCase() === activeCategoryFilter.toLowerCase();
+    const matchesCat = activeCategoryFilter === 'all' ||
+      d.categoryId === activeCategoryFilter ||
+      (d.category || '').toLowerCase() === activeCategoryFilter.toLowerCase() ||
+      (selectedCatObj
+        ? d.categoryId === selectedCatObj.id ||
+          (d.category || '').toLowerCase() === selectedCatObj.name.toLowerCase()
+        : false);
     
     // 2. Search query match
     const matchesSearch = !searchQuery || d.title.toLowerCase().includes(searchQuery.toLowerCase()) || d.brand.toLowerCase().includes(searchQuery.toLowerCase());
@@ -1680,7 +1749,7 @@ export default function App() {
                     View All in Directory →
                   </button>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-3">
                   {categories.map(cat => (
                     <div
                       key={cat.id}
@@ -2243,6 +2312,43 @@ export default function App() {
                 </div>
 
               </div>
+
+              {/* Visible Category Filter Pills (Previous & Newly Created Categories) */}
+              <div className="max-w-[1680px] mx-auto pt-3.5 mt-3.5 border-t border-white/10 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveCategoryFilter('all')}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold transition border ${
+                    activeCategoryFilter === 'all'
+                      ? 'bg-[#E50914] text-white border-[#E50914] shadow-md shadow-red-600/30'
+                      : 'bg-[#070b13] text-slate-300 border-slate-700 hover:border-white/40 hover:text-white'
+                  }`}
+                >
+                  All ({allCombinedDeals.length})
+                </button>
+                {categories.map(cat => {
+                  const count = allCombinedDeals.filter(d =>
+                    d.categoryId === cat.id || (d.category || '').toLowerCase() === cat.name.toLowerCase()
+                  ).length;
+                  const isActive = activeCategoryFilter === cat.id || activeCategoryFilter.toLowerCase() === cat.name.toLowerCase();
+                  return (
+                    <button
+                      type="button"
+                      key={cat.id}
+                      onClick={() => setActiveCategoryFilter(cat.id)}
+                      className={`px-3 py-1.5 rounded-full text-xs font-bold transition border flex items-center gap-1.5 ${
+                        isActive
+                          ? 'bg-[#E50914] text-white border-[#E50914] shadow-md shadow-red-600/30'
+                          : 'bg-[#070b13] text-slate-300 border-slate-700 hover:border-white/40 hover:text-white'
+                      }`}
+                    >
+                      <span>{cat.icon}</span>
+                      <span>{cat.name}</span>
+                      <span className="text-[10px] opacity-75">({count})</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             {/* Product Cards Grid on Milky White #F5F6FA */}
@@ -2633,10 +2739,20 @@ export default function App() {
                             }`}
                           >
                             <div>
-                              <div className="flex items-center justify-between text-[10px] font-black uppercase mb-1">
+                              <div className="flex items-center justify-between text-[10px] font-black uppercase mb-1.5">
                                 <span className="text-amber-300">{prod.badge}</span>
                                 <span>{prod.icon}</span>
                               </div>
+                              {prod.image && (
+                                <div className="w-full h-24 rounded-xl bg-white/95 p-1.5 mb-2 flex items-center justify-center overflow-hidden border border-white/20 shadow-inner">
+                                  <img
+                                    src={prod.image}
+                                    alt={prod.title}
+                                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                                    className="max-h-full max-w-full object-contain"
+                                  />
+                                </div>
+                              )}
                               <h4 className="font-extrabold text-xs sm:text-sm text-white line-clamp-1">{prod.title}</h4>
                               <p className="text-[10px] text-slate-300 mt-0.5 line-clamp-2">{prod.specs}</p>
                             </div>

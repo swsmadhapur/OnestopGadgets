@@ -792,7 +792,7 @@
           <input type="text" id="edit-gw-title" required class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-purple-500 focus:outline-none">
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-300 mb-1">Prize Value (₹) <span class="text-red-500">*</span></label>
             <input type="text" id="edit-gw-value" placeholder="₹1,44,900" required class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-purple-500 focus:outline-none">
@@ -800,6 +800,10 @@
           <div>
             <label class="block text-xs font-bold text-slate-300 mb-1">Prize Badge</label>
             <input type="text" id="edit-gw-badge" placeholder="GRAND PRIZE #1" class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-purple-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Emoji Icon</label>
+            <input type="text" id="edit-gw-icon" placeholder="📱" maxlength="10" class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm text-center focus:border-purple-500 focus:outline-none">
           </div>
         </div>
 
@@ -815,6 +819,66 @@
           <button type="submit" id="edit-gw-save-btn" class="px-5 py-2 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-500 text-white shadow-lg shadow-purple-600/30 transition">Save Changes</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- CREATE & MANAGE CATEGORIES MODAL -->
+  <div id="sa-category-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="bg-[#0d1527] border border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center justify-center text-red-400 font-bold text-sm">🏷️</span>
+          <div>
+            <h3 class="text-base font-bold text-white">Create &amp; Manage Categories</h3>
+            <p class="text-xs text-slate-400">New categories appear on the User Website &amp; Deals Page immediately</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeSuperAdminAddCategory()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+
+      <div class="p-6 space-y-5 overflow-y-auto">
+        <form onsubmit="handleCategoryModalSubmit(event)" class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">Category Name <span class="text-red-500">*</span></label>
+              <input type="text" id="sa-new-cat-name" required placeholder="e.g., Drone Tech, VR Headsets, Earbuds" class="w-full px-4 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-red-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-300 mb-1.5">Icon</label>
+              <input type="text" id="sa-new-cat-icon" value="⚡" maxlength="10" class="w-full px-3 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm text-center focus:border-red-500 focus:outline-none">
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] text-slate-400 mr-1">Quick Icons:</span>
+            <button type="button" onclick="document.getElementById('sa-new-cat-icon').value='⚡'" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">⚡</button>
+            <button type="button" onclick="document.getElementById('sa-new-cat-icon').value='🛸'" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">🛸</button>
+            <button type="button" onclick="document.getElementById('sa-new-cat-icon').value='🥽'" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">🥽</button>
+            <button type="button" onclick="document.getElementById('sa-new-cat-icon').value='🔊'" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">🔊</button>
+            <button type="button" onclick="document.getElementById('sa-new-cat-icon').value='🔋'" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">🔋</button>
+            <button type="button" onclick="document.getElementById('sa-new-cat-icon').value='🖥️'" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">🖥️</button>
+            <button type="button" onclick="document.getElementById('sa-new-cat-icon').value='📱'" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">📱</button>
+            <button type="button" onclick="document.getElementById('sa-new-cat-icon').value='🎮'" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">🎮</button>
+            <button type="button" onclick="document.getElementById('sa-new-cat-icon').value='⌚'" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">⌚</button>
+            <button type="button" onclick="document.getElementById('sa-new-cat-icon').value='📷'" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs">📷</button>
+          </div>
+
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" onclick="closeSuperAdminAddCategory()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Close</button>
+            <button type="submit" id="sa-new-cat-submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-600 text-white shadow-lg shadow-red-600/25 transition">+ Create Category</button>
+          </div>
+        </form>
+
+        <div class="pt-4 border-t border-slate-800 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Active Website Categories</h4>
+            <span id="sa-cat-total-badge" class="text-[11px] font-bold text-amber-400">0 Categories</span>
+          </div>
+          <div id="sa-existing-categories-list" class="max-h-52 overflow-y-auto space-y-1.5 pr-1">
+            <div class="text-xs text-slate-500 py-4 text-center">Loading categories...</div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -900,26 +964,100 @@
       }
     }
 
+    let cachedCategories = [];
+
     async function loadDynamicCategories() {
       try {
         const res = await fetch('/api/v1/categories');
         const data = await res.json();
-        if (data.success && Array.isArray(data.data) && data.data.length > 0) {
+        if (data.success && Array.isArray(data.data)) {
+          cachedCategories = data.data;
+
+          // 1. Update Catalog Filter Dropdown
           const select = document.getElementById('category-filter-select');
-          const currentVal = select.value;
-          select.innerHTML = '<option value="all">All Categories</option>' + data.data.map(c => `
-            <option value="${c.name}">${c.icon || '📦'} ${c.name}</option>
-          `).join('');
-          select.value = currentVal;
+          if (select) {
+            const currentVal = select.value;
+            select.innerHTML = '<option value="all">All Categories</option>' + data.data.map(c => `
+              <option value="${c.name}">${c.icon || '📦'} ${c.name}</option>
+            `).join('');
+            if (currentVal && Array.from(select.options).some(o => o.value === currentVal)) {
+              select.value = currentVal;
+            }
+          }
+
+          // 2. Update Direct Publish Category Dropdown
+          const publishSelect = document.getElementById('sa-prod-category');
+          if (publishSelect) {
+            const currentPubVal = publishSelect.value;
+            publishSelect.innerHTML = data.data.map(c => `
+              <option value="${c.name}">${c.icon || '📦'} ${c.name}</option>
+            `).join('');
+            if (currentPubVal && Array.from(publishSelect.options).some(o => o.value === currentPubVal)) {
+              publishSelect.value = currentPubVal;
+            }
+          }
+
+          // 3. Render Existing Categories List inside Category Modal
+          const catListEl = document.getElementById('sa-existing-categories-list');
+          const catTotalEl = document.getElementById('sa-cat-total-badge');
+          if (catTotalEl) catTotalEl.innerText = `${data.data.length} Categories`;
+          if (catListEl) {
+            catListEl.innerHTML = data.data.map(c => `
+              <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-[#070b13] border border-slate-800/80 text-xs">
+                <div class="flex items-center gap-2 font-semibold text-white">
+                  <span class="text-base">${c.icon || '⚡'}</span>
+                  <span>${c.name}</span>
+                  <span class="text-[10px] font-mono text-slate-500">/${c.slug}</span>
+                </div>
+                <button type="button" onclick="deleteSuperAdminCategory(${c.id}, '${c.name.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded bg-red-500/10 hover:bg-red-500/20 text-red-400 text-[11px] font-bold transition" title="Delete Category">
+                  Delete
+                </button>
+              </div>
+            `).join('') || '<div class="text-xs text-slate-500 py-4 text-center">No categories found.</div>';
+          }
         }
       } catch (err) {}
     }
 
     function openSuperAdminAddCategory() {
-      const name = prompt('Enter new Category Name (e.g., Drone Tech, Gaming Accessories, Smart Wearables):');
-      if (!name || !name.trim()) return;
-      const icon = prompt('Enter an emoji icon for this category (e.g. 🛸, 🎮, ⌚):', '⚡') || '⚡';
-      createCategory(name.trim(), icon.trim());
+      document.getElementById('sa-new-cat-name').value = '';
+      document.getElementById('sa-new-cat-icon').value = '⚡';
+      document.getElementById('sa-category-modal').classList.remove('hidden');
+      loadDynamicCategories();
+      setTimeout(() => document.getElementById('sa-new-cat-name')?.focus(), 50);
+    }
+
+    function closeSuperAdminAddCategory() {
+      document.getElementById('sa-category-modal').classList.add('hidden');
+    }
+
+    async function handleCategoryModalSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('sa-new-cat-name').value.trim();
+      const icon = document.getElementById('sa-new-cat-icon').value.trim() || '⚡';
+      if (!name) return;
+      const btn = document.getElementById('sa-new-cat-submit');
+      btn.disabled = true;
+      btn.innerText = 'Saving...';
+      await createCategory(name, icon);
+      btn.disabled = false;
+      btn.innerText = '+ Create Category';
+      document.getElementById('sa-new-cat-name').value = '';
+    }
+
+    async function deleteSuperAdminCategory(id, name) {
+      try {
+        const res = await fetch(`/api/v1/categories/${id}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`✓ Category '${name}' removed.`, 'success');
+          await loadDynamicCategories();
+        } else {
+          showToast(data.message || 'Error deleting category.', 'error');
+        }
+      } catch (e) {
+        showToast('Failed to connect to server.', 'error');
+      }
     }
 
     async function createCategory(name, icon) {
@@ -933,6 +1071,8 @@
         if (data.success) {
           showToast('✓ ' + data.message, 'success');
           await loadDynamicCategories();
+          const publishSelect = document.getElementById('sa-prod-category');
+          if (publishSelect) publishSelect.value = name;
         } else {
           showToast(data.message || 'Error creating category.', 'error');
         }
@@ -1804,6 +1944,7 @@
       document.getElementById('edit-gw-title').value = p.title;
       document.getElementById('edit-gw-value').value = p.value;
       document.getElementById('edit-gw-badge').value = p.badge || '';
+      document.getElementById('edit-gw-icon').value = p.icon || '🎁';
       document.getElementById('edit-gw-specs').value = p.specs || '';
       document.getElementById('edit-gw-preview-img').src = p.image || '/assets/hero/iphone16.png';
       document.getElementById('edit-gw-image-file').value = '';
@@ -1831,6 +1972,7 @@
       const title = document.getElementById('edit-gw-title').value.trim();
       const value = document.getElementById('edit-gw-value').value.trim();
       const badge = document.getElementById('edit-gw-badge').value.trim();
+      const icon = (document.getElementById('edit-gw-icon')?.value || '').trim();
       const specs = document.getElementById('edit-gw-specs').value.trim();
       const fileInput = document.getElementById('edit-gw-image-file');
       const errEl = document.getElementById('edit-gw-error');
@@ -1850,6 +1992,7 @@
       formData.append('title', title);
       formData.append('value', value);
       formData.append('badge', badge);
+      if (icon) formData.append('icon', icon);
       formData.append('specs', specs);
       if (fileInput.files && fileInput.files[0]) {
         formData.append('image', fileInput.files[0]);
@@ -1916,6 +2059,16 @@
     }
 
     function updateGwDropdownOptions() {
+      // Sync participant filter button labels with updated giveaway prize titles & icons
+      if (Array.isArray(cachedGwProducts)) {
+        cachedGwProducts.forEach((p, idx) => {
+          const btn = document.getElementById(`gw-btn-${p.id}`);
+          if (btn) {
+            const countVal = gwCountsCache[p.id] || 0;
+            btn.innerHTML = `${p.icon || '🎁'} ${p.badge || ('Grand Prize #' + (idx + 1))}: ${p.title} (<span id="gw-cnt-${p.id}">${countVal}</span>)`;
+          }
+        });
+      }
       updateGwButtonStyles();
     }
 

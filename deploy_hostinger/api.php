@@ -463,8 +463,8 @@ if (strpos($requestUri, '/api/v1/products') === 0 || $requestUri === '/api/v1/su
 }
 
 
-// 2.1 CATEGORIES API: GET /api/v1/categories and POST /api/v1/categories (Add new category)
-if ($requestUri === '/api/v1/categories') {
+// 2.1 CATEGORIES API: GET /api/v1/categories, POST /api/v1/categories, DELETE /api/v1/categories/{id}
+if (strpos($requestUri, '/api/v1/categories') === 0) {
     header('Content-Type: application/json');
 
     if ($method === 'GET') {
@@ -479,7 +479,7 @@ if ($requestUri === '/api/v1/categories') {
     if ($method === 'POST') {
         $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
         $name = trim($body['name'] ?? '');
-        $icon = trim($body['icon'] ?? '⚡');
+        $icon = trim($body['icon'] ?? '⚡') ?: '⚡';
 
         if (empty($name)) {
             echo json_encode(['success' => false, 'message' => 'Category name is required.']);
@@ -490,17 +490,30 @@ if ($requestUri === '/api/v1/categories') {
         $slug = trim(preg_replace('/-+/', '-', $slug), '-');
 
         if ($pdo) {
-            $stmt = $pdo->prepare("INSERT INTO `custom_categories` (`name`, `slug`, `icon`) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `icon`=VALUES(`icon`)");
+            $stmt = $pdo->prepare("INSERT INTO `custom_categories` (`name`, `slug`, `icon`) VALUES (?, ?, ?) ON DUPLICATE KEY UPDATE `icon` = VALUES(`icon`)");
             $stmt->execute([$name, $slug, $icon]);
-            $newId = (int)$pdo->lastInsertId();
+            $fetch = $pdo->prepare("SELECT * FROM `custom_categories` WHERE `slug` = ? OR `name` = ? LIMIT 1");
+            $fetch->execute([$slug, $name]);
+            $saved = $fetch->fetch() ?: ['id' => (int)$pdo->lastInsertId(), 'name' => $name, 'slug' => $slug, 'icon' => $icon];
             echo json_encode([
                 'success' => true,
                 'message' => "Category '{$name}' added successfully!",
-                'data' => ['id' => $newId, 'name' => $name, 'slug' => $slug, 'icon' => $icon]
+                'data' => $saved
             ]);
             exit;
         }
 
+        echo json_encode(['success' => false, 'message' => 'Database unavailable.']);
+        exit;
+    }
+
+    if ($method === 'DELETE' && preg_match('#^/api/v1/categories/(\d+)$#', $requestUri, $matches)) {
+        $catId = (int)$matches[1];
+        if ($pdo) {
+            $pdo->prepare("DELETE FROM `custom_categories` WHERE `id` = ?")->execute([$catId]);
+            echo json_encode(['success' => true, 'message' => 'Category deleted successfully!']);
+            exit;
+        }
         echo json_encode(['success' => false, 'message' => 'Database unavailable.']);
         exit;
     }
@@ -830,14 +843,14 @@ if (strpos($requestUri, '/api/v1/giveaway-products') === 0) {
         $list = [];
         if ($pdo) {
             try {
-                $list = $pdo->query("SELECT * FROM `giveaway_products` ORDER BY `id` ASC")->fetchAll();
+                $list = $pdo->query("SELECT * FROM `giveaway_products` ORDER BY FIELD(`id`, 'iphone16', 'ps5', 'dyson'), `id` ASC")->fetchAll();
             } catch (\Throwable $e) {}
         }
         if (empty($list)) {
             $list = [
                 ['id' => 'iphone16', 'title' => 'Apple iPhone 16 Pro Max', 'specs' => '256GB • Desert Titanium • Official Apple Warranty', 'value' => '₹1,44,900', 'badge' => 'GRAND PRIZE #1', 'icon' => '📱', 'image' => '/assets/hero/iphone16.png'],
                 ['id' => 'ps5', 'title' => 'Sony PlayStation 5 Console', 'specs' => '1TB SSD • DualSense Wireless Controller • Horizon Bundle', 'value' => '₹54,990', 'badge' => 'GRAND PRIZE #2', 'icon' => '🎮', 'image' => '/assets/hero/ps5.png'],
-                ['id' => 'dyson', 'title' => 'Dyson Airwrap Multi-Styler', 'specs' => 'Copper/Nickel Edition • Special Storage Case', 'value' => '₹49,900', 'badge' => 'GRAND PRIZE #3', 'icon' => '✨', 'image' => '/assets/hero/dyson.png']
+                ['id' => 'dyson', 'title' => 'Dyson Airwrap Multi-Styler Complete', 'specs' => 'Copper/Nickel Edition • Special Storage Case', 'value' => '₹49,900', 'badge' => 'GRAND PRIZE #3', 'icon' => '✨', 'image' => '/assets/hero/dyson.png']
             ];
         }
         echo json_encode(['success' => true, 'data' => $list]);
@@ -847,13 +860,17 @@ if (strpos($requestUri, '/api/v1/giveaway-products') === 0) {
     if ($method === 'POST') {
         $parts = explode('/', trim($requestUri, '/'));
         $prodId = end($parts);
-        $title = trim($_POST['title'] ?? '');
-        $specs = trim($_POST['specs'] ?? '');
-        $val = trim($_POST['value'] ?? '');
-        $badge = trim($_POST['badge'] ?? 'GRAND PRIZE');
-        $icon = trim($_POST['icon'] ?? '🎁');
+        $body = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($body)) $body = $_POST;
 
-        $imagePath = null;
+        $title = trim($body['title'] ?? '');
+        $specs = trim($body['specs'] ?? '');
+        $val = trim($body['value'] ?? '');
+        $badge = trim($body['badge'] ?? 'GRAND PRIZE');
+        $icon = trim($body['icon'] ?? '');
+        $imageUrlInput = trim($body['image_url'] ?? '');
+
+        $imagePath = $imageUrlInput ?: null;
         if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
             $uploadDir = __DIR__ . '/uploads/products/';
             if (!is_dir($uploadDir)) {
@@ -868,20 +885,26 @@ if (strpos($requestUri, '/api/v1/giveaway-products') === 0) {
         }
 
         if ($pdo && $title) {
-            if ($imagePath) {
-                $stmt = $pdo->prepare("
-                    UPDATE `giveaway_products` SET `title` = ?, `specs` = ?, `value` = ?, `badge` = ?, `icon` = ?, `image` = ?
-                    WHERE `id` = ?
-                ");
-                $stmt->execute([$title, $specs, $val, $badge, $icon, $imagePath, $prodId]);
-            } else {
-                $stmt = $pdo->prepare("
-                    UPDATE `giveaway_products` SET `title` = ?, `specs` = ?, `value` = ?, `badge` = ?, `icon` = ?
-                    WHERE `id` = ?
-                ");
-                $stmt->execute([$title, $specs, $val, $badge, $icon, $prodId]);
-            }
-            echo json_encode(['success' => true, 'message' => 'Giveaway product updated successfully!']);
+            $defaultImg = $imagePath ?: '/assets/hero/iphone16.png';
+            $defaultIcon = $icon ?: '🎁';
+            $stmt = $pdo->prepare("
+                INSERT INTO `giveaway_products` (`id`, `title`, `specs`, `value`, `badge`, `icon`, `image`)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                  `title` = VALUES(`title`),
+                  `specs` = VALUES(`specs`),
+                  `value` = VALUES(`value`),
+                  `badge` = VALUES(`badge`),
+                  `icon` = COALESCE(NULLIF(?, ''), `icon`),
+                  `image` = COALESCE(NULLIF(?, ''), `image`)
+            ");
+            $stmt->execute([$prodId, $title, $specs, $val, $badge, $defaultIcon, $defaultImg, $icon, $imagePath ?? '']);
+
+            $fetch = $pdo->prepare("SELECT * FROM `giveaway_products` WHERE `id` = ? LIMIT 1");
+            $fetch->execute([$prodId]);
+            $updated = $fetch->fetch();
+
+            echo json_encode(['success' => true, 'message' => 'Giveaway product updated successfully!', 'data' => $updated]);
             exit;
         }
         echo json_encode(['success' => false, 'message' => 'Failed to update giveaway product.']);
