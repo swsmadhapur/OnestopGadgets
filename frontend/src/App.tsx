@@ -49,6 +49,7 @@ export default function App() {
   const [cardCvv, setCardCvv] = useState('');
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
+  const [paymentError, setPaymentError] = useState('');
   const [activeMembership, setActiveMembership] = useState<{
     membershipId: string;
     plan: string;
@@ -435,6 +436,12 @@ export default function App() {
     setCheckoutStep('register');
     setPaymentSuccess(false);
     setIsProcessingPayment(false);
+    setPaymentError('');
+    if (loggedInUser) {
+      if (!custName && loggedInUser.username) setCustName(loggedInUser.username);
+      if (!custEmail && loggedInUser.email) setCustEmail(loggedInUser.email);
+      if (!custPhone && loggedInUser.phone) setCustPhone(loggedInUser.phone);
+    }
   };
 
   const handleLuckyDipSubmit = (e: React.FormEvent) => {
@@ -517,94 +524,155 @@ export default function App() {
     setCheckoutStep('payment');
   };
 
-  const handleCompletePayment = (e: React.FormEvent) => {
+  const loadRazorpaySdk = (): Promise<boolean> => {
+    return new Promise((resolve) => {
+      if (window.Razorpay) {
+        resolve(true);
+        return;
+      }
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.async = true;
+      script.onload = () => resolve(!!window.Razorpay);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  };
+
+  const handleCompletePayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!purchasingPlan) return;
     setIsProcessingPayment(true);
+    setPaymentError('');
 
-    const orderId = 'order_osg_' + Math.floor(10000000 + Math.random() * 90000000);
-    const paymentId = 'pay_rzp_' + Math.floor(10000000 + Math.random() * 90000000);
-
-    // Call backend API for verification and order storage
-    fetch('/api/v1/vip/verify-payment', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        orderId,
-        paymentId,
-        paymentSignature: 'sig_' + Math.random().toString(36).substring(2),
-        planId: purchasingPlan.id,
-        name: custName,
-        email: custEmail,
-        phone: custPhone,
-        paymentMethod: paymentMethod === 'upi' ? 'UPI (GPay / PhonePe)' : 'Debit / Credit Card'
-      })
-    })
-      .then(res => res.json())
-      .then(data => {
+    try {
+      const sdkLoaded = await loadRazorpaySdk();
+      if (!sdkLoaded || !window.Razorpay) {
+        setPaymentError('Unable to load Razorpay Checkout SDK. Please check your internet connection.');
         setIsProcessingPayment(false);
-        setPaymentSuccess(true);
-        setUserRole('vip');
+        return;
+      }
 
-        const now = new Date();
-        const expiry = new Date(now.getTime() + purchasingPlan.days * 24 * 60 * 60 * 1000);
-
-        const newMem = {
-          membershipId: data.membership ? data.membership.membershipId : 'VIP-' + Math.floor(100000 + Math.random() * 900000),
-          plan: purchasingPlan.name,
-          amountPaid: purchasingPlan.numericPrice,
-          activatedAt: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
-          expiresAt: expiry.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
-          paymentId: paymentId,
-          luckyDipEntries: purchasingPlan.entries,
-          status: 'active' as const
-        };
-
-        setActiveMembership(newMem);
-        setPaymentHistory(prev => [
-          {
-            id: paymentId,
-            plan: purchasingPlan.name,
-            amount: purchasingPlan.price,
-            date: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
-            method: paymentMethod.toUpperCase(),
-            status: 'Success (Verified)'
-          },
-          ...prev
-        ]);
-      })
-      .catch(() => {
-        // Safe fallback in test mode
-        setIsProcessingPayment(false);
-        setPaymentSuccess(true);
-        setUserRole('vip');
-
-        const now = new Date();
-        const expiry = new Date(now.getTime() + purchasingPlan.days * 24 * 60 * 60 * 1000);
-
-        setActiveMembership({
-          membershipId: 'VIP-' + Math.floor(100000 + Math.random() * 900000),
-          plan: purchasingPlan.name,
-          amountPaid: purchasingPlan.numericPrice,
-          activatedAt: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
-          expiresAt: expiry.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
-          paymentId: paymentId,
-          luckyDipEntries: purchasingPlan.entries,
-          status: 'active'
-        });
-
-        setPaymentHistory(prev => [
-          {
-            id: paymentId,
-            plan: purchasingPlan.name,
-            amount: purchasingPlan.price,
-            date: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
-            method: paymentMethod.toUpperCase(),
-            status: 'Captured (Razorpay Test)'
-          },
-          ...prev
-        ]);
+      // 1. Create live Razorpay Order on Hostinger PHP server
+      const orderRes = await fetch('/api/v1/vip/create-order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          planId: purchasingPlan.id,
+          name: custName,
+          email: custEmail,
+          phone: custPhone
+        })
       });
+      const orderData = await orderRes.json();
+
+      if (!orderRes.ok || !orderData.success || !orderData.orderId || !orderData.keyId) {
+        setPaymentError(orderData.message || 'Could not initialize Razorpay order. Please try again.');
+        setIsProcessingPayment(false);
+        return;
+      }
+
+      // 2. Open official Razorpay Checkout popup
+      const rzp = new window.Razorpay({
+        key: orderData.keyId,
+        amount: orderData.amount,
+        currency: orderData.currency || 'INR',
+        name: 'One Stop Gadgets',
+        description: `${purchasingPlan.name} (${purchasingPlan.duration})`,
+        image: '/logo.jpg',
+        order_id: orderData.orderId,
+        prefill: {
+          name: custName,
+          email: custEmail,
+          contact: custPhone
+        },
+        notes: {
+          planId: purchasingPlan.id,
+          planName: purchasingPlan.name
+        },
+        theme: {
+          color: '#E50914'
+        },
+        modal: {
+          ondismiss: () => {
+            setIsProcessingPayment(false);
+          }
+        },
+        handler: async (response: {
+          razorpay_order_id: string;
+          razorpay_payment_id: string;
+          razorpay_signature: string;
+        }) => {
+          try {
+            const verifyRes = await fetch('/api/v1/vip/verify-payment', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                planId: purchasingPlan.id,
+                name: custName,
+                email: custEmail,
+                phone: custPhone,
+                paymentMethod: 'Razorpay Live'
+              })
+            });
+            const verifyData = await verifyRes.json();
+
+            if (!verifyRes.ok || !verifyData.success) {
+              setPaymentError(verifyData.message || 'Payment verification failed. Contact support with your payment ID.');
+              setIsProcessingPayment(false);
+              return;
+            }
+
+            setIsProcessingPayment(false);
+            setPaymentSuccess(true);
+            setUserRole('vip');
+
+            const now = new Date();
+            const expiry = new Date(now.getTime() + purchasingPlan.days * 24 * 60 * 60 * 1000);
+
+            setActiveMembership({
+              membershipId: verifyData.membership?.membershipId || 'VIP-' + Math.floor(100000 + Math.random() * 900000),
+              plan: purchasingPlan.name,
+              amountPaid: purchasingPlan.numericPrice,
+              activatedAt: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+              expiresAt: expiry.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+              paymentId: response.razorpay_payment_id,
+              luckyDipEntries: purchasingPlan.entries,
+              status: 'active' as const
+            });
+
+            setPaymentHistory(prev => [
+              {
+                id: response.razorpay_payment_id,
+                plan: purchasingPlan.name,
+                amount: purchasingPlan.price,
+                date: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+                method: 'Razorpay Live',
+                status: 'Success (Verified)'
+              },
+              ...prev
+            ]);
+          } catch {
+            setPaymentError('Network error while verifying payment. Please contact support.');
+            setIsProcessingPayment(false);
+          }
+        }
+      });
+
+      rzp.on('payment.failed', (failResp: any) => {
+        const desc = failResp?.error?.description || 'Payment failed or was declined.';
+        setPaymentError(desc);
+        setIsProcessingPayment(false);
+      });
+
+      rzp.open();
+    } catch {
+      setPaymentError('Unable to connect to payment server. Please try again.');
+      setIsProcessingPayment(false);
+    }
   };
 
   const scrollFeatured = (direction: 'left' | 'right') => {
@@ -1144,133 +1212,76 @@ export default function App() {
                   </form>
                 )}
 
-                {/* STEP 2: PAYMENT METHOD (RAZORPAY GATEWAY SIMULATOR) */}
+                {/* STEP 2: LIVE RAZORPAY CHECKOUT */}
                 {checkoutStep === 'payment' && (
-                  <div className="space-y-4">
-                    {/* Method Selector */}
-                    <div className="grid grid-cols-2 gap-2 bg-slate-200/80 p-1.5 rounded-2xl">
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('upi')}
-                        className={`py-2 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 transition ${
-                          paymentMethod === 'upi' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        <span>⚡</span>
-                        <span>UPI / QR / GPay</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setPaymentMethod('card')}
-                        className={`py-2 px-3 rounded-xl font-extrabold text-xs flex items-center justify-center gap-1.5 transition ${
-                          paymentMethod === 'card' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        <span>💳</span>
-                        <span>Debit / Credit Card</span>
-                      </button>
+                  <form onSubmit={handleCompletePayment} className="space-y-4">
+                    <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2.5 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Subscriber:</span>
+                        <span className="font-bold text-slate-900">{custName}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Email:</span>
+                        <span className="font-semibold text-slate-800">{custEmail}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-500">Mobile:</span>
+                        <span className="font-semibold text-slate-800">{custPhone}</span>
+                      </div>
+                      <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
+                        <span className="text-slate-500 font-semibold">Total Payable:</span>
+                        <span className="text-lg font-black text-[#E50914]">{purchasingPlan.price}</span>
+                      </div>
                     </div>
 
-                    <form onSubmit={handleCompletePayment} className="space-y-4">
-                      {paymentMethod === 'upi' ? (
-                        <div className="space-y-3 bg-white p-4 rounded-2xl border border-slate-200">
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-700 mb-1">Enter UPI VPA / Handle</label>
-                            <div className="relative">
-                              <input
-                                type="text"
-                                required
-                                value={upiId}
-                                onChange={(e) => setUpiId(e.target.value)}
-                                placeholder="username@okhdfcbank"
-                                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-[#E50914]"
-                              />
-                              <span className="absolute right-3 top-2.5 text-[10px] font-black text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded">
-                                Razorpay Verified
-                              </span>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-500 font-medium">
-                            <span>Supported:</span>
-                            <span className="px-2 py-0.5 rounded bg-slate-100 font-bold text-slate-700">Google Pay</span>
-                            <span className="px-2 py-0.5 rounded bg-slate-100 font-bold text-slate-700">PhonePe</span>
-                            <span className="px-2 py-0.5 rounded bg-slate-100 font-bold text-slate-700">Paytm UPI</span>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="space-y-3 bg-white p-4 rounded-2xl border border-slate-200">
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-700 mb-1">Card Number</label>
-                            <input
-                              type="text"
-                              required
-                              value={cardNumber}
-                              onChange={(e) => setCardNumber(e.target.value)}
-                              placeholder="4532 0000 0000 8821"
-                              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-[#E50914]"
-                            />
-                          </div>
-                          <div className="grid grid-cols-2 gap-3">
-                            <div>
-                              <label className="block text-[11px] font-bold text-slate-700 mb-1">Expiry</label>
-                              <input
-                                type="text"
-                                required
-                                value={cardExpiry}
-                                onChange={(e) => setCardExpiry(e.target.value)}
-                                placeholder="MM/YY"
-                                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-[#E50914]"
-                              />
-                            </div>
-                            <div>
-                              <label className="block text-[11px] font-bold text-slate-700 mb-1">CVV</label>
-                              <input
-                                type="password"
-                                maxLength={4}
-                                required
-                                value={cardCvv}
-                                onChange={(e) => setCardCvv(e.target.value)}
-                                placeholder="•••"
-                                className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-[#E50914]"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 text-[11px] text-blue-900 flex items-center justify-between">
-                        <span>Razorpay Test Gateway Mode</span>
-                        <span className="font-bold">256-Bit TLS Secured</span>
+                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2">
+                      <div className="text-[11px] font-bold text-slate-700">Accepted Payment Methods (via Razorpay Checkout)</div>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">⚡ UPI / QR / GPay / PhonePe</span>
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">💳 Cards</span>
+                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">🏦 NetBanking</span>
                       </div>
+                    </div>
 
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setCheckoutStep('register')}
-                          className="py-3 px-4 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-100"
-                        >
-                          ← Back
-                        </button>
-                        <button
-                          type="submit"
-                          disabled={isProcessingPayment}
-                          className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-[#B51224] via-[#E50914] to-[#D4AF37] text-white font-black text-xs uppercase tracking-wider shadow-lg hover:brightness-110 active:scale-[0.98] transition flex items-center justify-center gap-2 disabled:opacity-75"
-                        >
-                          {isProcessingPayment ? (
-                            <>
-                              <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span>
-                              <span>Verifying with Server &amp; Activating...</span>
-                            </>
-                          ) : (
-                            <>
-                              <span>Pay {purchasingPlan.price} &amp; Activate VIP</span>
-                              <span>→</span>
-                            </>
-                          )}
-                        </button>
+                    {paymentError && (
+                      <div className="p-3 bg-red-50 rounded-xl border border-red-200 text-xs font-semibold text-red-700">
+                        ⚠️ {paymentError}
                       </div>
-                    </form>
-                  </div>
+                    )}
+
+                    <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-[11px] text-emerald-900 flex items-center justify-between">
+                      <span className="font-bold">🔒 Live Razorpay Payment Gateway</span>
+                      <span className="font-bold">256-Bit TLS Secured</span>
+                    </div>
+
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { setPaymentError(''); setCheckoutStep('register'); }}
+                        disabled={isProcessingPayment}
+                        className="py-3 px-4 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-100 disabled:opacity-50"
+                      >
+                        ← Back
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={isProcessingPayment}
+                        className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-[#B51224] via-[#E50914] to-[#D4AF37] text-white font-black text-xs uppercase tracking-wider shadow-lg hover:brightness-110 active:scale-[0.98] transition flex items-center justify-center gap-2 disabled:opacity-75"
+                      >
+                        {isProcessingPayment ? (
+                          <>
+                            <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span>
+                            <span>Launching Razorpay Checkout...</span>
+                          </>
+                        ) : (
+                          <>
+                            <span>Pay {purchasingPlan.price} via Razorpay</span>
+                            <span>→</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+                  </form>
                 )}
               </>
             ) : (

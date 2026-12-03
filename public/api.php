@@ -11,6 +11,59 @@ declare(strict_types=1);
 error_reporting(E_ALL);
 ini_set('display_errors', '0');
 
+// Load .env from Hostinger server directory (never tracked by git)
+function loadServerEnv(): array {
+    static $loaded = null;
+    if ($loaded !== null) {
+        return $loaded;
+    }
+    $loaded = [];
+    $candidates = [
+        __DIR__ . '/.env',
+        dirname(__DIR__) . '/.env',
+    ];
+    foreach ($candidates as $envPath) {
+        if (is_file($envPath) && is_readable($envPath)) {
+            $lines = file($envPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+            if ($lines !== false) {
+                foreach ($lines as $line) {
+                    $trimmed = trim($line);
+                    if ($trimmed === '' || strpos($trimmed, '#') === 0) continue;
+                    $eqPos = strpos($trimmed, '=');
+                    if ($eqPos === false) continue;
+                    $key = trim(substr($trimmed, 0, $eqPos));
+                    $val = trim(substr($trimmed, $eqPos + 1));
+                    $val = trim($val, "\"'");
+                    if ($key !== '' && !isset($loaded[$key])) {
+                        $loaded[$key] = $val;
+                        $_ENV[$key] = $val;
+                        @putenv("$key=$val");
+                    }
+                }
+            }
+        }
+    }
+    return $loaded;
+}
+
+function getEnvConfig(string $key, string $default = ''): string {
+    $envMap = loadServerEnv();
+    if (isset($envMap[$key]) && $envMap[$key] !== '') {
+        return $envMap[$key];
+    }
+    $val = getenv($key);
+    return ($val !== false && $val !== '') ? (string)$val : $default;
+}
+
+function getVipPlanMap(): array {
+    return [
+        'one-month' => ['name' => '1 Month Pass', 'price' => 99, 'days' => 30, 'entries' => 1],
+        'three-month' => ['name' => '3 Months Pass', 'price' => 199, 'days' => 90, 'entries' => 2],
+        'six-month' => ['name' => '6 Months Pass', 'price' => 299, 'days' => 180, 'entries' => 3],
+        'annual' => ['name' => '1 Year Pass', 'price' => 399, 'days' => 365, 'entries' => 5],
+    ];
+}
+
 // CORS headers
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
@@ -1040,24 +1093,127 @@ if ($requestUri === '/api/v1/super-admin/giveaway-participants' && $method === '
     exit;
 }
 
-// 7. VIP CREATE ORDER & VERIFY PAYMENT (Customer VIP Purchase)
+// 7. VIP CREATE RAZORPAY ORDER: POST /api/v1/vip/create-order
+if ($requestUri === '/api/v1/vip/create-order' && $method === 'POST') {
+    header('Content-Type: application/json');
+    $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+
+    $planId = trim($body['planId'] ?? 'six-month');
+    $name = trim($body['name'] ?? 'VIP Customer');
+    $email = trim($body['email'] ?? '');
+    $phone = trim($body['phone'] ?? '');
+
+    $planMap = getVipPlanMap();
+    $plan = $planMap[$planId] ?? $planMap['six-month'];
+
+    $keyId = getEnvConfig('RAZORPAY_KEY_ID');
+    $keySecret = getEnvConfig('RAZORPAY_KEY_SECRET');
+
+    if (!$keyId || !$keySecret) {
+        http_response_code(500);
+        echo json_encode([
+            'success' => false,
+            'message' => 'Razorpay API keys are not configured on the server (.env missing).'
+        ]);
+        exit;
+    }
+
+    $orderPayload = json_encode([
+        'amount' => (int)($plan['price'] * 100),
+        'currency' => 'INR',
+        'receipt' => 'osg_vip_' . time() . '_' . rand(100, 999),
+        'notes' => [
+            'planId' => $planId,
+            'planName' => $plan['name'],
+            'customerName' => $name,
+            'customerEmail' => $email,
+            'customerPhone' => $phone
+        ]
+    ]);
+
+    $ch = curl_init('https://api.razorpay.com/v1/orders');
+    curl_setopt_array($ch, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_POST => true,
+        CURLOPT_POSTFIELDS => $orderPayload,
+        CURLOPT_USERPWD => $keyId . ':' . $keySecret,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4,
+        CURLOPT_TIMEOUT => 20,
+    ]);
+
+    $responseBody = curl_exec($ch);
+    $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $curlErr = curl_error($ch);
+    curl_close($ch);
+
+    if ($curlErr) {
+        http_response_code(502);
+        echo json_encode([
+            'success' => false,
+            'message' => 'Unable to reach Razorpay server: ' . $curlErr
+        ]);
+        exit;
+    }
+
+    $rzpData = json_decode((string)$responseBody, true);
+    if ($httpCode < 200 || $httpCode >= 300 || empty($rzpData['id'])) {
+        $errDesc = $rzpData['error']['description'] ?? $rzpData['error']['reason'] ?? 'Failed to create Razorpay order.';
+        http_response_code($httpCode ?: 400);
+        echo json_encode([
+            'success' => false,
+            'message' => 'Razorpay Error: ' . $errDesc,
+            'httpCode' => $httpCode
+        ]);
+        exit;
+    }
+
+    echo json_encode([
+        'success' => true,
+        'orderId' => $rzpData['id'],
+        'amount' => $rzpData['amount'],
+        'currency' => $rzpData['currency'] ?? 'INR',
+        'keyId' => $keyId,
+        'planName' => $plan['name']
+    ]);
+    exit;
+}
+
+// 7.B VIP VERIFY PAYMENT (HMAC-SHA256 Signature Check & VIP Activation)
 if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
     header('Content-Type: application/json');
     $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
 
-    $orderId = $body['orderId'] ?? ('ord_' . time());
-    $paymentId = $body['paymentId'] ?? ('pay_' . time());
-    $planId = $body['planId'] ?? 'six-month';
-    $name = $body['name'] ?? 'VIP Customer';
-    $email = $body['email'] ?? 'vip@example.com';
-    $phone = $body['phone'] ?? '+919876543210';
+    $orderId = trim($body['razorpay_order_id'] ?? $body['orderId'] ?? '');
+    $paymentId = trim($body['razorpay_payment_id'] ?? $body['paymentId'] ?? '');
+    $signature = trim($body['razorpay_signature'] ?? $body['paymentSignature'] ?? '');
+    $planId = trim($body['planId'] ?? 'six-month');
+    $name = trim($body['name'] ?? 'VIP Customer');
+    $email = trim($body['email'] ?? 'vip@example.com');
+    $phone = trim($body['phone'] ?? '+919876543210');
+    $paymentMethod = trim($body['paymentMethod'] ?? 'Razorpay Live');
 
-    $planMap = [
-        'one-month' => ['name' => '1 Month Pass', 'price' => 99, 'days' => 30, 'entries' => 1],
-        'three-month' => ['name' => '3 Months Pass', 'price' => 199, 'days' => 90, 'entries' => 2],
-        'six-month' => ['name' => '6 Months Pass', 'price' => 299, 'days' => 180, 'entries' => 3],
-        'annual' => ['name' => '1 Year Pass', 'price' => 399, 'days' => 365, 'entries' => 5],
-    ];
+    $keySecret = getEnvConfig('RAZORPAY_KEY_SECRET');
+    if (!$keySecret) {
+        http_response_code(500);
+        echo json_encode(['success' => false, 'message' => 'Razorpay server secret is not configured.']);
+        exit;
+    }
+
+    if ($orderId === '' || $paymentId === '' || $signature === '') {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'message' => 'Missing Razorpay payment verification parameters.']);
+        exit;
+    }
+
+    $expectedSignature = hash_hmac('sha256', $orderId . '|' . $paymentId, $keySecret);
+    if (!hash_equals($expectedSignature, $signature)) {
+        http_response_code(400);
+        echo json_encode(['success' => false, 'message' => 'Invalid Razorpay signature. Payment verification failed.']);
+        exit;
+    }
+
+    $planMap = getVipPlanMap();
     $plan = $planMap[$planId] ?? $planMap['six-month'];
 
     $membershipId = 'VIP-' . strtoupper(substr(md5(uniqid()), 0, 8));
@@ -1068,7 +1224,7 @@ if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
         $stmt = $pdo->prepare("
             INSERT INTO `memberships`
             (`membershipId`, `name`, `email`, `phone`, `plan`, `planId`, `amountPaid`, `paymentMethod`, `activatedAt`, `expiresAt`, `luckyDipTicketsAllocated`)
-            VALUES (?, ?, ?, ?, ?, ?, ?, 'UPI / Card', ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ");
         $stmt->execute([
             $membershipId,
@@ -1078,6 +1234,7 @@ if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
             $plan['name'],
             $planId,
             $plan['price'],
+            $paymentMethod,
             $activatedAt,
             $expiresAt,
             $plan['entries']
@@ -1088,15 +1245,31 @@ if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
             $stmtOrd = $pdo->prepare("
                 INSERT INTO `orders` 
                 (`orderId`, `customerName`, `customerEmail`, `customerPhone`, `customerCity`, `planOrItem`, `totalAmount`, `amountReceived`, `pendingAmount`, `paymentStatus`, `paymentMethod`, `orderDate`)
-                VALUES (?, ?, ?, ?, 'India', ?, ?, ?, 0.00, 'Completed', 'UPI / Card', ?)
+                VALUES (?, ?, ?, ?, 'India', ?, ?, ?, 0.00, 'Completed', ?, ?)
             ");
-            $stmtOrd->execute([$orderId, $name, $email, $phone, $plan['name'], $plan['price'], $plan['price'], $activatedAt]);
+            $stmtOrd->execute([$orderId, $name, $email, $phone, $plan['name'], $plan['price'], $plan['price'], $paymentMethod, $activatedAt]);
         } catch (\Throwable $e) {}
+
+        // Promote matching registered user role to VIP Member
+        if ($email !== '') {
+            try {
+                $stmtUser = $pdo->prepare("
+                    INSERT INTO `users` (`username`, `email`, `phone`, `role`, `status`, `auth_provider`, `created_at`)
+                    VALUES (?, ?, ?, 'VIP Member', 'Active', 'Website Registration', NOW())
+                    ON DUPLICATE KEY UPDATE
+                      `role` = 'VIP Member',
+                      `phone` = COALESCE(NULLIF(VALUES(`phone`), ''), `phone`)
+                ");
+                $stmtUser->execute([$name, $email, $phone]);
+            } catch (\Throwable $e) {}
+        }
     }
 
     echo json_encode([
         'success' => true,
         'message' => 'Payment successfully verified. VIP membership activated!',
+        'paymentId' => $paymentId,
+        'orderId' => $orderId,
         'membership' => [
             'membershipId' => $membershipId,
             'plan' => $plan['name'],

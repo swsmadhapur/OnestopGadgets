@@ -1,6 +1,20 @@
+# Block direct HTTP access to .env and hidden sensitive files
+<FilesMatch "^\.env">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # Block direct HTTP access to .env and hidden sensitive files
+  RewriteRule ^\.env - [F,L]
 
   # Handle static files directly if they exist
   RewriteCond %{REQUEST_FILENAME} -f [OR]
