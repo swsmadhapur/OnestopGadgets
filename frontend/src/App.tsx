@@ -38,7 +38,14 @@ export default function App() {
   const [activeSortOption, setActiveSortOption] = useState<SortOption>('latest');
   const [selectedProduct, setSelectedProduct] = useState<Deal | null>(null);
   const [purchasingPlan, setPurchasingPlan] = useState<{ id: string; name: string; price: string; numericPrice: number; duration: string; days: number; entries: number } | null>(null);
-  const [checkoutStep, setCheckoutStep] = useState<'register' | 'payment'>('register');
+  const [pendingPlanAfterAuth, setPendingPlanAfterAuth] = useState<{ id: string; name: string; price: string; numericPrice: number; duration: string; days: number; entries: number } | null>(() => {
+    try {
+      const raw = sessionStorage.getItem('osg_pending_plan');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
   const [custName, setCustName] = useState('');
   const [custEmail, setCustEmail] = useState('');
   const [custPhone, setCustPhone] = useState('');
@@ -542,9 +549,11 @@ export default function App() {
     setCouponStatusMsg(null);
   };
 
-  const handleOpenPayment = (planId: 'one-month' | 'three-month' | 'six-month' | 'annual' | string, planName: string, price: string, numericPrice: number, duration: string, days: number, entries: number) => {
-    setPurchasingPlan({ id: planId, name: planName, price, numericPrice, duration, days, entries });
-    setCheckoutStep('register');
+  const openCheckoutForPlan = (
+    plan: { id: string; name: string; price: string; numericPrice: number; duration: string; days: number; entries: number },
+    userOverride?: { username: string; email: string; phone?: string; avatarUrl?: string } | null
+  ) => {
+    setPurchasingPlan(plan);
     setPaymentSuccess(false);
     setIsProcessingPayment(false);
     setPaymentError('');
@@ -552,14 +561,50 @@ export default function App() {
     setCouponStatusMsg(null);
     setCouponInput(preselectedCouponCode || '');
     if (preselectedCouponCode) {
-      applyCouponCode(preselectedCouponCode, planId);
+      applyCouponCode(preselectedCouponCode, plan.id);
     }
-    if (loggedInUser) {
-      if (!custName && loggedInUser.username) setCustName(loggedInUser.username);
-      if (!custEmail && loggedInUser.email) setCustEmail(loggedInUser.email);
-      if (!custPhone && loggedInUser.phone) setCustPhone(loggedInUser.phone);
+    const activeUser = userOverride ?? loggedInUser;
+    if (activeUser) {
+      if (!custName && activeUser.username) setCustName(activeUser.username);
+      if (!custEmail && activeUser.email) setCustEmail(activeUser.email);
+      if (!custPhone && activeUser.phone) setCustPhone(activeUser.phone);
     }
   };
+
+  const handleOpenPayment = (planId: 'one-month' | 'three-month' | 'six-month' | 'annual' | string, planName: string, price: string, numericPrice: number, duration: string, days: number, entries: number) => {
+    const selectedPlan = { id: planId, name: planName, price, numericPrice, duration, days, entries };
+    if (!loggedInUser) {
+      setPendingPlanAfterAuth(selectedPlan);
+      try {
+        sessionStorage.setItem('osg_pending_plan', JSON.stringify(selectedPlan));
+      } catch {}
+      setShowVipPopup(false);
+      setPurchasingPlan(null);
+      setAuthMode('login');
+      setCurrentScreen('signin');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    openCheckoutForPlan(selectedPlan);
+  };
+
+  // Automatically open pending VIP checkout right after user logs in, signs up, or completes Google OAuth
+  useEffect(() => {
+    if (!loggedInUser) return;
+    let planToResume = pendingPlanAfterAuth;
+    if (!planToResume) {
+      try {
+        const raw = sessionStorage.getItem('osg_pending_plan');
+        if (raw) planToResume = JSON.parse(raw);
+      } catch {}
+    }
+    if (planToResume) {
+      try { sessionStorage.removeItem('osg_pending_plan'); } catch {}
+      setPendingPlanAfterAuth(null);
+      setCurrentScreen('storefront');
+      openCheckoutForPlan(planToResume, loggedInUser);
+    }
+  }, [loggedInUser, pendingPlanAfterAuth]);
 
   const renderAvailableCouponsBanner = () => {
     if (publicCoupons.length === 0) return null;
@@ -681,15 +726,6 @@ export default function App() {
     setLuckyDipCity('');
   };
 
-  const handleRegisterSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!custName.trim() || !custEmail.trim() || !custPhone.trim()) {
-      alert('Please fill all registration details.');
-      return;
-    }
-    setCheckoutStep('payment');
-  };
-
   const loadRazorpaySdk = (): Promise<boolean> => {
     return new Promise((resolve) => {
       if (window.Razorpay) {
@@ -708,6 +744,10 @@ export default function App() {
   const handleCompletePayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!purchasingPlan) return;
+    if (!custName.trim() || !custEmail.trim() || !custPhone.trim()) {
+      setPaymentError('Please fill in your Full Name, Email Address, and Mobile Number.');
+      return;
+    }
     setIsProcessingPayment(true);
     setPaymentError('');
 
@@ -1301,235 +1341,187 @@ export default function App() {
                   ✕
                 </button>
 
-                {/* Step Indicator */}
-                <div className="flex items-center justify-between pb-3 border-b border-slate-200">
-                  <div className="flex items-center gap-2">
-                    <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${checkoutStep === 'register' ? 'bg-[#E50914] text-white' : 'bg-emerald-500 text-white'}`}>
-                      {checkoutStep === 'payment' ? '✓' : '1'}
-                    </span>
-                    <span className={`text-xs font-black ${checkoutStep === 'register' ? 'text-slate-900' : 'text-slate-500'}`}>1. Registration</span>
-                  </div>
-                  <div className="w-8 h-0.5 bg-slate-300"></div>
-                  <div className="flex items-center gap-2">
-                    <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${checkoutStep === 'payment' ? 'bg-[#E50914] text-white' : 'bg-slate-200 text-slate-600'}`}>
-                      2
-                    </span>
-                    <span className={`text-xs font-black ${checkoutStep === 'payment' ? 'text-slate-900' : 'text-slate-400'}`}>2. Razorpay Checkout</span>
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#B51224] to-[#D4AF37] text-white text-[10px] font-black uppercase tracking-wider">
-                    <span>👑</span> VIP Pass Activation Flow
-                  </div>
-                  <h3 className="text-xl font-black text-slate-900">
-                    {checkoutStep === 'register' ? 'Step 1: VIP Member Registration' : 'Step 2: Secure Payment Order'}
-                  </h3>
-                  <p className="text-xs text-slate-500 font-medium">
-                    Plan: <strong className="text-slate-800">{purchasingPlan.name}</strong> • Amount: <strong className="text-[#E50914] text-base">{purchasingPlan.price}</strong> ({purchasingPlan.duration})
-                  </p>
-                </div>
-
-                {/* STEP 1: REGISTRATION FORM */}
-                {checkoutStep === 'register' && (
-                  <form onSubmit={handleRegisterSubmit} className="space-y-4">
-                    <div className="space-y-3 bg-white p-4 rounded-2xl border border-slate-200">
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Full Name *</label>
-                        <input
-                          type="text"
-                          required
-                          value={custName}
-                          onChange={(e) => setCustName(e.target.value)}
-                          placeholder="Enter your full name"
-                          className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-[#E50914]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Email Address *</label>
-                        <input
-                          type="email"
-                          required
-                          value={custEmail}
-                          onChange={(e) => setCustEmail(e.target.value)}
-                          placeholder="your.email@example.com"
-                          className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-[#E50914]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Mobile Number (WhatsApp Enabled) *</label>
-                        <input
-                          type="tel"
-                          required
-                          value={custPhone}
-                          onChange={(e) => setCustPhone(e.target.value)}
-                          placeholder="+91 98765 43210"
-                          className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-[#E50914]"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-[11px] font-bold text-slate-700 mb-1">Selected VIP Plan (Auto-filled)</label>
-                        <input
-                          type="text"
-                          readOnly
-                          value={`${purchasingPlan.name} (${purchasingPlan.price} - ${purchasingPlan.duration})`}
-                          className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-700 font-bold cursor-not-allowed"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="text-[10px] text-slate-500 text-center px-2">
-                      By continuing, you agree to our{' '}
-                      <button type="button" onClick={() => { setPurchasingPlan(null); navigateToLegal('terms-and-conditions'); }} className="text-[#1645C4] hover:underline font-bold">Terms &amp; Conditions</button>
-                      ,{' '}
-                      <button type="button" onClick={() => { setPurchasingPlan(null); navigateToLegal('privacy-policy'); }} className="text-[#1645C4] hover:underline font-bold">Privacy Policy</button>
-                      {' '}and{' '}
-                      <button type="button" onClick={() => { setPurchasingPlan(null); navigateToLegal('returns-and-refunds'); }} className="text-[#1645C4] hover:underline font-bold">Returns &amp; Refunds Policy</button>.
-                    </div>
-
-                    <button
-                      type="submit"
-                      className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#B51224] to-[#E50914] text-white font-black text-xs uppercase tracking-wider shadow-lg hover:brightness-110 active:scale-[0.98] transition flex items-center justify-center gap-2"
-                    >
-                      <span>Continue to Payment ({purchasingPlan.price})</span>
-                      <span>→</span>
-                    </button>
-                  </form>
-                )}
-
-                {/* STEP 2: LIVE RAZORPAY CHECKOUT WITH COUPON REDEMPTION */}
-                {checkoutStep === 'payment' && (() => {
+                {(() => {
                   const remainingPayable = appliedCoupon ? appliedCoupon.finalAmount : purchasingPlan.numericPrice;
                   const eligibleCoupons = publicCoupons.filter(
                     c => c.applicable_plan === 'all' || c.applicable_plan === purchasingPlan.id
                   );
                   return (
-                    <form onSubmit={handleCompletePayment} className="space-y-4">
-                      {/* Apply Coupon Box */}
-                      <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2.5">
-                        <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider">
-                          🎟️ Apply Promo / Discount Coupon
-                        </label>
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            value={couponInput}
-                            onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
-                            disabled={!!appliedCoupon || isValidatingCoupon}
-                            placeholder="Enter coupon code (e.g. OSG20)"
-                            className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono font-bold uppercase text-slate-900 focus:outline-none focus:border-[#E50914] disabled:bg-emerald-50 disabled:text-emerald-800"
-                          />
-                          {appliedCoupon ? (
-                            <button
-                              type="button"
-                              onClick={removeAppliedCoupon}
-                              className="px-3.5 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-black text-xs transition"
-                            >
-                              Remove
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              disabled={isValidatingCoupon || !couponInput.trim()}
-                              onClick={() => applyCouponCode()}
-                              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-[#E50914] text-white font-black text-xs transition disabled:opacity-50"
-                            >
-                              {isValidatingCoupon ? 'Checking...' : 'Apply'}
-                            </button>
+                    <>
+                      {/* Step Indicator */}
+                      <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+                        <div className="flex items-center gap-2">
+                          <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${!isProcessingPayment ? 'bg-[#E50914] text-white' : 'bg-emerald-500 text-white'}`}>
+                            {isProcessingPayment ? '✓' : '1'}
+                          </span>
+                          <span className={`text-xs font-black ${!isProcessingPayment ? 'text-slate-900' : 'text-slate-500'}`}>1. Details &amp; Coupon</span>
+                        </div>
+                        <div className="w-8 h-0.5 bg-slate-300"></div>
+                        <div className="flex items-center gap-2">
+                          <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-black ${isProcessingPayment ? 'bg-[#E50914] text-white' : 'bg-slate-200 text-slate-600'}`}>
+                            2
+                          </span>
+                          <span className={`text-xs font-black ${isProcessingPayment ? 'text-slate-900' : 'text-slate-400'}`}>2. Razorpay Checkout</span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-[#B51224] to-[#D4AF37] text-white text-[10px] font-black uppercase tracking-wider">
+                          <span>👑</span> VIP Pass Activation Flow
+                        </div>
+                        <h3 className="text-xl font-black text-slate-900">
+                          VIP Member Registration &amp; Checkout
+                        </h3>
+                        <p className="text-xs text-slate-500 font-medium">
+                          Plan: <strong className="text-slate-800">{purchasingPlan.name}</strong> • Payable:{' '}
+                          {appliedCoupon && (
+                            <span className="line-through text-slate-400 mr-1 font-bold">{purchasingPlan.price}</span>
                           )}
+                          <strong className="text-[#E50914] text-base">₹{remainingPayable}</strong> ({purchasingPlan.duration})
+                        </p>
+                      </div>
+
+                      <form onSubmit={handleCompletePayment} className="space-y-4">
+                        <div className="space-y-3 bg-white p-4 rounded-2xl border border-slate-200">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">Full Name *</label>
+                            <input
+                              type="text"
+                              required
+                              value={custName}
+                              onChange={(e) => setCustName(e.target.value)}
+                              placeholder="Enter your full name"
+                              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-[#E50914]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">Email Address *</label>
+                            <input
+                              type="email"
+                              required
+                              value={custEmail}
+                              onChange={(e) => setCustEmail(e.target.value)}
+                              placeholder="your.email@example.com"
+                              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-[#E50914]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">Mobile Number (WhatsApp Enabled) *</label>
+                            <input
+                              type="tel"
+                              required
+                              value={custPhone}
+                              onChange={(e) => setCustPhone(e.target.value)}
+                              placeholder="+91 98765 43210"
+                              className="w-full bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 font-semibold focus:outline-none focus:border-[#E50914]"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">Selected VIP Plan (Auto-filled)</label>
+                            <input
+                              type="text"
+                              readOnly
+                              value={`${purchasingPlan.name} (${purchasingPlan.price} - ${purchasingPlan.duration})`}
+                              className="w-full bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs text-slate-700 font-bold cursor-not-allowed"
+                            />
+                          </div>
                         </div>
 
-                        {couponStatusMsg && (
-                          <div className={`text-[11px] font-bold ${couponStatusMsg.type === 'success' ? 'text-emerald-600' : 'text-red-600'}`}>
-                            {couponStatusMsg.type === 'success' ? '✓ ' : '✕ '}{couponStatusMsg.text}
-                          </div>
-                        )}
-
-                        {eligibleCoupons.length > 0 && !appliedCoupon && (
-                          <div className="pt-1 flex flex-wrap items-center gap-1.5">
-                            <span className="text-[10px] font-bold text-slate-500">Available:</span>
-                            {eligibleCoupons.map(c => (
+                        {/* Apply Coupon Box inside Registration Form */}
+                        <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2.5">
+                          <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider">
+                            🎟️ Apply Promo / Discount Coupon
+                          </label>
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={couponInput}
+                              onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                              disabled={!!appliedCoupon || isValidatingCoupon}
+                              placeholder="Enter coupon code (e.g. OSG20)"
+                              className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono font-bold uppercase text-slate-900 focus:outline-none focus:border-[#E50914] disabled:bg-emerald-50 disabled:text-emerald-800"
+                            />
+                            {appliedCoupon ? (
                               <button
                                 type="button"
-                                key={c.id}
-                                onClick={() => applyCouponCode(c.code)}
-                                className="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-[10px] font-black text-slate-800 transition"
+                                onClick={removeAppliedCoupon}
+                                className="px-3.5 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-black text-xs transition"
                               >
-                                {c.code} ({c.discount_type === 'flat' ? `₹${c.discount_value} OFF` : `${c.discount_value}% OFF`})
+                                Remove
                               </button>
-                            ))}
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isValidatingCoupon || !couponInput.trim()}
+                                onClick={() => applyCouponCode()}
+                                className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-[#E50914] text-white font-black text-xs transition disabled:opacity-50"
+                              >
+                                {isValidatingCoupon ? 'Checking...' : 'Apply'}
+                              </button>
+                            )}
                           </div>
-                        )}
-                      </div>
 
-                      {/* Order Summary & Reduced Amount Calculation */}
-                      <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2 text-xs">
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Subscriber:</span>
-                          <span className="font-bold text-slate-900">{custName}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Email:</span>
-                          <span className="font-semibold text-slate-800">{custEmail}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span className="text-slate-500">Mobile:</span>
-                          <span className="font-semibold text-slate-800">{custPhone}</span>
-                        </div>
-
-                        <div className="pt-2 border-t border-slate-100 space-y-1.5">
-                          <div className="flex justify-between">
-                            <span className="text-slate-500">Plan Price ({purchasingPlan.name}):</span>
-                            <span className={`font-bold ${appliedCoupon ? 'line-through text-slate-400' : 'text-slate-900'}`}>
-                              ₹{purchasingPlan.numericPrice}
-                            </span>
-                          </div>
-                          {appliedCoupon && (
-                            <div className="flex justify-between text-emerald-600 font-bold">
-                              <span>Coupon Discount ({appliedCoupon.code}):</span>
-                              <span>- ₹{appliedCoupon.discountAmount}</span>
+                          {couponStatusMsg && (
+                            <div className={`text-[11px] font-bold ${couponStatusMsg.type === 'success' ? 'text-emerald-600' : 'text-red-600'}`}>
+                              {couponStatusMsg.type === 'success' ? '✓ ' : '✕ '}{couponStatusMsg.text}
                             </div>
                           )}
-                          <div className="pt-1.5 border-t border-slate-100 flex justify-between items-center">
-                            <span className="text-slate-800 font-black">Remaining Payable Amount:</span>
-                            <span className="text-lg font-black text-[#E50914]">₹{remainingPayable}</span>
+
+                          {eligibleCoupons.length > 0 && !appliedCoupon && (
+                            <div className="pt-1 flex flex-wrap items-center gap-1.5">
+                              <span className="text-[10px] font-bold text-slate-500">Available:</span>
+                              {eligibleCoupons.map(c => (
+                                <button
+                                  type="button"
+                                  key={c.id}
+                                  onClick={() => applyCouponCode(c.code)}
+                                  className="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-[10px] font-black text-slate-800 transition"
+                                >
+                                  {c.code} ({c.discount_type === 'flat' ? `₹${c.discount_value} OFF` : `${c.discount_value}% OFF`})
+                                </button>
+                              ))}
+                            </div>
+                          )}
+
+                          <div className="pt-2 border-t border-slate-100 space-y-1 text-xs">
+                            <div className="flex justify-between">
+                              <span className="text-slate-500">Plan Price ({purchasingPlan.name}):</span>
+                              <span className={`font-bold ${appliedCoupon ? 'line-through text-slate-400' : 'text-slate-900'}`}>
+                                ₹{purchasingPlan.numericPrice}
+                              </span>
+                            </div>
+                            {appliedCoupon && (
+                              <div className="flex justify-between text-emerald-600 font-bold">
+                                <span>Coupon Discount ({appliedCoupon.code}):</span>
+                                <span>- ₹{appliedCoupon.discountAmount}</span>
+                              </div>
+                            )}
+                            <div className="pt-1 flex justify-between items-center">
+                              <span className="text-slate-800 font-black">Remaining Payable Amount:</span>
+                              <span className="text-base font-black text-[#E50914]">₹{remainingPayable}</span>
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      <div className="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2">
-                        <div className="text-[11px] font-bold text-slate-700">Accepted Payment Methods (via Razorpay Checkout)</div>
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                          <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">⚡ UPI / QR / GPay / PhonePe</span>
-                          <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">💳 Cards</span>
-                          <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">🏦 NetBanking</span>
+                        {paymentError && (
+                          <div className="p-3 bg-red-50 rounded-xl border border-red-200 text-xs font-semibold text-red-700">
+                            ⚠️ {paymentError}
+                          </div>
+                        )}
+
+                        <div className="text-[10px] text-slate-500 text-center px-2">
+                          By continuing, you agree to our{' '}
+                          <button type="button" onClick={() => { setPurchasingPlan(null); navigateToLegal('terms-and-conditions'); }} className="text-[#1645C4] hover:underline font-bold">Terms &amp; Conditions</button>
+                          ,{' '}
+                          <button type="button" onClick={() => { setPurchasingPlan(null); navigateToLegal('privacy-policy'); }} className="text-[#1645C4] hover:underline font-bold">Privacy Policy</button>
+                          {' '}and{' '}
+                          <button type="button" onClick={() => { setPurchasingPlan(null); navigateToLegal('returns-and-refunds'); }} className="text-[#1645C4] hover:underline font-bold">Returns &amp; Refunds Policy</button>.
                         </div>
-                      </div>
 
-                      {paymentError && (
-                        <div className="p-3 bg-red-50 rounded-xl border border-red-200 text-xs font-semibold text-red-700">
-                          ⚠️ {paymentError}
-                        </div>
-                      )}
-
-                      <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-[11px] text-emerald-900 flex items-center justify-between">
-                        <span className="font-bold">🔒 Live Razorpay Payment Gateway</span>
-                        <span className="font-bold">256-Bit TLS Secured</span>
-                      </div>
-
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => { setPaymentError(''); setCheckoutStep('register'); }}
-                          disabled={isProcessingPayment}
-                          className="py-3 px-4 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-100 disabled:opacity-50"
-                        >
-                          ← Back
-                        </button>
                         <button
                           type="submit"
                           disabled={isProcessingPayment}
-                          className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-[#B51224] via-[#E50914] to-[#D4AF37] text-white font-black text-xs uppercase tracking-wider shadow-lg hover:brightness-110 active:scale-[0.98] transition flex items-center justify-center gap-2 disabled:opacity-75"
+                          className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#B51224] via-[#E50914] to-[#D4AF37] text-white font-black text-xs uppercase tracking-wider shadow-lg hover:brightness-110 active:scale-[0.98] transition flex items-center justify-center gap-2 disabled:opacity-75"
                         >
                           {isProcessingPayment ? (
                             <>
@@ -1538,16 +1530,17 @@ export default function App() {
                             </>
                           ) : (
                             <>
-                              <span>Pay ₹{remainingPayable} via Razorpay</span>
+                              <span>Continue to Payment (₹{remainingPayable})</span>
                               <span>→</span>
                             </>
                           )}
                         </button>
-                      </div>
-                    </form>
+                      </form>
+                    </>
                   );
-                })()}
-              </>
+                })()
+              }
+            </>
             ) : (
               /* Payment Successful & VIP Activated Confirmation Screen */
               <div className="py-6 text-center space-y-4">
@@ -3805,12 +3798,30 @@ export default function App() {
               {/* Back to Home close pill */}
               <button
                 type="button"
-                onClick={() => setCurrentScreen('storefront')}
+                onClick={() => {
+                  setPendingPlanAfterAuth(null);
+                  try { sessionStorage.removeItem('osg_pending_plan'); } catch {}
+                  setCurrentScreen('storefront');
+                }}
                 className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center text-sm font-bold transition"
                 title="Back to website"
               >
                 ✕
               </button>
+
+              {pendingPlanAfterAuth && (
+                <div className="mb-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 flex items-start gap-2.5 pr-8">
+                  <span className="text-base leading-none mt-0.5">👑</span>
+                  <div>
+                    <div className="font-black text-slate-900">
+                      Sign in or Create an Account to buy {pendingPlanAfterAuth.name} ({pendingPlanAfterAuth.price})
+                    </div>
+                    <div className="text-[11px] text-amber-800 mt-0.5 font-medium">
+                      After signing in, you will go straight to the VIP registration &amp; coupon checkout form.
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {authMode === 'login' ? (
                 /* ================= LOGIN FORM ================= */
@@ -3822,7 +3833,9 @@ export default function App() {
                       return;
                     }
                     setLoggedInUser({ username: authEmail.split('@')[0], email: authEmail });
-                    alert(`✓ Welcome back, ${authEmail.split('@')[0]}! Logged in successfully.`);
+                    if (!pendingPlanAfterAuth) {
+                      alert(`✓ Welcome back, ${authEmail.split('@')[0]}! Logged in successfully.`);
+                    }
                     setCurrentScreen('storefront');
                   }}
                   className="space-y-5"
@@ -3924,7 +3937,9 @@ export default function App() {
                       headers: { 'Content-Type': 'application/json' },
                       body: JSON.stringify(userObj)
                     }).catch(() => {});
-                    alert(`🎉 Account created successfully! Welcome to One Stop Gadgets, ${authUsername}.`);
+                    if (!pendingPlanAfterAuth) {
+                      alert(`🎉 Account created successfully! Welcome to One Stop Gadgets, ${authUsername}.`);
+                    }
                     setCurrentScreen('storefront');
                   }}
                   className="space-y-5"
