@@ -55,12 +55,117 @@ function getEnvConfig(string $key, string $default = ''): string {
     return ($val !== false && $val !== '') ? (string)$val : $default;
 }
 
-function getVipPlanMap(): array {
+function getVipPlanMap(?PDO $pdo = null): array {
+    $defaults = [
+        'one-month' => ['id' => 'one-month', 'name' => '1 Month VIP', 'badge' => 'Starter Plan', 'price' => 99, 'duration' => '30 Days', 'days' => 30, 'entries' => 1],
+        'three-month' => ['id' => 'three-month', 'name' => '3 Months VIP', 'badge' => 'Value Pass', 'price' => 199, 'duration' => '90 Days', 'days' => 90, 'entries' => 2],
+        'six-month' => ['id' => 'six-month', 'name' => '6 Months VIP', 'badge' => 'Best Seller', 'price' => 299, 'duration' => '6 Calendar Months', 'days' => 180, 'entries' => 3],
+        'annual' => ['id' => 'annual', 'name' => '1 Year VIP', 'badge' => 'Maximum Value', 'price' => 399, 'duration' => '12 Calendar Months', 'days' => 365, 'entries' => 5],
+    ];
+
+    if ($pdo) {
+        try {
+            $rows = $pdo->query("SELECT * FROM `vip_plans` ORDER BY FIELD(`id`, 'one-month', 'three-month', 'six-month', 'annual'), `id` ASC")->fetchAll(PDO::FETCH_ASSOC);
+            if ($rows && count($rows) > 0) {
+                $map = [];
+                foreach ($rows as $r) {
+                    $map[$r['id']] = [
+                        'id' => $r['id'],
+                        'name' => $r['name'],
+                        'badge' => $r['badge'] ?? 'VIP PASS',
+                        'price' => (int)$r['price'],
+                        'duration' => $r['duration'],
+                        'days' => (int)$r['days'],
+                        'entries' => (int)$r['entries'],
+                    ];
+                }
+                return $map;
+            }
+        } catch (\Throwable $e) {}
+    }
+
+    return $defaults;
+}
+
+function calculateCouponDiscount(?PDO $pdo, string $couponCode, string $planId, int $originalPrice): array {
+    $code = strtoupper(trim($couponCode));
+    if ($code === '') {
+        return [
+            'valid' => false,
+            'message' => 'Please enter a coupon code.',
+            'coupon' => null,
+            'originalAmount' => $originalPrice,
+            'discountAmount' => 0,
+            'finalAmount' => $originalPrice,
+        ];
+    }
+
+    if (!$pdo) {
+        return [
+            'valid' => false,
+            'message' => 'Database unavailable for coupon validation.',
+            'coupon' => null,
+            'originalAmount' => $originalPrice,
+            'discountAmount' => 0,
+            'finalAmount' => $originalPrice,
+        ];
+    }
+
+    $stmt = $pdo->prepare("SELECT * FROM `coupons` WHERE UPPER(`code`) = ? LIMIT 1");
+    $stmt->execute([$code]);
+    $coupon = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if (!$coupon) {
+        return [
+            'valid' => false,
+            'message' => "Coupon '{$code}' does not exist.",
+            'coupon' => null,
+            'originalAmount' => $originalPrice,
+            'discountAmount' => 0,
+            'finalAmount' => $originalPrice,
+        ];
+    }
+
+    if ((int)($coupon['is_active'] ?? 0) !== 1) {
+        return [
+            'valid' => false,
+            'message' => "Coupon '{$code}' is currently paused or inactive.",
+            'coupon' => null,
+            'originalAmount' => $originalPrice,
+            'discountAmount' => 0,
+            'finalAmount' => $originalPrice,
+        ];
+    }
+
+    $appPlan = trim($coupon['applicable_plan'] ?? 'all');
+    if ($appPlan !== '' && $appPlan !== 'all' && $appPlan !== $planId) {
+        return [
+            'valid' => false,
+            'message' => "Coupon '{$code}' is only valid for the {$appPlan} plan.",
+            'coupon' => null,
+            'originalAmount' => $originalPrice,
+            'discountAmount' => 0,
+            'finalAmount' => $originalPrice,
+        ];
+    }
+
+    $discountType = $coupon['discount_type'] ?? 'percent';
+    $discountValue = (int)($coupon['discount_value'] ?? 0);
+    $rawDiscount = ($discountType === 'flat')
+        ? $discountValue
+        : (int)round(($originalPrice * $discountValue) / 100);
+
+    // Razorpay requires minimum ₹1 (100 paise)
+    $finalAmount = max(1, $originalPrice - max(0, $rawDiscount));
+    $appliedDiscount = max(0, $originalPrice - $finalAmount);
+
     return [
-        'one-month' => ['name' => '1 Month Pass', 'price' => 99, 'days' => 30, 'entries' => 1],
-        'three-month' => ['name' => '3 Months Pass', 'price' => 199, 'days' => 90, 'entries' => 2],
-        'six-month' => ['name' => '6 Months Pass', 'price' => 299, 'days' => 180, 'entries' => 3],
-        'annual' => ['name' => '1 Year Pass', 'price' => 399, 'days' => 365, 'entries' => 5],
+        'valid' => true,
+        'message' => "Coupon {$code} applied! You saved ₹{$appliedDiscount}.",
+        'coupon' => $coupon,
+        'originalAmount' => $originalPrice,
+        'discountAmount' => $appliedDiscount,
+        'finalAmount' => $finalAmount,
     ];
 }
 
@@ -296,6 +401,47 @@ function initializeDatabase(PDO $pdo): void {
             `name` VARCHAR(100) NOT NULL UNIQUE,
             `slug` VARCHAR(100) NOT NULL UNIQUE,
             `icon` VARCHAR(50) DEFAULT '🔌',
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    // 6. VIP Plans table (editable from SuperAdmin)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `vip_plans` (
+            `id` VARCHAR(50) PRIMARY KEY,
+            `name` VARCHAR(100) NOT NULL,
+            `badge` VARCHAR(50) DEFAULT 'VIP PASS',
+            `price` INT NOT NULL,
+            `duration` VARCHAR(50) NOT NULL,
+            `days` INT NOT NULL,
+            `entries` INT NOT NULL DEFAULT 1,
+            `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    $checkPlans = $pdo->query("SELECT COUNT(*) as cnt FROM `vip_plans`")->fetch();
+    if ((int)($checkPlans['cnt'] ?? 0) === 0) {
+        $pdo->exec("
+            INSERT INTO `vip_plans` (`id`, `name`, `badge`, `price`, `duration`, `days`, `entries`) VALUES
+            ('one-month', '1 Month VIP', 'Starter Plan', 99, '30 Days', 30, 1),
+            ('three-month', '3 Months VIP', 'Value Pass', 199, '90 Days', 90, 2),
+            ('six-month', '6 Months VIP', 'Best Seller', 299, '6 Calendar Months', 180, 3),
+            ('annual', '1 Year VIP', 'Maximum Value', 399, '12 Calendar Months', 365, 5);
+        ");
+    }
+
+    // 7. Coupons table (generated in SuperAdmin, visible & redeemable by users)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `coupons` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `code` VARCHAR(50) NOT NULL UNIQUE,
+            `discount_type` ENUM('percent', 'flat') NOT NULL DEFAULT 'percent',
+            `discount_value` INT NOT NULL,
+            `applicable_plan` VARCHAR(50) DEFAULT 'all',
+            `description` VARCHAR(200) DEFAULT NULL,
+            `is_active` TINYINT(1) DEFAULT 1,
+            `show_on_website` TINYINT(1) DEFAULT 1,
+            `usage_count` INT DEFAULT 0,
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
@@ -1093,18 +1239,216 @@ if ($requestUri === '/api/v1/super-admin/giveaway-participants' && $method === '
     exit;
 }
 
+// 7.0 VIP PLANS API: GET /api/v1/vip-plans & POST /api/v1/super-admin/vip-plans/{id}
+if (strpos($requestUri, '/api/v1/vip-plans') === 0 || strpos($requestUri, '/api/v1/super-admin/vip-plans') === 0) {
+    header('Content-Type: application/json');
+
+    if ($method === 'GET') {
+        $plans = array_values(getVipPlanMap($pdo));
+        echo json_encode(['success' => true, 'data' => $plans]);
+        exit;
+    }
+
+    if ($method === 'POST') {
+        $parts = explode('/', trim($requestUri, '/'));
+        $planId = end($parts);
+        $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+
+        $name = trim($body['name'] ?? '');
+        $badge = trim($body['badge'] ?? 'VIP PASS');
+        $price = (int)($body['price'] ?? 0);
+        $duration = trim($body['duration'] ?? '');
+        $days = (int)($body['days'] ?? 30);
+        $entries = (int)($body['entries'] ?? 1);
+
+        if ($price < 1 || $name === '' || $days < 1) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Valid plan name, price (>= ₹1), and validity days are required.']);
+            exit;
+        }
+
+        if ($pdo) {
+            $stmt = $pdo->prepare("
+                INSERT INTO `vip_plans` (`id`, `name`, `badge`, `price`, `duration`, `days`, `entries`)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                  `name` = VALUES(`name`),
+                  `badge` = VALUES(`badge`),
+                  `price` = VALUES(`price`),
+                  `duration` = VALUES(`duration`),
+                  `days` = VALUES(`days`),
+                  `entries` = VALUES(`entries`)
+            ");
+            $stmt->execute([$planId, $name, $badge, $price, $duration ?: ($days . ' Days'), $days, max(1, $entries)]);
+            echo json_encode([
+                'success' => true,
+                'message' => "Plan '{$name}' updated to ₹{$price} successfully!",
+                'data' => array_values(getVipPlanMap($pdo))
+            ]);
+            exit;
+        }
+        echo json_encode(['success' => false, 'message' => 'Database unavailable.']);
+        exit;
+    }
+}
+
+// 7.0B COUPONS GENERATION & VALIDATION API: /api/v1/coupons
+if (strpos($requestUri, '/api/v1/coupons') === 0 || strpos($requestUri, '/api/v1/super-admin/coupons') === 0) {
+    header('Content-Type: application/json');
+
+    // Validate coupon at checkout: POST /api/v1/coupons/validate
+    if ($method === 'POST' && $requestUri === '/api/v1/coupons/validate') {
+        $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+        $code = trim($body['code'] ?? '');
+        $planId = trim($body['planId'] ?? 'six-month');
+
+        $planMap = getVipPlanMap($pdo);
+        $plan = $planMap[$planId] ?? reset($planMap);
+        $originalPrice = (int)($plan['price'] ?? 299);
+
+        $result = calculateCouponDiscount($pdo, $code, $planId, $originalPrice);
+        if (!$result['valid']) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => $result['message'],
+                'originalAmount' => $originalPrice,
+                'discountAmount' => 0,
+                'finalAmount' => $originalPrice
+            ]);
+            exit;
+        }
+
+        echo json_encode([
+            'success' => true,
+            'message' => $result['message'],
+            'code' => $result['coupon']['code'],
+            'discountType' => $result['coupon']['discount_type'],
+            'discountValue' => (int)$result['coupon']['discount_value'],
+            'originalAmount' => $result['originalAmount'],
+            'discountAmount' => $result['discountAmount'],
+            'finalAmount' => $result['finalAmount']
+        ]);
+        exit;
+    }
+
+    // Toggle active status: POST /api/v1/coupons/{id}/toggle
+    if ($method === 'POST' && preg_match('#/coupons/(\d+)/toggle$#', $requestUri, $matches)) {
+        $cId = (int)$matches[1];
+        if ($pdo) {
+            $pdo->prepare("UPDATE `coupons` SET `is_active` = IF(`is_active` = 1, 0, 1) WHERE `id` = ?")->execute([$cId]);
+            echo json_encode(['success' => true, 'message' => 'Coupon status updated!']);
+            exit;
+        }
+        echo json_encode(['success' => false, 'message' => 'Database unavailable.']);
+        exit;
+    }
+
+    // Delete coupon: DELETE /api/v1/coupons/{id}
+    if ($method === 'DELETE' && preg_match('#/coupons/(\d+)$#', $requestUri, $matches)) {
+        $cId = (int)$matches[1];
+        if ($pdo) {
+            $pdo->prepare("DELETE FROM `coupons` WHERE `id` = ?")->execute([$cId]);
+            echo json_encode(['success' => true, 'message' => 'Coupon deleted!']);
+            exit;
+        }
+        echo json_encode(['success' => false, 'message' => 'Database unavailable.']);
+        exit;
+    }
+
+    // GET list of coupons (?active=1 for website users)
+    if ($method === 'GET') {
+        $activeOnly = isset($_GET['active']) && $_GET['active'] === '1';
+        $list = [];
+        if ($pdo) {
+            try {
+                if ($activeOnly) {
+                    $list = $pdo->query("SELECT `id`, `code`, `discount_type`, `discount_value`, `applicable_plan`, `description`, `is_active`, `show_on_website` FROM `coupons` WHERE `is_active` = 1 AND `show_on_website` = 1 ORDER BY `id` DESC")->fetchAll(PDO::FETCH_ASSOC);
+                } else {
+                    $list = $pdo->query("SELECT * FROM `coupons` ORDER BY `id` DESC")->fetchAll(PDO::FETCH_ASSOC);
+                }
+            } catch (\Throwable $e) {}
+        }
+        echo json_encode(['success' => true, 'data' => $list]);
+        exit;
+    }
+
+    // Create new coupon: POST /api/v1/coupons
+    if ($method === 'POST') {
+        $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+        $code = strtoupper(preg_replace('/[^A-Za-z0-9_-]/', '', trim($body['code'] ?? '')));
+        $discountType = ($body['discount_type'] ?? 'percent') === 'flat' ? 'flat' : 'percent';
+        $discountValue = (int)($body['discount_value'] ?? 0);
+        $applicablePlan = trim($body['applicable_plan'] ?? 'all') ?: 'all';
+        $description = trim($body['description'] ?? '');
+        $showOnWebsite = isset($body['show_on_website']) ? ((int)$body['show_on_website'] ? 1 : 0) : 1;
+
+        if ($code === '' || $discountValue < 1) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Valid coupon code and discount value (> 0) are required.']);
+            exit;
+        }
+        if ($discountType === 'percent' && $discountValue > 99) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'message' => 'Percentage discount must be between 1% and 99%.']);
+            exit;
+        }
+
+        if ($pdo) {
+            $stmt = $pdo->prepare("
+                INSERT INTO `coupons` (`code`, `discount_type`, `discount_value`, `applicable_plan`, `description`, `is_active`, `show_on_website`)
+                VALUES (?, ?, ?, ?, ?, 1, ?)
+                ON DUPLICATE KEY UPDATE
+                  `discount_type` = VALUES(`discount_type`),
+                  `discount_value` = VALUES(`discount_value`),
+                  `applicable_plan` = VALUES(`applicable_plan`),
+                  `description` = VALUES(`description`),
+                  `is_active` = 1,
+                  `show_on_website` = VALUES(`show_on_website`)
+            ");
+            $stmt->execute([$code, $discountType, $discountValue, $applicablePlan, $description, $showOnWebsite]);
+            echo json_encode([
+                'success' => true,
+                'message' => "Coupon '{$code}' generated and saved!",
+                'code' => $code
+            ]);
+            exit;
+        }
+        echo json_encode(['success' => false, 'message' => 'Database unavailable.']);
+        exit;
+    }
+}
+
 // 7. VIP CREATE RAZORPAY ORDER: POST /api/v1/vip/create-order
 if ($requestUri === '/api/v1/vip/create-order' && $method === 'POST') {
     header('Content-Type: application/json');
     $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
 
     $planId = trim($body['planId'] ?? 'six-month');
+    $couponCode = strtoupper(trim($body['couponCode'] ?? ''));
     $name = trim($body['name'] ?? 'VIP Customer');
     $email = trim($body['email'] ?? '');
     $phone = trim($body['phone'] ?? '');
 
-    $planMap = getVipPlanMap();
-    $plan = $planMap[$planId] ?? $planMap['six-month'];
+    $planMap = getVipPlanMap($pdo);
+    $plan = $planMap[$planId] ?? reset($planMap);
+    $originalAmount = (int)$plan['price'];
+    $discountAmount = 0;
+    $finalAmount = $originalAmount;
+
+    if ($couponCode !== '') {
+        $couponEval = calculateCouponDiscount($pdo, $couponCode, $planId, $originalAmount);
+        if (!$couponEval['valid']) {
+            http_response_code(400);
+            echo json_encode([
+                'success' => false,
+                'message' => $couponEval['message']
+            ]);
+            exit;
+        }
+        $discountAmount = $couponEval['discountAmount'];
+        $finalAmount = $couponEval['finalAmount'];
+    }
 
     $keyId = getEnvConfig('RAZORPAY_KEY_ID');
     $keySecret = getEnvConfig('RAZORPAY_KEY_SECRET');
@@ -1119,12 +1463,16 @@ if ($requestUri === '/api/v1/vip/create-order' && $method === 'POST') {
     }
 
     $orderPayload = json_encode([
-        'amount' => (int)($plan['price'] * 100),
+        'amount' => (int)($finalAmount * 100),
         'currency' => 'INR',
         'receipt' => 'osg_vip_' . time() . '_' . rand(100, 999),
         'notes' => [
             'planId' => $planId,
             'planName' => $plan['name'],
+            'originalAmount' => (string)$originalAmount,
+            'couponCode' => $couponCode,
+            'discountAmount' => (string)$discountAmount,
+            'finalAmount' => (string)$finalAmount,
             'customerName' => $name,
             'customerEmail' => $email,
             'customerPhone' => $phone
@@ -1172,6 +1520,10 @@ if ($requestUri === '/api/v1/vip/create-order' && $method === 'POST') {
         'success' => true,
         'orderId' => $rzpData['id'],
         'amount' => $rzpData['amount'],
+        'originalAmount' => $originalAmount,
+        'discountAmount' => $discountAmount,
+        'finalAmount' => $finalAmount,
+        'couponCode' => $couponCode,
         'currency' => $rzpData['currency'] ?? 'INR',
         'keyId' => $keyId,
         'planName' => $plan['name']
@@ -1188,6 +1540,7 @@ if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
     $paymentId = trim($body['razorpay_payment_id'] ?? $body['paymentId'] ?? '');
     $signature = trim($body['razorpay_signature'] ?? $body['paymentSignature'] ?? '');
     $planId = trim($body['planId'] ?? 'six-month');
+    $couponCode = strtoupper(trim($body['couponCode'] ?? ''));
     $name = trim($body['name'] ?? 'VIP Customer');
     $email = trim($body['email'] ?? 'vip@example.com');
     $phone = trim($body['phone'] ?? '+919876543210');
@@ -1213,9 +1566,24 @@ if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
         exit;
     }
 
-    $planMap = getVipPlanMap();
-    $plan = $planMap[$planId] ?? $planMap['six-month'];
+    $planMap = getVipPlanMap($pdo);
+    $plan = $planMap[$planId] ?? reset($planMap);
+    $originalPrice = (int)$plan['price'];
+    $paidAmount = $originalPrice;
+    $discountApplied = 0;
 
+    if ($couponCode !== '') {
+        $couponEval = calculateCouponDiscount($pdo, $couponCode, $planId, $originalPrice);
+        if ($couponEval['valid']) {
+            $paidAmount = $couponEval['finalAmount'];
+            $discountApplied = $couponEval['discountAmount'];
+            try {
+                $pdo->prepare("UPDATE `coupons` SET `usage_count` = `usage_count` + 1 WHERE UPPER(`code`) = ?")->execute([$couponCode]);
+            } catch (\Throwable $e) {}
+        }
+    }
+
+    $planLabel = $discountApplied > 0 ? "{$plan['name']} (Coupon {$couponCode} -₹{$discountApplied})" : $plan['name'];
     $membershipId = 'VIP-' . strtoupper(substr(md5(uniqid()), 0, 8));
     $activatedAt = date('Y-m-d H:i:s');
     $expiresAt = date('Y-m-d H:i:s', strtotime("+{$plan['days']} days"));
@@ -1231,9 +1599,9 @@ if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
             $name,
             $email,
             $phone,
-            $plan['name'],
+            $planLabel,
             $planId,
-            $plan['price'],
+            $paidAmount,
             $paymentMethod,
             $activatedAt,
             $expiresAt,
@@ -1247,7 +1615,7 @@ if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
                 (`orderId`, `customerName`, `customerEmail`, `customerPhone`, `customerCity`, `planOrItem`, `totalAmount`, `amountReceived`, `pendingAmount`, `paymentStatus`, `paymentMethod`, `orderDate`)
                 VALUES (?, ?, ?, ?, 'India', ?, ?, ?, 0.00, 'Completed', ?, ?)
             ");
-            $stmtOrd->execute([$orderId, $name, $email, $phone, $plan['name'], $plan['price'], $plan['price'], $paymentMethod, $activatedAt]);
+            $stmtOrd->execute([$orderId, $name, $email, $phone, $planLabel, $paidAmount, $paidAmount, $paymentMethod, $activatedAt]);
         } catch (\Throwable $e) {}
 
         // Promote matching registered user role to VIP Member
@@ -1272,8 +1640,8 @@ if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
         'orderId' => $orderId,
         'membership' => [
             'membershipId' => $membershipId,
-            'plan' => $plan['name'],
-            'amountPaid' => $plan['price'],
+            'plan' => $planLabel,
+            'amountPaid' => $paidAmount,
             'status' => 'active',
             'expiresAt' => $expiresAt
         ]

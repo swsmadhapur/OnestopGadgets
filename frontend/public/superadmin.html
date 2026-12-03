@@ -205,6 +205,12 @@
             <span id="nav-subs-badge"
               class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-xs font-mono">0</span>
           </button>
+          <button onclick="switchTab('coupons'); closeSaMobileMenu();" id="nav-coupons"
+            class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
+            <span class="flex items-center gap-3"><span>🎟️</span> Coupons Generation</span>
+            <span id="nav-coupons-badge"
+              class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-mono font-bold">0</span>
+          </button>
           <button onclick="switchTab('giveaway'); closeSaMobileMenu();" id="nav-giveaway"
             class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/60 transition text-left">
             <span>🎁</span> Give Away Participants
@@ -689,8 +695,33 @@
         </div>
       </section>
 
-      <!-- SECTION 4: VIP SUBSCRIPTIONS -->
+      <!-- SECTION 4: VIP SUBSCRIPTIONS & PLAN PRICING -->
       <section id="tab-subscriptions" class="hidden space-y-6">
+        <!-- 4.A Editable VIP Subscription Plans -->
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-lg font-bold text-white">VIP Subscription Plans &amp; Prices</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-500/30">Live Pricing</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Edit any VIP pass price, validity days, or giveaway entries — updates live on the website &amp; Razorpay checkout.</p>
+            </div>
+            <div class="flex items-center gap-2.5 self-start sm:self-auto">
+              <button type="button" onclick="loadVipPlans()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition">
+                🔄 Refresh Plans
+              </button>
+              <button type="button" onclick="switchTab('coupons')" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition flex items-center gap-1.5">
+                <span>🎟️</span> <span>Coupons Generation</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="sa-vip-plans-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="text-center py-8 text-slate-500 text-xs col-span-4">Loading VIP plans...</div>
+          </div>
+        </div>
+
         <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
           <div
             class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
@@ -728,6 +759,80 @@
 
           <div id="subscriptions-table-container">
             <div class="text-center py-12 text-slate-500">Loading VIP subscription records...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 4.B: COUPONS GENERATION -->
+      <section id="tab-coupons" class="hidden space-y-6">
+        <div class="bg-[#0c1220] border border-slate-800/80 rounded-2xl p-6 shadow-2xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-800">
+            <div>
+              <div class="flex items-center gap-2.5">
+                <h3 class="text-lg font-bold text-white">Coupons Generation</h3>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Live Promo Codes</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">Create discount coupons shown on the user website &amp; redeemable on the Razorpay checkout page.</p>
+            </div>
+            <button type="button" onclick="loadCoupons()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition self-start sm:self-auto">
+              🔄 Refresh Coupons
+            </button>
+          </div>
+
+          <form onsubmit="handleCreateCoupon(event)" class="p-5 rounded-2xl bg-[#070b13] border border-slate-800 space-y-4 mb-6">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <label class="text-xs font-bold text-slate-300">Coupon Code <span class="text-red-500">*</span></label>
+                  <button type="button" onclick="generateRandomCouponCode()" class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300">🎲 Auto-Generate</button>
+                </div>
+                <input type="text" id="coupon-code-input" required placeholder="e.g. VIP50" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0c1220] border border-slate-700 text-white font-mono uppercase text-sm focus:border-emerald-500 focus:outline-none">
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5">Discount Type</label>
+                <select id="coupon-type-input" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0c1220] border border-slate-700 text-white text-sm focus:border-emerald-500 focus:outline-none">
+                  <option value="percent">Percentage (% OFF)</option>
+                  <option value="flat">Flat Amount (₹ OFF)</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5">Discount Value <span class="text-red-500">*</span></label>
+                <input type="number" id="coupon-value-input" required min="1" placeholder="e.g. 20 or 50" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0c1220] border border-slate-700 text-white text-sm focus:border-emerald-500 focus:outline-none">
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-300 mb-1.5">Applicable VIP Plan</label>
+                <select id="coupon-plan-input" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0c1220] border border-slate-700 text-white text-sm focus:border-emerald-500 focus:outline-none">
+                  <option value="all">All VIP Plans</option>
+                  <option value="one-month">1 Month VIP</option>
+                  <option value="three-month">3 Months VIP</option>
+                  <option value="six-month">6 Months VIP</option>
+                  <option value="annual">1 Year VIP</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-300 mb-1.5">Offer Description (Shown to Users)</label>
+                <input type="text" id="coupon-desc-input" placeholder="e.g. Special Festive VIP Offer — Save instantly at checkout" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0c1220] border border-slate-700 text-white text-xs focus:border-emerald-500 focus:outline-none">
+              </div>
+              <div class="flex items-center justify-between sm:justify-end gap-3">
+                <label class="flex items-center gap-2 text-xs text-slate-300 font-semibold cursor-pointer">
+                  <input type="checkbox" id="coupon-visible-input" checked class="w-4 h-4 accent-emerald-500 rounded">
+                  <span>Show on Website</span>
+                </label>
+                <button type="submit" id="coupon-create-btn" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs shadow-lg shadow-emerald-600/25 transition whitespace-nowrap">
+                  🎟️ Generate Coupon
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div id="sa-coupons-table-container">
+            <div class="text-center py-10 text-slate-500 text-sm">Loading coupons...</div>
           </div>
         </div>
       </section>
@@ -1056,7 +1161,62 @@
         </div>
       </div>
 
-      <!-- Toast Notification Container -->
+      <!-- EDIT VIP SUBSCRIPTION PLAN MODAL -->
+  <div id="sa-edit-plan-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="bg-[#0d1527] border border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold text-sm">👑</span>
+          <div>
+            <h3 class="text-base font-bold text-white">Edit VIP Plan Pricing</h3>
+            <p class="text-xs text-slate-400">Changes update the website &amp; Razorpay checkout live</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeEditPlanModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+
+      <form onsubmit="handleSaveVipPlan(event)" class="p-6 space-y-4">
+        <input type="hidden" id="edit-plan-id">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Plan Name <span class="text-red-500">*</span></label>
+            <input type="text" id="edit-plan-name" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-amber-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Badge Label</label>
+            <input type="text" id="edit-plan-badge" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-amber-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Price (₹) <span class="text-red-500">*</span></label>
+            <input type="number" id="edit-plan-price" required min="1" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-amber-300 font-bold text-sm focus:border-amber-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Validity Days <span class="text-red-500">*</span></label>
+            <input type="number" id="edit-plan-days" required min="1" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-amber-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-300 mb-1">Giveaway Entries</label>
+            <input type="number" id="edit-plan-entries" required min="1" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-amber-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-300 mb-1">Duration Text</label>
+          <input type="text" id="edit-plan-duration" placeholder="e.g. 30 Days" class="w-full px-3.5 py-2.5 rounded-xl bg-[#070b13] border border-slate-700 text-white text-sm focus:border-amber-500 focus:outline-none">
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-3">
+          <button type="button" onclick="closeEditPlanModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Cancel</button>
+          <button type="submit" id="edit-plan-save-btn" class="px-5 py-2 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-900 shadow-lg transition">Save Plan Price</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
       <div id="sa-toast-container"></div>
 
       <script>
@@ -1260,6 +1420,8 @@
           document.getElementById('sa-dashboard-view').classList.remove('hidden');
           loadSubmissions();
           loadProducts();
+          loadVipPlans();
+          loadCoupons();
           loadSubscriptions();
           loadOrdersAndRevenue();
           loadGiveawayProducts();
@@ -1285,7 +1447,7 @@
 
         function switchTab(tabId) {
           currentTab = tabId;
-          const tabs = ['overview', 'add-product', 'products', 'orders', 'submissions', 'subscriptions', 'giveaway', 'users'];
+          const tabs = ['overview', 'add-product', 'products', 'orders', 'submissions', 'subscriptions', 'coupons', 'giveaway', 'users'];
           tabs.forEach(t => {
             const el = document.getElementById('tab-' + t);
             const nav = document.getElementById('nav-' + t);
@@ -1304,7 +1466,11 @@
           if (tabId === 'submissions') loadSubmissions();
           if (tabId === 'products') loadProducts();
           if (tabId === 'orders') loadOrdersAndRevenue();
-          if (tabId === 'subscriptions') loadSubscriptions();
+          if (tabId === 'subscriptions') {
+            loadVipPlans();
+            loadSubscriptions();
+          }
+          if (tabId === 'coupons') loadCoupons();
           if (tabId === 'giveaway') {
             loadGiveawayProducts();
             loadGiveawayParticipants();
@@ -1927,6 +2093,224 @@
         }
 
         let allSubscriptions = [];
+        let cachedVipPlans = [];
+        let cachedCoupons = [];
+
+        // --- 3.0 VIP PLANS PRICING EDITOR & COUPONS GENERATION ---
+        async function loadVipPlans() {
+          const container = document.getElementById('sa-vip-plans-cards');
+          try {
+            const res = await fetch('/api/v1/vip-plans');
+            const data = await res.json();
+            cachedVipPlans = Array.isArray(data.data) ? data.data : [];
+
+            if (container) {
+              container.innerHTML = cachedVipPlans.map(p => `
+                <div class="p-4 rounded-xl bg-[#070b13] border border-slate-800 hover:border-amber-500/40 transition flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/30 uppercase">${p.badge || 'VIP PASS'}</span>
+                      <span class="text-[11px] text-slate-400 font-mono">${p.days}d</span>
+                    </div>
+                    <h4 class="font-bold text-white text-sm">${p.name}</h4>
+                    <div class="text-2xl font-black text-amber-400 mt-1">₹${p.price}</div>
+                    <div class="text-[11px] text-slate-400 mt-1">${p.duration} • 🎁 ${p.entries} Giveaway ${p.entries > 1 ? 'entries' : 'entry'}</div>
+                  </div>
+                  <button type="button" onclick="openEditPlanModal('${p.id}')" class="mt-4 w-full py-2 px-3 rounded-lg text-xs font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition">
+                    ✏️ Edit Price
+                  </button>
+                </div>
+              `).join('') || '<div class="text-center py-6 text-slate-500 text-xs col-span-4">No plans found.</div>';
+            }
+
+            if (cachedVipPlans.length > 0) {
+              const prices = cachedVipPlans.map(p => Number(p.price));
+              const minP = Math.min(...prices);
+              const maxP = Math.max(...prices);
+              const overviewSub = document.querySelector('#stat-subs-count + div');
+              if (overviewSub) overviewSub.innerText = `Across 4 Tiers (₹${minP} - ₹${maxP})`;
+            }
+            renderSubscriptionsTable();
+          } catch (e) {
+            if (container) container.innerHTML = '<div class="text-center py-6 text-red-400 text-xs col-span-4">Failed to load plans.</div>';
+          }
+        }
+
+        function openEditPlanModal(planId) {
+          const p = cachedVipPlans.find(item => item.id === planId);
+          if (!p) return;
+          document.getElementById('edit-plan-id').value = p.id;
+          document.getElementById('edit-plan-name').value = p.name;
+          document.getElementById('edit-plan-badge').value = p.badge || '';
+          document.getElementById('edit-plan-price').value = p.price;
+          document.getElementById('edit-plan-days').value = p.days;
+          document.getElementById('edit-plan-entries').value = p.entries;
+          document.getElementById('edit-plan-duration').value = p.duration || '';
+          document.getElementById('sa-edit-plan-modal').classList.remove('hidden');
+        }
+
+        function closeEditPlanModal() {
+          document.getElementById('sa-edit-plan-modal').classList.add('hidden');
+        }
+
+        async function handleSaveVipPlan(e) {
+          e.preventDefault();
+          const id = document.getElementById('edit-plan-id').value;
+          const payload = {
+            name: document.getElementById('edit-plan-name').value.trim(),
+            badge: document.getElementById('edit-plan-badge').value.trim(),
+            price: Number(document.getElementById('edit-plan-price').value),
+            days: Number(document.getElementById('edit-plan-days').value),
+            entries: Number(document.getElementById('edit-plan-entries').value),
+            duration: document.getElementById('edit-plan-duration').value.trim()
+          };
+          const btn = document.getElementById('edit-plan-save-btn');
+          btn.disabled = true;
+          btn.innerText = 'Saving...';
+          try {
+            const res = await fetch(`/api/v1/super-admin/vip-plans/${encodeURIComponent(id)}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.success) {
+              showToast('✓ ' + data.message, 'success');
+              closeEditPlanModal();
+              await loadVipPlans();
+            } else {
+              showToast(data.message || 'Error saving plan price.', 'error');
+            }
+          } catch (err) {
+            showToast('Network error saving plan.', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.innerText = 'Save Plan Price';
+          }
+        }
+
+        function generateRandomCouponCode() {
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          let code = 'OSG';
+          for (let i = 0; i < 5; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+          document.getElementById('coupon-code-input').value = code;
+        }
+
+        async function loadCoupons() {
+          const container = document.getElementById('sa-coupons-table-container');
+          try {
+            const res = await fetch('/api/v1/coupons');
+            const data = await res.json();
+            cachedCoupons = Array.isArray(data.data) ? data.data : [];
+            const badge = document.getElementById('nav-coupons-badge');
+            if (badge) badge.innerText = cachedCoupons.filter(c => c.is_active == 1).length;
+
+            if (!container) return;
+            if (cachedCoupons.length === 0) {
+              container.innerHTML = '<div class="text-center py-10 text-slate-500 text-sm">No coupons generated yet. Use the form above to generate a promo coupon!</div>';
+              return;
+            }
+
+            container.innerHTML = `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-300">
+                  <thead class="text-xs uppercase text-slate-500 border-b border-slate-800 bg-[#070b13]/60">
+                    <tr>
+                      <th class="py-3 px-4">Coupon Code</th>
+                      <th class="py-3 px-4">Discount</th>
+                      <th class="py-3 px-4">Plan</th>
+                      <th class="py-3 px-4">Website Visibility</th>
+                      <th class="py-3 px-4">Used</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800">
+                    ${cachedCoupons.map(c => `
+                      <tr class="hover:bg-slate-800/30 transition">
+                        <td class="py-3.5 px-4 font-mono font-black text-emerald-400">${c.code}</td>
+                        <td class="py-3.5 px-4 font-bold text-white">${c.discount_type === 'flat' ? ('₹' + c.discount_value + ' OFF') : (c.discount_value + '% OFF')}</td>
+                        <td class="py-3.5 px-4 text-xs text-slate-300">${c.applicable_plan === 'all' ? 'All VIP Plans' : c.applicable_plan}</td>
+                        <td class="py-3.5 px-4 text-xs">${c.show_on_website == 1 ? '<span class="text-blue-400 font-bold">● Shown to Users</span>' : '<span class="text-slate-500">Hidden</span>'}</td>
+                        <td class="py-3.5 px-4 font-mono text-xs text-amber-300">${c.usage_count || 0}x</td>
+                        <td class="py-3.5 px-4">
+                          <span class="px-2 py-0.5 rounded text-[11px] font-bold ${c.is_active == 1 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-slate-700/50 text-slate-400'}">
+                            ${c.is_active == 1 ? 'Active' : 'Paused'}
+                          </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right whitespace-nowrap space-x-2">
+                          <button type="button" onclick="toggleCouponStatus(${c.id})" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition">${c.is_active == 1 ? 'Pause' : 'Activate'}</button>
+                          <button type="button" onclick="deleteCoupon(${c.id}, '${c.code}')" class="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 text-xs font-bold text-red-400 transition">Delete</button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `;
+          } catch (e) {
+            if (container) container.innerHTML = '<div class="text-center py-10 text-red-400 text-sm">Failed to load coupons.</div>';
+          }
+        }
+
+        async function handleCreateCoupon(e) {
+          e.preventDefault();
+          const btn = document.getElementById('coupon-create-btn');
+          const payload = {
+            code: document.getElementById('coupon-code-input').value.trim().toUpperCase(),
+            discount_type: document.getElementById('coupon-type-input').value,
+            discount_value: Number(document.getElementById('coupon-value-input').value),
+            applicable_plan: document.getElementById('coupon-plan-input').value,
+            description: document.getElementById('coupon-desc-input').value.trim(),
+            show_on_website: document.getElementById('coupon-visible-input').checked ? 1 : 0
+          };
+          btn.disabled = true;
+          btn.innerText = 'Generating...';
+          try {
+            const res = await fetch('/api/v1/coupons', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (data.success) {
+              showToast('🎟️ ' + data.message, 'success');
+              document.getElementById('coupon-code-input').value = '';
+              document.getElementById('coupon-value-input').value = '';
+              document.getElementById('coupon-desc-input').value = '';
+              await loadCoupons();
+            } else {
+              showToast(data.message || 'Error generating coupon.', 'error');
+            }
+          } catch (err) {
+            showToast('Network error generating coupon.', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.innerText = '🎟️ Generate Coupon';
+          }
+        }
+
+        async function toggleCouponStatus(id) {
+          try {
+            const res = await fetch(`/api/v1/coupons/${id}/toggle`, { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+              showToast('✓ ' + data.message, 'success');
+              await loadCoupons();
+            }
+          } catch (e) {}
+        }
+
+        async function deleteCoupon(id, code) {
+          try {
+            const res = await fetch(`/api/v1/coupons/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.success) {
+              showToast(`✓ Coupon '${code}' deleted.`, 'success');
+              await loadCoupons();
+            }
+          } catch (e) {}
+        }
 
         // --- 3. VIP SUBSCRIPTIONS ---
         async function loadSubscriptions() {
@@ -1964,11 +2348,16 @@
           const btn6M = document.querySelector('.plan-btn[data-plan="six-month"]');
           const btn1Y = document.querySelector('.plan-btn[data-plan="annual"]');
 
+          const p1m = cachedVipPlans.find(p => p.id === 'one-month')?.price ?? 99;
+          const p3m = cachedVipPlans.find(p => p.id === 'three-month')?.price ?? 199;
+          const p6m = cachedVipPlans.find(p => p.id === 'six-month')?.price ?? 299;
+          const p1y = cachedVipPlans.find(p => p.id === 'annual')?.price ?? 399;
+
           if (btnAll) btnAll.innerHTML = `All Plans (${countAll})`;
-          if (btn1M) btn1M.innerHTML = `1 Month (₹99) <span class="ml-1 opacity-75">(${count1M})</span>`;
-          if (btn3M) btn3M.innerHTML = `3 Months (₹199) <span class="ml-1 opacity-75">(${count3M})</span>`;
-          if (btn6M) btn6M.innerHTML = `6 Months (₹299) <span class="ml-1 opacity-75">(${count6M})</span>`;
-          if (btn1Y) btn1Y.innerHTML = `1 Year (₹399) <span class="ml-1 opacity-75">(${count1Y})</span>`;
+          if (btn1M) btn1M.innerHTML = `1 Month (₹${p1m}) <span class="ml-1 opacity-75">(${count1M})</span>`;
+          if (btn3M) btn3M.innerHTML = `3 Months (₹${p3m}) <span class="ml-1 opacity-75">(${count3M})</span>`;
+          if (btn6M) btn6M.innerHTML = `6 Months (₹${p6m}) <span class="ml-1 opacity-75">(${count6M})</span>`;
+          if (btn1Y) btn1Y.innerHTML = `1 Year (₹${p1y}) <span class="ml-1 opacity-75">(${count1Y})</span>`;
 
           // Filter by current active plan
           let subs = allSubscriptions;

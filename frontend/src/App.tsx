@@ -50,6 +50,34 @@ export default function App() {
   const [paymentSuccess, setPaymentSuccess] = useState(false);
   const [isProcessingPayment, setIsProcessingPayment] = useState(false);
   const [paymentError, setPaymentError] = useState('');
+
+  const DEFAULT_VIP_PLANS = [
+    { id: 'one-month', name: '1 Month VIP', badge: 'Starter Plan', price: 99, duration: '30 Days', days: 30, entries: 1 },
+    { id: 'three-month', name: '3 Months VIP', badge: 'Value Pass', price: 199, duration: '90 Days', days: 90, entries: 2 },
+    { id: 'six-month', name: '6 Months VIP', badge: 'Best Seller', price: 299, duration: '6 Calendar Months', days: 180, entries: 3 },
+    { id: 'annual', name: '1 Year VIP', badge: 'Maximum Value', price: 399, duration: '12 Calendar Months', days: 365, entries: 5 },
+  ];
+  const [vipPlans, setVipPlans] = useState(DEFAULT_VIP_PLANS);
+  const [publicCoupons, setPublicCoupons] = useState<Array<{
+    id: number;
+    code: string;
+    discount_type: 'percent' | 'flat';
+    discount_value: number;
+    applicable_plan: string;
+    description?: string;
+  }>>([]);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    discountAmount: number;
+    finalAmount: number;
+    originalAmount: number;
+    discountType: string;
+    discountValue: number;
+  } | null>(null);
+  const [couponStatusMsg, setCouponStatusMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [isValidatingCoupon, setIsValidatingCoupon] = useState(false);
+  const [preselectedCouponCode, setPreselectedCouponCode] = useState('');
   const [activeMembership, setActiveMembership] = useState<{
     membershipId: string;
     plan: string;
@@ -431,17 +459,155 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [showVipPopup]);
 
+  // Fetch live editable VIP plans & public coupons from SuperAdmin API
+  useEffect(() => {
+    const fetchPlansAndCoupons = () => {
+      fetch('/api/v1/vip-plans')
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.success && Array.isArray(data.data) && data.data.length > 0) {
+            setVipPlans(
+              data.data.map((p: any) => ({
+                id: p.id,
+                name: p.name,
+                badge: p.badge || 'VIP PASS',
+                price: Number(p.price) || 99,
+                duration: p.duration || `${p.days || 30} Days`,
+                days: Number(p.days) || 30,
+                entries: Number(p.entries) || 1
+              }))
+            );
+          }
+        })
+        .catch(() => {});
+
+      fetch('/api/v1/coupons?active=1')
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.success && Array.isArray(data.data)) {
+            setPublicCoupons(data.data);
+          }
+        })
+        .catch(() => {});
+    };
+    fetchPlansAndCoupons();
+    window.addEventListener('focus', fetchPlansAndCoupons);
+    return () => window.removeEventListener('focus', fetchPlansAndCoupons);
+  }, [currentScreen]);
+
+  const getPlan = (id: 'one-month' | 'three-month' | 'six-month' | 'annual') => {
+    return vipPlans.find(p => p.id === id) || DEFAULT_VIP_PLANS.find(p => p.id === id)!;
+  };
+
+  const applyCouponCode = async (rawCode?: string, planIdOverride?: string) => {
+    const targetPlanId = planIdOverride || purchasingPlan?.id;
+    const code = (rawCode !== undefined ? rawCode : couponInput).trim().toUpperCase();
+    if (!code || !targetPlanId) return;
+
+    setCouponInput(code);
+    setIsValidatingCoupon(true);
+    setCouponStatusMsg(null);
+    try {
+      const res = await fetch('/api/v1/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, planId: targetPlanId })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        setAppliedCoupon({
+          code: data.code,
+          discountAmount: Number(data.discountAmount),
+          finalAmount: Number(data.finalAmount),
+          originalAmount: Number(data.originalAmount),
+          discountType: data.discountType,
+          discountValue: Number(data.discountValue)
+        });
+        setCouponStatusMsg({ type: 'success', text: data.message || `Coupon ${data.code} applied!` });
+      } else {
+        setAppliedCoupon(null);
+        setCouponStatusMsg({ type: 'error', text: data.message || 'Invalid coupon code.' });
+      }
+    } catch {
+      setAppliedCoupon(null);
+      setCouponStatusMsg({ type: 'error', text: 'Unable to validate coupon right now.' });
+    } finally {
+      setIsValidatingCoupon(false);
+    }
+  };
+
+  const removeAppliedCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput('');
+    setCouponStatusMsg(null);
+  };
+
   const handleOpenPayment = (planId: 'one-month' | 'three-month' | 'six-month' | 'annual' | string, planName: string, price: string, numericPrice: number, duration: string, days: number, entries: number) => {
     setPurchasingPlan({ id: planId, name: planName, price, numericPrice, duration, days, entries });
     setCheckoutStep('register');
     setPaymentSuccess(false);
     setIsProcessingPayment(false);
     setPaymentError('');
+    setAppliedCoupon(null);
+    setCouponStatusMsg(null);
+    setCouponInput(preselectedCouponCode || '');
+    if (preselectedCouponCode) {
+      applyCouponCode(preselectedCouponCode, planId);
+    }
     if (loggedInUser) {
       if (!custName && loggedInUser.username) setCustName(loggedInUser.username);
       if (!custEmail && loggedInUser.email) setCustEmail(loggedInUser.email);
       if (!custPhone && loggedInUser.phone) setCustPhone(loggedInUser.phone);
     }
+  };
+
+  const renderAvailableCouponsBanner = () => {
+    if (publicCoupons.length === 0) return null;
+    return (
+      <div className="max-w-4xl mx-auto p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-amber-50 to-rose-50 border border-amber-300/80 shadow-sm text-left">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div className="flex items-center gap-2 text-xs font-black text-slate-900 uppercase tracking-wider">
+            <span>🎟️</span>
+            <span>Active VIP Discount Coupons (Click to Copy &amp; Auto-Apply at Checkout)</span>
+          </div>
+          {preselectedCouponCode && (
+            <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+              ✓ {preselectedCouponCode} selected!
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {publicCoupons.map(c => {
+            const discountText = c.discount_type === 'flat' ? `₹${c.discount_value} OFF` : `${c.discount_value}% OFF`;
+            const isSelected = preselectedCouponCode === c.code;
+            return (
+              <button
+                type="button"
+                key={c.id}
+                onClick={() => {
+                  setPreselectedCouponCode(c.code);
+                  setCouponInput(c.code);
+                  if (navigator.clipboard) navigator.clipboard.writeText(c.code).catch(() => {});
+                }}
+                className={`px-3 py-1.5 rounded-xl border text-xs font-bold transition flex items-center gap-2 shadow-xs ${
+                  isSelected
+                    ? 'bg-emerald-600 text-white border-emerald-700'
+                    : 'bg-white text-slate-900 border-amber-300 hover:border-[#E50914]'
+                }`}
+              >
+                <span className="font-mono font-black tracking-wide">{c.code}</span>
+                <span className={`px-1.5 py-0.5 rounded text-[10px] font-black ${isSelected ? 'bg-white/20 text-white' : 'bg-red-100 text-[#E50914]'}`}>
+                  {discountText}
+                </span>
+                {c.applicable_plan && c.applicable_plan !== 'all' && (
+                  <span className="text-[10px] opacity-75">({c.applicable_plan})</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
   };
 
   const handleLuckyDipSubmit = (e: React.FormEvent) => {
@@ -553,12 +719,14 @@ export default function App() {
         return;
       }
 
-      // 1. Create live Razorpay Order on Hostinger PHP server
+      // 1. Create live Razorpay Order on Hostinger PHP server (with optional applied coupon)
+      const activeCouponCode = appliedCoupon?.code || '';
       const orderRes = await fetch('/api/v1/vip/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           planId: purchasingPlan.id,
+          couponCode: activeCouponCode,
           name: custName,
           email: custEmail,
           phone: custPhone
@@ -572,13 +740,17 @@ export default function App() {
         return;
       }
 
+      const paidRupees = Number(orderData.finalAmount ?? Math.round((Number(orderData.amount) || purchasingPlan.numericPrice * 100) / 100));
+
       // 2. Open official Razorpay Checkout popup
       const rzp = new window.Razorpay({
         key: orderData.keyId,
         amount: orderData.amount,
         currency: orderData.currency || 'INR',
         name: 'One Stop Gadgets',
-        description: `${purchasingPlan.name} (${purchasingPlan.duration})`,
+        description: activeCouponCode
+          ? `${purchasingPlan.name} (${purchasingPlan.duration}) • Coupon: ${activeCouponCode}`
+          : `${purchasingPlan.name} (${purchasingPlan.duration})`,
         image: '/logo.jpg',
         order_id: orderData.orderId,
         prefill: {
@@ -588,7 +760,8 @@ export default function App() {
         },
         notes: {
           planId: purchasingPlan.id,
-          planName: purchasingPlan.name
+          planName: purchasingPlan.name,
+          couponCode: activeCouponCode
         },
         theme: {
           color: '#E50914'
@@ -612,6 +785,7 @@ export default function App() {
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
                 planId: purchasingPlan.id,
+                couponCode: activeCouponCode,
                 name: custName,
                 email: custEmail,
                 phone: custPhone,
@@ -632,11 +806,12 @@ export default function App() {
 
             const now = new Date();
             const expiry = new Date(now.getTime() + purchasingPlan.days * 24 * 60 * 60 * 1000);
+            const verifiedAmount = Number(verifyData.membership?.amountPaid ?? paidRupees);
 
             setActiveMembership({
               membershipId: verifyData.membership?.membershipId || 'VIP-' + Math.floor(100000 + Math.random() * 900000),
-              plan: purchasingPlan.name,
-              amountPaid: purchasingPlan.numericPrice,
+              plan: verifyData.membership?.plan || purchasingPlan.name,
+              amountPaid: verifiedAmount,
               activatedAt: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
               expiresAt: expiry.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
               paymentId: response.razorpay_payment_id,
@@ -647,8 +822,8 @@ export default function App() {
             setPaymentHistory(prev => [
               {
                 id: response.razorpay_payment_id,
-                plan: purchasingPlan.name,
-                amount: purchasingPlan.price,
+                plan: verifyData.membership?.plan || purchasingPlan.name,
+                amount: `₹${verifiedAmount}`,
                 date: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
                 method: 'Razorpay Live',
                 status: 'Success (Verified)'
@@ -920,148 +1095,158 @@ export default function App() {
               </p>
             </div>
 
+            {renderAvailableCouponsBanner()}
+
             {/* 4 VIP Packages Cards Grid in Popup */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-left items-stretch">
-              
-              {/* 1. One Month VIP – ₹99 */}
-              <div
-                style={{ background: 'linear-gradient(145deg, #400B19 0%, #7A0C1A 50%, #DC1F32 100%)' }}
-                className="rounded-2xl p-4 sm:p-5 border border-[#D4AF37]/40 shadow-lg text-white flex flex-col justify-between relative group hover:border-[#D4AF37] transition"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase text-[#D4AF37] bg-black/40 px-2 py-0.5 rounded border border-[#D4AF37]/30">Starter</span>
-                    <span className="text-lg">⭐</span>
-                  </div>
-                  <div>
-                    <h3 className="font-extrabold text-base text-white">1 Month VIP</h3>
-                    <div className="text-2xl font-black text-white mt-1">₹99 <span className="text-xs font-normal text-rose-200">/ mo</span></div>
-                    <div className="text-[10px] text-amber-300 font-semibold">30 Days Membership</div>
-                  </div>
-                  <ul className="space-y-1.5 pt-2 border-t border-white/10 text-xs text-white/95">
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Access to premium gadget deals</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Exclusive VIP discounts</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Instant deal notifications</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>1 Giveaway entry</strong> / draw</li>
-                  </ul>
-                </div>
-                <button
-                  onClick={() => {
-                    setShowVipPopup(false);
-                    setPopupDismissed(true);
-                    handleOpenPayment('one-month', '1 Month VIP', '₹99', 99, '30 Days', 30, 1);
-                  }}
-                  className="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow transition"
-                >
-                  Get 1-Month Pass
-                </button>
-              </div>
+              {(() => {
+                const p1 = getPlan('one-month');
+                const p3 = getPlan('three-month');
+                const p6 = getPlan('six-month');
+                const p1y = getPlan('annual');
+                return (
+                  <>
+                    {/* 1. One Month VIP */}
+                    <div
+                      style={{ background: 'linear-gradient(145deg, #400B19 0%, #7A0C1A 50%, #DC1F32 100%)' }}
+                      className="rounded-2xl p-4 sm:p-5 border border-[#D4AF37]/40 shadow-lg text-white flex flex-col justify-between relative group hover:border-[#D4AF37] transition"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase text-[#D4AF37] bg-black/40 px-2 py-0.5 rounded border border-[#D4AF37]/30">{p1.badge}</span>
+                          <span className="text-lg">⭐</span>
+                        </div>
+                        <div>
+                          <h3 className="font-extrabold text-base text-white">{p1.name}</h3>
+                          <div className="text-2xl font-black text-white mt-1">₹{p1.price} <span className="text-xs font-normal text-rose-200">/ mo</span></div>
+                          <div className="text-[10px] text-amber-300 font-semibold">{p1.days} Days Membership</div>
+                        </div>
+                        <ul className="space-y-1.5 pt-2 border-t border-white/10 text-xs text-white/95">
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Access to premium gadget deals</li>
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Exclusive VIP discounts</li>
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Instant deal notifications</li>
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>{p1.entries} Giveaway {p1.entries > 1 ? 'entries' : 'entry'}</strong> / draw</li>
+                        </ul>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setShowVipPopup(false);
+                          setPopupDismissed(true);
+                          handleOpenPayment(p1.id, p1.name, `₹${p1.price}`, p1.price, p1.duration, p1.days, p1.entries);
+                        }}
+                        className="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow transition"
+                      >
+                        Get 1-Month Pass
+                      </button>
+                    </div>
 
-              {/* 2. 3 Months VIP – ₹199 */}
-              <div
-                style={{ background: 'linear-gradient(145deg, #450B18 0%, #850E1D 50%, #DC1F32 100%)' }}
-                className="rounded-2xl p-4 sm:p-5 border border-[#D4AF37]/50 shadow-lg text-white flex flex-col justify-between relative group hover:border-[#D4AF37] transition"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase text-[#D4AF37] bg-black/40 px-2 py-0.5 rounded border border-[#D4AF37]/30">Value Pass</span>
-                    <span className="text-lg">🔥</span>
-                  </div>
-                  <div>
-                    <h3 className="font-extrabold text-base text-white">3 Months VIP</h3>
-                    <div className="text-2xl font-black text-white mt-1">₹199 <span className="text-xs font-normal text-rose-200">/ 3 mo</span></div>
-                    <div className="text-[10px] text-amber-300 font-semibold">90 Days • ~₹66/mo</div>
-                  </div>
-                  <ul className="space-y-1.5 pt-2 border-t border-white/10 text-xs text-white/95">
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Everything in 1 Month VIP</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>2 Giveaway entries</strong> / draw</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Early access to flash drops</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Secret partner vouchers</li>
-                  </ul>
-                </div>
-                <button
-                  onClick={() => {
-                    setShowVipPopup(false);
-                    setPopupDismissed(true);
-                    handleOpenPayment('three-month', '3 Months VIP', '₹199', 199, '90 Days', 90, 2);
-                  }}
-                  className="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow transition"
-                >
-                  Get 3-Month Pass
-                </button>
-              </div>
+                    {/* 2. 3 Months VIP */}
+                    <div
+                      style={{ background: 'linear-gradient(145deg, #450B18 0%, #850E1D 50%, #DC1F32 100%)' }}
+                      className="rounded-2xl p-4 sm:p-5 border border-[#D4AF37]/50 shadow-lg text-white flex flex-col justify-between relative group hover:border-[#D4AF37] transition"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase text-[#D4AF37] bg-black/40 px-2 py-0.5 rounded border border-[#D4AF37]/30">{p3.badge}</span>
+                          <span className="text-lg">🔥</span>
+                        </div>
+                        <div>
+                          <h3 className="font-extrabold text-base text-white">{p3.name}</h3>
+                          <div className="text-2xl font-black text-white mt-1">₹{p3.price} <span className="text-xs font-normal text-rose-200">/ 3 mo</span></div>
+                          <div className="text-[10px] text-amber-300 font-semibold">{p3.days} Days • ~₹{Math.round(p3.price / 3)}/mo</div>
+                        </div>
+                        <ul className="space-y-1.5 pt-2 border-t border-white/10 text-xs text-white/95">
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Everything in 1 Month VIP</li>
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>{p3.entries} Giveaway entries</strong> / draw</li>
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Early access to flash drops</li>
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Secret partner vouchers</li>
+                        </ul>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setShowVipPopup(false);
+                          setPopupDismissed(true);
+                          handleOpenPayment(p3.id, p3.name, `₹${p3.price}`, p3.price, p3.duration, p3.days, p3.entries);
+                        }}
+                        className="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow transition"
+                      >
+                        Get 3-Month Pass
+                      </button>
+                    </div>
 
-              {/* 3. 6 Months VIP – ₹299 (MOST POPULAR) */}
-              <div
-                style={{ background: 'linear-gradient(145deg, #500917 0%, #9E1020 40%, #DC1F32 80%, #D4AF37 120%)' }}
-                className="rounded-2xl p-4 sm:p-5 border-2 border-[#D4AF37] shadow-[0_8px_30px_rgba(212,175,55,0.4)] text-white flex flex-col justify-between relative group transform lg:-translate-y-1.5"
-              >
-                <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#D4AF37] via-amber-200 to-[#D4AF37] text-[#400B19] text-[9px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider shadow whitespace-nowrap">
-                  ★ MOST POPULAR • BEST SELLER ★
-                </span>
-                <div className="space-y-3 pt-1">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase text-[#400B19] bg-[#D4AF37] px-2 py-0.5 rounded">Best Seller</span>
-                    <span className="text-lg">👑</span>
-                  </div>
-                  <div>
-                    <h3 className="font-extrabold text-base text-white">6 Months VIP</h3>
-                    <div className="text-2xl font-black text-amber-200 mt-1">₹299 <span className="text-xs font-normal text-rose-200">/ 6 mo</span></div>
-                    <div className="text-[10px] text-amber-300 font-semibold">180 Days • ~₹50/mo</div>
-                  </div>
-                  <ul className="space-y-1.5 pt-2 border-t border-white/15 text-xs text-white">
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Everything in 3 Months VIP</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>3 Giveaway entries</strong> / draw</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Priority Telegram concierge</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Exclusive VIP vouchers &amp; alerts</li>
-                  </ul>
-                </div>
-                <button
-                  onClick={() => {
-                    setShowVipPopup(false);
-                    setPopupDismissed(true);
-                    handleOpenPayment('six-month', '6 Months VIP (Best Seller)', '₹299', 299, '6 Calendar Months', 180, 3);
-                  }}
-                  className="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] via-amber-300 to-[#D4AF37] text-[#350C12] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition"
-                >
-                  Get 6-Month Pass
-                </button>
-              </div>
+                    {/* 3. 6 Months VIP (MOST POPULAR) */}
+                    <div
+                      style={{ background: 'linear-gradient(145deg, #500917 0%, #9E1020 40%, #DC1F32 80%, #D4AF37 120%)' }}
+                      className="rounded-2xl p-4 sm:p-5 border-2 border-[#D4AF37] shadow-[0_8px_30px_rgba(212,175,55,0.4)] text-white flex flex-col justify-between relative group transform lg:-translate-y-1.5"
+                    >
+                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#D4AF37] via-amber-200 to-[#D4AF37] text-[#400B19] text-[9px] font-black px-3 py-0.5 rounded-full uppercase tracking-wider shadow whitespace-nowrap">
+                        ★ MOST POPULAR • BEST SELLER ★
+                      </span>
+                      <div className="space-y-3 pt-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase text-[#400B19] bg-[#D4AF37] px-2 py-0.5 rounded">{p6.badge}</span>
+                          <span className="text-lg">👑</span>
+                        </div>
+                        <div>
+                          <h3 className="font-extrabold text-base text-white">{p6.name}</h3>
+                          <div className="text-2xl font-black text-amber-200 mt-1">₹{p6.price} <span className="text-xs font-normal text-rose-200">/ 6 mo</span></div>
+                          <div className="text-[10px] text-amber-300 font-semibold">{p6.days} Days • ~₹{Math.round(p6.price / 6)}/mo</div>
+                        </div>
+                        <ul className="space-y-1.5 pt-2 border-t border-white/15 text-xs text-white">
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Everything in 3 Months VIP</li>
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>{p6.entries} Giveaway entries</strong> / draw</li>
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Priority Telegram concierge</li>
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Exclusive VIP vouchers &amp; alerts</li>
+                        </ul>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setShowVipPopup(false);
+                          setPopupDismissed(true);
+                          handleOpenPayment(p6.id, `${p6.name} (Best Seller)`, `₹${p6.price}`, p6.price, p6.duration, p6.days, p6.entries);
+                        }}
+                        className="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] via-amber-300 to-[#D4AF37] text-[#350C12] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition"
+                      >
+                        Get 6-Month Pass
+                      </button>
+                    </div>
 
-              {/* 4. 1 Year VIP – ₹399 (MAXIMUM VALUE) */}
-              <div
-                style={{ background: 'linear-gradient(145deg, #400B19 0%, #6B0E1B 45%, #DC1F32 85%, #8A6D1C 100%)' }}
-                className="rounded-2xl p-4 sm:p-5 border border-[#D4AF37]/50 shadow-lg text-white flex flex-col justify-between relative group hover:border-[#D4AF37] transition"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase text-[#D4AF37] bg-black/40 px-2 py-0.5 rounded border border-[#D4AF37]/30">Maximum Value</span>
-                    <span className="text-lg">💎</span>
-                  </div>
-                  <div>
-                    <h3 className="font-extrabold text-base text-white">1 Year VIP</h3>
-                    <div className="text-2xl font-black text-white mt-1">₹399 <span className="text-xs font-normal text-rose-200">/ yr</span></div>
-                    <div className="text-[10px] text-amber-300 font-semibold">365 Days • ~₹33/mo • Save 67%</div>
-                  </div>
-                  <ul className="space-y-1.5 pt-2 border-t border-white/10 text-xs text-white/95">
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Everything in 6 Months VIP</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>5 Giveaway entries</strong> / draw</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Dedicated WhatsApp concierge</li>
-                    <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Priority customer support</li>
-                  </ul>
-                </div>
-                <button
-                  onClick={() => {
-                    setShowVipPopup(false);
-                    setPopupDismissed(true);
-                    handleOpenPayment('annual', '1 Year VIP (Maximum Value)', '₹399', 399, '12 Calendar Months', 365, 5);
-                  }}
-                  className="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow transition"
-                >
-                  Get 1-Year Pass
-                </button>
-              </div>
-
+                    {/* 4. 1 Year VIP */}
+                    <div
+                      style={{ background: 'linear-gradient(145deg, #400B19 0%, #6B0E1B 45%, #DC1F32 85%, #8A6D1C 100%)' }}
+                      className="rounded-2xl p-4 sm:p-5 border border-[#D4AF37]/50 shadow-lg text-white flex flex-col justify-between relative group hover:border-[#D4AF37] transition"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase text-[#D4AF37] bg-black/40 px-2 py-0.5 rounded border border-[#D4AF37]/30">{p1y.badge}</span>
+                          <span className="text-lg">💎</span>
+                        </div>
+                        <div>
+                          <h3 className="font-extrabold text-base text-white">{p1y.name}</h3>
+                          <div className="text-2xl font-black text-white mt-1">₹{p1y.price} <span className="text-xs font-normal text-rose-200">/ yr</span></div>
+                          <div className="text-[10px] text-amber-300 font-semibold">{p1y.days} Days • ~₹{Math.round(p1y.price / 12)}/mo</div>
+                        </div>
+                        <ul className="space-y-1.5 pt-2 border-t border-white/10 text-xs text-white/95">
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Everything in 6 Months VIP</li>
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> <strong>{p1y.entries} Giveaway entries</strong> / draw</li>
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Dedicated WhatsApp concierge</li>
+                          <li className="flex items-center gap-1.5"><span className="text-[#D4AF37] font-bold">✓</span> Priority customer support</li>
+                        </ul>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setShowVipPopup(false);
+                          setPopupDismissed(true);
+                          handleOpenPayment(p1y.id, `${p1y.name} (Maximum Value)`, `₹${p1y.price}`, p1y.price, p1y.duration, p1y.days, p1y.entries);
+                        }}
+                        className="mt-5 w-full py-2.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow transition"
+                      >
+                        Get 1-Year Pass
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
         </div>
@@ -1212,77 +1397,156 @@ export default function App() {
                   </form>
                 )}
 
-                {/* STEP 2: LIVE RAZORPAY CHECKOUT */}
-                {checkoutStep === 'payment' && (
-                  <form onSubmit={handleCompletePayment} className="space-y-4">
-                    <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2.5 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Subscriber:</span>
-                        <span className="font-bold text-slate-900">{custName}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Email:</span>
-                        <span className="font-semibold text-slate-800">{custEmail}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Mobile:</span>
-                        <span className="font-semibold text-slate-800">{custPhone}</span>
-                      </div>
-                      <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
-                        <span className="text-slate-500 font-semibold">Total Payable:</span>
-                        <span className="text-lg font-black text-[#E50914]">{purchasingPlan.price}</span>
-                      </div>
-                    </div>
+                {/* STEP 2: LIVE RAZORPAY CHECKOUT WITH COUPON REDEMPTION */}
+                {checkoutStep === 'payment' && (() => {
+                  const remainingPayable = appliedCoupon ? appliedCoupon.finalAmount : purchasingPlan.numericPrice;
+                  const eligibleCoupons = publicCoupons.filter(
+                    c => c.applicable_plan === 'all' || c.applicable_plan === purchasingPlan.id
+                  );
+                  return (
+                    <form onSubmit={handleCompletePayment} className="space-y-4">
+                      {/* Apply Coupon Box */}
+                      <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2.5">
+                        <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider">
+                          🎟️ Apply Promo / Discount Coupon
+                        </label>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={couponInput}
+                            onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                            disabled={!!appliedCoupon || isValidatingCoupon}
+                            placeholder="Enter coupon code (e.g. OSG20)"
+                            className="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-mono font-bold uppercase text-slate-900 focus:outline-none focus:border-[#E50914] disabled:bg-emerald-50 disabled:text-emerald-800"
+                          />
+                          {appliedCoupon ? (
+                            <button
+                              type="button"
+                              onClick={removeAppliedCoupon}
+                              className="px-3.5 py-2 rounded-xl bg-red-100 hover:bg-red-200 text-red-700 font-black text-xs transition"
+                            >
+                              Remove
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isValidatingCoupon || !couponInput.trim()}
+                              onClick={() => applyCouponCode()}
+                              className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-[#E50914] text-white font-black text-xs transition disabled:opacity-50"
+                            >
+                              {isValidatingCoupon ? 'Checking...' : 'Apply'}
+                            </button>
+                          )}
+                        </div>
 
-                    <div className="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2">
-                      <div className="text-[11px] font-bold text-slate-700">Accepted Payment Methods (via Razorpay Checkout)</div>
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">⚡ UPI / QR / GPay / PhonePe</span>
-                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">💳 Cards</span>
-                        <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">🏦 NetBanking</span>
-                      </div>
-                    </div>
-
-                    {paymentError && (
-                      <div className="p-3 bg-red-50 rounded-xl border border-red-200 text-xs font-semibold text-red-700">
-                        ⚠️ {paymentError}
-                      </div>
-                    )}
-
-                    <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-[11px] text-emerald-900 flex items-center justify-between">
-                      <span className="font-bold">🔒 Live Razorpay Payment Gateway</span>
-                      <span className="font-bold">256-Bit TLS Secured</span>
-                    </div>
-
-                    <div className="flex gap-2">
-                      <button
-                        type="button"
-                        onClick={() => { setPaymentError(''); setCheckoutStep('register'); }}
-                        disabled={isProcessingPayment}
-                        className="py-3 px-4 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-100 disabled:opacity-50"
-                      >
-                        ← Back
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isProcessingPayment}
-                        className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-[#B51224] via-[#E50914] to-[#D4AF37] text-white font-black text-xs uppercase tracking-wider shadow-lg hover:brightness-110 active:scale-[0.98] transition flex items-center justify-center gap-2 disabled:opacity-75"
-                      >
-                        {isProcessingPayment ? (
-                          <>
-                            <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span>
-                            <span>Launching Razorpay Checkout...</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>Pay {purchasingPlan.price} via Razorpay</span>
-                            <span>→</span>
-                          </>
+                        {couponStatusMsg && (
+                          <div className={`text-[11px] font-bold ${couponStatusMsg.type === 'success' ? 'text-emerald-600' : 'text-red-600'}`}>
+                            {couponStatusMsg.type === 'success' ? '✓ ' : '✕ '}{couponStatusMsg.text}
+                          </div>
                         )}
-                      </button>
-                    </div>
-                  </form>
-                )}
+
+                        {eligibleCoupons.length > 0 && !appliedCoupon && (
+                          <div className="pt-1 flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] font-bold text-slate-500">Available:</span>
+                            {eligibleCoupons.map(c => (
+                              <button
+                                type="button"
+                                key={c.id}
+                                onClick={() => applyCouponCode(c.code)}
+                                className="px-2 py-0.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-300 text-[10px] font-black text-slate-800 transition"
+                              >
+                                {c.code} ({c.discount_type === 'flat' ? `₹${c.discount_value} OFF` : `${c.discount_value}% OFF`})
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Order Summary & Reduced Amount Calculation */}
+                      <div className="bg-white p-4 rounded-2xl border border-slate-200 space-y-2 text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Subscriber:</span>
+                          <span className="font-bold text-slate-900">{custName}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Email:</span>
+                          <span className="font-semibold text-slate-800">{custEmail}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-slate-500">Mobile:</span>
+                          <span className="font-semibold text-slate-800">{custPhone}</span>
+                        </div>
+
+                        <div className="pt-2 border-t border-slate-100 space-y-1.5">
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Plan Price ({purchasingPlan.name}):</span>
+                            <span className={`font-bold ${appliedCoupon ? 'line-through text-slate-400' : 'text-slate-900'}`}>
+                              ₹{purchasingPlan.numericPrice}
+                            </span>
+                          </div>
+                          {appliedCoupon && (
+                            <div className="flex justify-between text-emerald-600 font-bold">
+                              <span>Coupon Discount ({appliedCoupon.code}):</span>
+                              <span>- ₹{appliedCoupon.discountAmount}</span>
+                            </div>
+                          )}
+                          <div className="pt-1.5 border-t border-slate-100 flex justify-between items-center">
+                            <span className="text-slate-800 font-black">Remaining Payable Amount:</span>
+                            <span className="text-lg font-black text-[#E50914]">₹{remainingPayable}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-white p-3.5 rounded-2xl border border-slate-200 space-y-2">
+                        <div className="text-[11px] font-bold text-slate-700">Accepted Payment Methods (via Razorpay Checkout)</div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">⚡ UPI / QR / GPay / PhonePe</span>
+                          <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">💳 Cards</span>
+                          <span className="px-2.5 py-1 rounded-lg bg-slate-100 font-bold text-slate-700">🏦 NetBanking</span>
+                        </div>
+                      </div>
+
+                      {paymentError && (
+                        <div className="p-3 bg-red-50 rounded-xl border border-red-200 text-xs font-semibold text-red-700">
+                          ⚠️ {paymentError}
+                        </div>
+                      )}
+
+                      <div className="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-[11px] text-emerald-900 flex items-center justify-between">
+                        <span className="font-bold">🔒 Live Razorpay Payment Gateway</span>
+                        <span className="font-bold">256-Bit TLS Secured</span>
+                      </div>
+
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => { setPaymentError(''); setCheckoutStep('register'); }}
+                          disabled={isProcessingPayment}
+                          className="py-3 px-4 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-100 disabled:opacity-50"
+                        >
+                          ← Back
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={isProcessingPayment}
+                          className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-[#B51224] via-[#E50914] to-[#D4AF37] text-white font-black text-xs uppercase tracking-wider shadow-lg hover:brightness-110 active:scale-[0.98] transition flex items-center justify-center gap-2 disabled:opacity-75"
+                        >
+                          {isProcessingPayment ? (
+                            <>
+                              <span className="animate-spin inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full"></span>
+                              <span>Launching Razorpay Checkout...</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>Pay ₹{remainingPayable} via Razorpay</span>
+                              <span>→</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </form>
+                  );
+                })()}
               </>
             ) : (
               /* Payment Successful & VIP Activated Confirmation Screen */
@@ -1926,243 +2190,182 @@ export default function App() {
                   </p>
                 </div>
 
+                {renderAvailableCouponsBanner()}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-6 text-left items-stretch pt-4">
-                  
-                  {/* Card 1: 1 Month VIP – ₹99 */}
-                  <div
-                    style={{
-                      background: 'linear-gradient(145deg, #400B19 0%, #7A0C1A 50%, #B51224 100%)',
-                    }}
-                    className="rounded-3xl p-6 lg:p-7 border border-[#D4AF37]/40 shadow-xl hover:shadow-2xl hover:border-[#D4AF37] transition-all duration-300 flex flex-col justify-between relative overflow-hidden group hover:-translate-y-1"
-                  >
-                    {/* Subtle gold radial ambient */}
-                    <div className="absolute -top-12 -right-12 w-36 h-36 bg-[#D4AF37]/15 rounded-full blur-2xl pointer-events-none group-hover:bg-[#D4AF37]/25 transition-all"></div>
-                    
-                    <div className="space-y-4 relative z-10">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#D4AF37] bg-black/40 px-3 py-1 rounded-full border border-[#D4AF37]/30">
-                          Starter Plan
-                        </span>
-                        <span className="text-2xl">⭐</span>
-                      </div>
-                      
-                      <div>
-                        <h4 className="font-extrabold text-lg text-white">1 Month VIP</h4>
-                        <p className="text-xs text-rose-100/80 mt-1">Flexible month-to-month access</p>
-                      </div>
-
-                      <div className="pt-2 border-t border-white/10">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-3xl lg:text-4xl font-black text-white tracking-tight">₹99</span>
-                          <span className="text-xs font-semibold text-rose-200">/ month</span>
+                  {(() => {
+                    const p1 = getPlan('one-month');
+                    const p3 = getPlan('three-month');
+                    const p6 = getPlan('six-month');
+                    const p1y = getPlan('annual');
+                    return (
+                      <>
+                        {/* Card 1: 1 Month VIP */}
+                        <div
+                          style={{
+                            background: 'linear-gradient(145deg, #400B19 0%, #7A0C1A 50%, #B51224 100%)',
+                          }}
+                          className="rounded-3xl p-6 lg:p-7 border border-[#D4AF37]/40 shadow-xl hover:shadow-2xl hover:border-[#D4AF37] transition-all duration-300 flex flex-col justify-between relative overflow-hidden group hover:-translate-y-1"
+                        >
+                          <div className="absolute -top-12 -right-12 w-36 h-36 bg-[#D4AF37]/15 rounded-full blur-2xl pointer-events-none group-hover:bg-[#D4AF37]/25 transition-all"></div>
+                          <div className="space-y-4 relative z-10">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-[#D4AF37] bg-black/40 px-3 py-1 rounded-full border border-[#D4AF37]/30">
+                                {p1.badge}
+                              </span>
+                              <span className="text-2xl">⭐</span>
+                            </div>
+                            <div>
+                              <h4 className="font-extrabold text-lg text-white">{p1.name}</h4>
+                              <p className="text-xs text-rose-100/80 mt-1">Flexible month-to-month access</p>
+                            </div>
+                            <div className="pt-2 border-t border-white/10">
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="text-3xl lg:text-4xl font-black text-white tracking-tight">₹{p1.price}</span>
+                                <span className="text-xs font-semibold text-rose-200">/ month</span>
+                              </div>
+                              <p className="text-[11px] text-[#D4AF37] font-semibold mt-1">{p1.days} days validity • Cancel anytime</p>
+                            </div>
+                            <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Full Deals Directory access</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>{p1.entries}x</strong> Weekly VIP Giveaway {p1.entries > 1 ? 'tickets' : 'ticket'}</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Instant Telegram deal drops</span></li>
+                            </ul>
+                          </div>
+                          <button
+                            onClick={() => handleOpenPayment(p1.id, p1.name, `₹${p1.price}`, p1.price, p1.duration, p1.days, p1.entries)}
+                            className="mt-6 w-full py-3 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition active:scale-[0.98] border border-amber-200"
+                          >
+                            Get VIP Pass (1 Month)
+                          </button>
                         </div>
-                        <p className="text-[11px] text-[#D4AF37] font-semibold mt-1">30 days validity • Cancel anytime</p>
-                      </div>
 
-                      {/* Benefits list */}
-                      <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span>Full Deals Directory access</span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span><strong>1x</strong> Weekly VIP Giveaway ticket</span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span>Instant Telegram deal drops</span>
-                        </li>
-                      </ul>
-                    </div>
-
-                    <button
-                      onClick={() => handleOpenPayment('one-month', '1 Month Pass', '₹99', 99, '30 Days', 30, 1)}
-                      className="mt-6 w-full py-3 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition active:scale-[0.98] border border-amber-200"
-                    >
-                      Get VIP Pass (1 Month)
-                    </button>
-                  </div>
-
-                  {/* Card 2: 3 Months VIP – ₹199 */}
-                  <div
-                    style={{
-                      background: 'linear-gradient(145deg, #450B18 0%, #850E1D 50%, #B51224 100%)',
-                    }}
-                    className="rounded-3xl p-6 lg:p-7 border border-[#D4AF37]/50 shadow-xl hover:shadow-2xl hover:border-[#D4AF37] transition-all duration-300 flex flex-col justify-between relative overflow-hidden group hover:-translate-y-1"
-                  >
-                    <div className="space-y-4 relative z-10">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#D4AF37] bg-black/40 px-3 py-1 rounded-full border border-[#D4AF37]/30">
-                          Value Pass
-                        </span>
-                        <span className="text-2xl">🔥</span>
-                      </div>
-
-                      <div>
-                        <h4 className="font-extrabold text-lg text-white">3 Months VIP</h4>
-                        <p className="text-xs text-rose-100/80 mt-1">90 days access (~₹66/mo)</p>
-                      </div>
-
-                      <div className="pt-2 border-t border-white/10">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-3xl lg:text-4xl font-black text-white tracking-tight">₹199</span>
-                          <span className="text-xs font-semibold text-rose-200">/ 3 mo</span>
+                        {/* Card 2: 3 Months VIP */}
+                        <div
+                          style={{
+                            background: 'linear-gradient(145deg, #450B18 0%, #850E1D 50%, #B51224 100%)',
+                          }}
+                          className="rounded-3xl p-6 lg:p-7 border border-[#D4AF37]/50 shadow-xl hover:shadow-2xl hover:border-[#D4AF37] transition-all duration-300 flex flex-col justify-between relative overflow-hidden group hover:-translate-y-1"
+                        >
+                          <div className="space-y-4 relative z-10">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-[#D4AF37] bg-black/40 px-3 py-1 rounded-full border border-[#D4AF37]/30">
+                                {p3.badge}
+                              </span>
+                              <span className="text-2xl">🔥</span>
+                            </div>
+                            <div>
+                              <h4 className="font-extrabold text-lg text-white">{p3.name}</h4>
+                              <p className="text-xs text-rose-100/80 mt-1">{p3.days} days access (~₹{Math.round(p3.price / 3)}/mo)</p>
+                            </div>
+                            <div className="pt-2 border-t border-white/10">
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="text-3xl lg:text-4xl font-black text-white tracking-tight">₹{p3.price}</span>
+                                <span className="text-xs font-semibold text-rose-200">/ 3 mo</span>
+                              </div>
+                              <p className="text-[11px] text-[#D4AF37] font-semibold mt-1">Save 33% vs monthly plan</p>
+                            </div>
+                            <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Everything in 1 Month plan</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>{p3.entries}x</strong> Weekly Giveaway entries</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Early access to flash sales</span></li>
+                            </ul>
+                          </div>
+                          <button
+                            onClick={() => handleOpenPayment(p3.id, p3.name, `₹${p3.price}`, p3.price, p3.duration, p3.days, p3.entries)}
+                            className="mt-6 w-full py-3 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition active:scale-[0.98] border border-amber-200"
+                          >
+                            Get VIP Pass (3 Months)
+                          </button>
                         </div>
-                        <p className="text-[11px] text-[#D4AF37] font-semibold mt-1">Save 33% vs monthly plan</p>
-                      </div>
 
-                      {/* Benefits list */}
-                      <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span>Everything in 1 Month plan</span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span><strong>2x</strong> Weekly Giveaway entries</span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span>Early access to flash sales</span>
-                        </li>
-                      </ul>
-                    </div>
-
-                    <button
-                      onClick={() => handleOpenPayment('three-month', '3 Months Pass', '₹199', 199, '90 Days', 90, 2)}
-                      className="mt-6 w-full py-3 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition active:scale-[0.98] border border-amber-200"
-                    >
-                      Get VIP Pass (3 Months)
-                    </button>
-                  </div>
-
-                  {/* Card 3: 6 Months VIP – ₹299 (MOST POPULAR) */}
-                  <div
-                    style={{
-                      background: 'linear-gradient(145deg, #500917 0%, #9E1020 40%, #B51224 80%, #D4AF37 120%)',
-                    }}
-                    className="rounded-3xl p-6 lg:p-7 border-2 border-[#D4AF37] shadow-[0_10px_35px_rgba(212,175,55,0.4)] hover:shadow-[0_15px_45px_rgba(212,175,55,0.55)] transition-all duration-300 flex flex-col justify-between relative overflow-visible transform md:-translate-y-2 z-10 group"
-                  >
-                    {/* Glowing Most Popular badge */}
-                    <span className="absolute -top-3.5 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-[#D4AF37] via-amber-200 to-[#D4AF37] text-[#400B19] text-[10px] font-black px-4 py-1 rounded-full uppercase tracking-wider shadow-md border border-white/50 shrink-0 whitespace-nowrap">
-                      ★ MOST POPULAR • BEST SELLER ★
-                    </span>
-
-                    {/* Golden shimmer glow */}
-                    <div className="absolute top-0 right-0 w-44 h-44 bg-[#D4AF37]/25 rounded-full blur-3xl pointer-events-none group-hover:bg-[#D4AF37]/35 transition-all"></div>
-
-                    <div className="space-y-4 pt-2 relative z-10">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#400B19] bg-gradient-to-r from-[#D4AF37] to-[#F5DEB3] px-3 py-1 rounded-full font-bold shadow-sm">
-                          Best Seller
-                        </span>
-                        <span className="text-2xl">👑</span>
-                      </div>
-
-                      <div>
-                        <h4 className="font-extrabold text-xl text-white flex items-center gap-1.5">
-                          <span>6 Months VIP</span>
-                        </h4>
-                        <p className="text-xs text-rose-100/90 mt-1">180 days (~₹50/mo)</p>
-                      </div>
-
-                      <div className="pt-2 border-t border-white/15">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-3xl lg:text-4xl font-black text-amber-200 tracking-tight drop-shadow-sm">₹299</span>
-                          <span className="text-xs font-semibold text-rose-200">/ 6 mo</span>
+                        {/* Card 3: 6 Months VIP (MOST POPULAR) */}
+                        <div
+                          style={{
+                            background: 'linear-gradient(145deg, #500917 0%, #9E1020 40%, #B51224 80%, #D4AF37 120%)',
+                          }}
+                          className="rounded-3xl p-6 lg:p-7 border-2 border-[#D4AF37] shadow-[0_10px_35px_rgba(212,175,55,0.4)] hover:shadow-[0_15px_45px_rgba(212,175,55,0.55)] transition-all duration-300 flex flex-col justify-between relative overflow-visible transform md:-translate-y-2 z-10 group"
+                        >
+                          <span className="absolute -top-3.5 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-[#D4AF37] via-amber-200 to-[#D4AF37] text-[#400B19] text-[10px] font-black px-4 py-1 rounded-full uppercase tracking-wider shadow-md border border-white/50 shrink-0 whitespace-nowrap">
+                            ★ MOST POPULAR • BEST SELLER ★
+                          </span>
+                          <div className="absolute top-0 right-0 w-44 h-44 bg-[#D4AF37]/25 rounded-full blur-3xl pointer-events-none group-hover:bg-[#D4AF37]/35 transition-all"></div>
+                          <div className="space-y-4 pt-2 relative z-10">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-[#400B19] bg-gradient-to-r from-[#D4AF37] to-[#F5DEB3] px-3 py-1 rounded-full font-bold shadow-sm">
+                                {p6.badge}
+                              </span>
+                              <span className="text-2xl">👑</span>
+                            </div>
+                            <div>
+                              <h4 className="font-extrabold text-xl text-white flex items-center gap-1.5"><span>{p6.name}</span></h4>
+                              <p className="text-xs text-rose-100/90 mt-1">{p6.days} days (~₹{Math.round(p6.price / 6)}/mo)</p>
+                            </div>
+                            <div className="pt-2 border-t border-white/15">
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="text-3xl lg:text-4xl font-black text-amber-200 tracking-tight drop-shadow-sm">₹{p6.price}</span>
+                                <span className="text-xs font-semibold text-rose-200">/ 6 mo</span>
+                              </div>
+                              <p className="text-[11px] text-[#D4AF37] font-bold mt-1">Save 50% vs monthly plan</p>
+                            </div>
+                            <ul className="space-y-2.5 pt-3 border-t border-white/15 text-xs text-white">
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span>Everything in 3 Months plan</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span><strong>{p6.entries}x Giveaway entries</strong> / draw</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span>VIP-only secret voucher links</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span>Priority Telegram concierge</span></li>
+                            </ul>
+                          </div>
+                          <button
+                            onClick={() => handleOpenPayment(p6.id, `${p6.name} (Best Seller)`, `₹${p6.price}`, p6.price, p6.duration, p6.days, p6.entries)}
+                            className="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] via-amber-300 to-[#D4AF37] text-[#350C12] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-[0_4px_20px_rgba(212,175,55,0.4)] transition active:scale-[0.98] border border-white"
+                          >
+                            Get VIP Pass (6-Month)
+                          </button>
                         </div>
-                        <p className="text-[11px] text-[#D4AF37] font-bold mt-1">Save 50% vs monthly plan</p>
-                      </div>
 
-                      {/* Benefits list */}
-                      <ul className="space-y-2.5 pt-3 border-t border-white/15 text-xs text-white">
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span>
-                          <span>Everything in 3 Months plan</span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span>
-                          <span><strong>3x Giveaway entries</strong> / draw</span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span>
-                          <span>VIP-only secret voucher links</span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span>
-                          <span>Priority Telegram concierge</span>
-                        </li>
-                      </ul>
-                    </div>
-
-                    <button
-                      onClick={() => handleOpenPayment('six-month', '6 Months Pass (Best Seller)', '₹299', 299, '6 Calendar Months', 180, 3)}
-                      className="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] via-amber-300 to-[#D4AF37] text-[#350C12] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-[0_4px_20px_rgba(212,175,55,0.4)] transition active:scale-[0.98] border border-white"
-                    >
-                      Get VIP Pass (6-Month)
-                    </button>
-                  </div>
-
-                  {/* Card 4: 1 Year VIP – ₹399 (MAX VALUE) */}
-                  <div
-                    style={{
-                      background: 'linear-gradient(145deg, #400B19 0%, #6B0E1B 45%, #B51224 85%, #8A6D1C 100%)',
-                    }}
-                    className="rounded-3xl p-6 lg:p-7 border border-[#D4AF37]/50 shadow-xl hover:shadow-2xl hover:border-[#D4AF37] transition-all duration-300 flex flex-col justify-between relative overflow-hidden group hover:-translate-y-1"
-                  >
-                    <div className="absolute -top-12 -right-12 w-36 h-36 bg-[#D4AF37]/15 rounded-full blur-2xl pointer-events-none group-hover:bg-[#D4AF37]/25 transition-all"></div>
-
-                    <div className="space-y-4 relative z-10">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#D4AF37] bg-black/40 px-3 py-1 rounded-full border border-[#D4AF37]/30">
-                          Maximum Value
-                        </span>
-                        <span className="text-2xl">💎</span>
-                      </div>
-
-                      <div>
-                        <h4 className="font-extrabold text-lg text-white">1 Year VIP</h4>
-                        <p className="text-xs text-rose-100/80 mt-1">365 days (~₹33/mo • Save 67%)</p>
-                      </div>
-
-                      <div className="pt-2 border-t border-white/10">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-3xl lg:text-4xl font-black text-white tracking-tight">₹399</span>
-                          <span className="text-xs font-semibold text-rose-200">/ year</span>
+                        {/* Card 4: 1 Year VIP */}
+                        <div
+                          style={{
+                            background: 'linear-gradient(145deg, #400B19 0%, #6B0E1B 45%, #B51224 85%, #8A6D1C 100%)',
+                          }}
+                          className="rounded-3xl p-6 lg:p-7 border border-[#D4AF37]/50 shadow-xl hover:shadow-2xl hover:border-[#D4AF37] transition-all duration-300 flex flex-col justify-between relative overflow-hidden group hover:-translate-y-1"
+                        >
+                          <div className="absolute -top-12 -right-12 w-36 h-36 bg-[#D4AF37]/15 rounded-full blur-2xl pointer-events-none group-hover:bg-[#D4AF37]/25 transition-all"></div>
+                          <div className="space-y-4 relative z-10">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-[#D4AF37] bg-black/40 px-3 py-1 rounded-full border border-[#D4AF37]/30">
+                                {p1y.badge}
+                              </span>
+                              <span className="text-2xl">💎</span>
+                            </div>
+                            <div>
+                              <h4 className="font-extrabold text-lg text-white">{p1y.name}</h4>
+                              <p className="text-xs text-rose-100/80 mt-1">{p1y.days} days (~₹{Math.round(p1y.price / 12)}/mo • Save 67%)</p>
+                            </div>
+                            <div className="pt-2 border-t border-white/10">
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="text-3xl lg:text-4xl font-black text-white tracking-tight">₹{p1y.price}</span>
+                                <span className="text-xs font-semibold text-rose-200">/ year</span>
+                              </div>
+                              <p className="text-[11px] text-[#D4AF37] font-semibold mt-1">Full {p1y.days} Days • Best Value</p>
+                            </div>
+                            <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Everything in 6 Months plan</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>{p1y.entries}x Giveaway entries</strong> / draw</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Dedicated WhatsApp concierge</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Price drop guarantee alerts</span></li>
+                            </ul>
+                          </div>
+                          <button
+                            onClick={() => handleOpenPayment(p1y.id, `${p1y.name} (Max Value)`, `₹${p1y.price}`, p1y.price, p1y.duration, p1y.days, p1y.entries)}
+                            className="mt-6 w-full py-3 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition active:scale-[0.98] border border-amber-200"
+                          >
+                            Get VIP Pass (1 Year)
+                          </button>
                         </div>
-                        <p className="text-[11px] text-[#D4AF37] font-semibold mt-1">Full 365 Days • Best Value</p>
-                      </div>
-
-                      {/* Benefits list */}
-                      <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span>Everything in 6 Months plan</span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span><strong>5x Giveaway entries</strong> / draw</span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span>Dedicated WhatsApp concierge</span>
-                        </li>
-                        <li className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span>
-                          <span>Price drop guarantee alerts</span>
-                        </li>
-                      </ul>
-                    </div>
-
-                    <button
-                      onClick={() => handleOpenPayment('annual', '1 Year Pass (Max Value)', '₹399', 399, '12 Calendar Months', 365, 5)}
-                      className="mt-6 w-full py-3 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition active:scale-[0.98] border border-amber-200"
-                    >
-                      Get VIP Pass (1 Year)
-                    </button>
-                  </div>
-
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             </section>
@@ -3234,159 +3437,165 @@ export default function App() {
                   </p>
                 </div>
 
+                {renderAvailableCouponsBanner()}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-6 text-left items-stretch pt-4">
-                  
-                  {/* Card 1: 1 Month VIP – ₹99 */}
-                  <div
-                    style={{ background: 'linear-gradient(145deg, #400B19 0%, #7A0C1A 50%, #DC1F32 100%)' }}
-                    className="rounded-3xl p-6 lg:p-7 border border-[#D4AF37]/40 shadow-xl hover:shadow-2xl hover:border-[#D4AF37] transition-all duration-300 flex flex-col justify-between relative overflow-hidden group hover:-translate-y-1 text-white"
-                  >
-                    <div className="space-y-4 relative z-10">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#D4AF37] bg-black/40 px-3 py-1 rounded-full border border-[#D4AF37]/30">
-                          Starter Plan
-                        </span>
-                        <span className="text-2xl">⭐</span>
-                      </div>
-                      <div>
-                        <h4 className="font-extrabold text-lg text-white">1 Month VIP</h4>
-                        <p className="text-xs text-rose-100/80 mt-1">Flexible month-to-month access</p>
-                      </div>
-                      <div className="pt-2 border-t border-white/10">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-3xl lg:text-4xl font-black text-white tracking-tight">₹99</span>
-                          <span className="text-xs font-semibold text-rose-200">/ month</span>
+                  {(() => {
+                    const p1 = getPlan('one-month');
+                    const p3 = getPlan('three-month');
+                    const p6 = getPlan('six-month');
+                    const p1y = getPlan('annual');
+                    return (
+                      <>
+                        {/* Card 1: 1 Month VIP */}
+                        <div
+                          style={{ background: 'linear-gradient(145deg, #400B19 0%, #7A0C1A 50%, #DC1F32 100%)' }}
+                          className="rounded-3xl p-6 lg:p-7 border border-[#D4AF37]/40 shadow-xl hover:shadow-2xl hover:border-[#D4AF37] transition-all duration-300 flex flex-col justify-between relative overflow-hidden group hover:-translate-y-1 text-white"
+                        >
+                          <div className="space-y-4 relative z-10">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-[#D4AF37] bg-black/40 px-3 py-1 rounded-full border border-[#D4AF37]/30">{p1.badge}</span>
+                              <span className="text-2xl">⭐</span>
+                            </div>
+                            <div>
+                              <h4 className="font-extrabold text-lg text-white">{p1.name}</h4>
+                              <p className="text-xs text-rose-100/80 mt-1">Flexible month-to-month access</p>
+                            </div>
+                            <div className="pt-2 border-t border-white/10">
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="text-3xl lg:text-4xl font-black text-white tracking-tight">₹{p1.price}</span>
+                                <span className="text-xs font-semibold text-rose-200">/ month</span>
+                              </div>
+                              <p className="text-[11px] text-[#D4AF37] font-semibold mt-1">{p1.days} days validity • Cancel anytime</p>
+                            </div>
+                            <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Access to premium gadget deals</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Exclusive VIP discounts</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Instant deal notifications</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>{p1.entries} Giveaway {p1.entries > 1 ? 'entries' : 'entry'}</strong> per eligible weekly draw</span></li>
+                            </ul>
+                          </div>
+                          <button
+                            onClick={() => handleOpenPayment(p1.id, p1.name, `₹${p1.price}`, p1.price, p1.duration, p1.days, p1.entries)}
+                            className="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition active:scale-[0.98] border border-amber-200"
+                          >
+                            Get 1-Month Pass
+                          </button>
                         </div>
-                        <p className="text-[11px] text-[#D4AF37] font-semibold mt-1">30 days validity • Cancel anytime</p>
-                      </div>
-                      <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Access to premium gadget deals</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Exclusive VIP discounts</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Instant deal notifications</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>1 Giveaway entry</strong> per eligible weekly draw</span></li>
-                      </ul>
-                    </div>
-                    <button
-                      onClick={() => handleOpenPayment('one-month', '1 Month VIP', '₹99', 99, '30 Days', 30, 1)}
-                      className="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition active:scale-[0.98] border border-amber-200"
-                    >
-                      Get 1-Month Pass
-                    </button>
-                  </div>
 
-                  {/* Card 2: 3 Months VIP – ₹199 */}
-                  <div
-                    style={{ background: 'linear-gradient(145deg, #450B18 0%, #850E1D 50%, #DC1F32 100%)' }}
-                    className="rounded-3xl p-6 lg:p-7 border border-[#D4AF37]/50 shadow-xl hover:shadow-2xl hover:border-[#D4AF37] transition-all duration-300 flex flex-col justify-between relative overflow-hidden group hover:-translate-y-1 text-white"
-                  >
-                    <div className="space-y-4 relative z-10">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#D4AF37] bg-black/40 px-3 py-1 rounded-full border border-[#D4AF37]/30">
-                          Value Pass
-                        </span>
-                        <span className="text-2xl">🔥</span>
-                      </div>
-                      <div>
-                        <h4 className="font-extrabold text-lg text-white">3 Months VIP</h4>
-                        <p className="text-xs text-rose-100/80 mt-1">Quarterly access (~₹66/mo)</p>
-                      </div>
-                      <div className="pt-2 border-t border-white/10">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-3xl lg:text-4xl font-black text-white tracking-tight">₹199</span>
-                          <span className="text-xs font-semibold text-rose-200">/ 3 mo</span>
+                        {/* Card 2: 3 Months VIP */}
+                        <div
+                          style={{ background: 'linear-gradient(145deg, #450B18 0%, #850E1D 50%, #DC1F32 100%)' }}
+                          className="rounded-3xl p-6 lg:p-7 border border-[#D4AF37]/50 shadow-xl hover:shadow-2xl hover:border-[#D4AF37] transition-all duration-300 flex flex-col justify-between relative overflow-hidden group hover:-translate-y-1 text-white"
+                        >
+                          <div className="space-y-4 relative z-10">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-[#D4AF37] bg-black/40 px-3 py-1 rounded-full border border-[#D4AF37]/30">{p3.badge}</span>
+                              <span className="text-2xl">🔥</span>
+                            </div>
+                            <div>
+                              <h4 className="font-extrabold text-lg text-white">{p3.name}</h4>
+                              <p className="text-xs text-rose-100/80 mt-1">Quarterly access (~₹{Math.round(p3.price / 3)}/mo)</p>
+                            </div>
+                            <div className="pt-2 border-t border-white/10">
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="text-3xl lg:text-4xl font-black text-white tracking-tight">₹{p3.price}</span>
+                                <span className="text-xs font-semibold text-rose-200">/ 3 mo</span>
+                              </div>
+                              <p className="text-[11px] text-[#D4AF37] font-semibold mt-1">{p3.days} days validity • Save 33%</p>
+                            </div>
+                            <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Everything in 1 Month VIP</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>{p3.entries} Giveaway entries</strong> per eligible draw</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Early access to flash deals</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Exclusive partner discount coupons</span></li>
+                            </ul>
+                          </div>
+                          <button
+                            onClick={() => handleOpenPayment(p3.id, p3.name, `₹${p3.price}`, p3.price, p3.duration, p3.days, p3.entries)}
+                            className="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition active:scale-[0.98] border border-amber-200"
+                          >
+                            Get 3-Month Pass
+                          </button>
                         </div>
-                        <p className="text-[11px] text-[#D4AF37] font-semibold mt-1">90 days validity • Save 33%</p>
-                      </div>
-                      <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Everything in 1 Month VIP</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>2 Giveaway entries</strong> per eligible draw</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Early access to flash deals</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Exclusive partner discount coupons</span></li>
-                      </ul>
-                    </div>
-                    <button
-                      onClick={() => handleOpenPayment('three-month', '3 Months VIP', '₹199', 199, '90 Days', 90, 2)}
-                      className="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition active:scale-[0.98] border border-amber-200"
-                    >
-                      Get 3-Month Pass
-                    </button>
-                  </div>
 
-                  {/* Card 3: 6 Months VIP – ₹299 (MOST POPULAR) */}
-                  <div
-                    style={{ background: 'linear-gradient(145deg, #500917 0%, #9E1020 40%, #DC1F32 80%, #D4AF37 120%)' }}
-                    className="rounded-3xl p-6 lg:p-7 border-2 border-[#D4AF37] shadow-[0_10px_35px_rgba(212,175,55,0.4)] hover:shadow-[0_15px_45px_rgba(212,175,55,0.55)] transition-all duration-300 flex flex-col justify-between relative overflow-visible transform md:-translate-y-2 z-10 group text-white"
-                  >
-                    <span className="absolute -top-3.5 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-[#D4AF37] via-amber-200 to-[#D4AF37] text-[#400B19] text-[10px] font-black px-4 py-1 rounded-full uppercase tracking-wider shadow-md border border-white/50 shrink-0 whitespace-nowrap">
-                      ★ MOST POPULAR • BEST SELLER ★
-                    </span>
-                    <div className="space-y-4 pt-2 relative z-10">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#400B19] bg-gradient-to-r from-[#D4AF37] to-[#F5DEB3] px-3 py-1 rounded-full font-bold shadow-sm">Best Seller</span>
-                        <span className="text-2xl">👑</span>
-                      </div>
-                      <div>
-                        <h4 className="font-extrabold text-xl text-white">6 Months VIP</h4>
-                        <p className="text-xs text-rose-100/90 mt-1">180 days (~₹50/mo)</p>
-                      </div>
-                      <div className="pt-2 border-t border-white/15">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-3xl lg:text-4xl font-black text-amber-200 tracking-tight drop-shadow-sm">₹299</span>
-                          <span className="text-xs font-semibold text-rose-200">/ 6 mo</span>
+                        {/* Card 3: 6 Months VIP (MOST POPULAR) */}
+                        <div
+                          style={{ background: 'linear-gradient(145deg, #500917 0%, #9E1020 40%, #DC1F32 80%, #D4AF37 120%)' }}
+                          className="rounded-3xl p-6 lg:p-7 border-2 border-[#D4AF37] shadow-[0_10px_35px_rgba(212,175,55,0.4)] hover:shadow-[0_15px_45px_rgba(212,175,55,0.55)] transition-all duration-300 flex flex-col justify-between relative overflow-visible transform md:-translate-y-2 z-10 group text-white"
+                        >
+                          <span className="absolute -top-3.5 left-1/2 transform -translate-x-1/2 bg-gradient-to-r from-[#D4AF37] via-amber-200 to-[#D4AF37] text-[#400B19] text-[10px] font-black px-4 py-1 rounded-full uppercase tracking-wider shadow-md border border-white/50 shrink-0 whitespace-nowrap">
+                            ★ MOST POPULAR • BEST SELLER ★
+                          </span>
+                          <div className="space-y-4 pt-2 relative z-10">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-[#400B19] bg-gradient-to-r from-[#D4AF37] to-[#F5DEB3] px-3 py-1 rounded-full font-bold shadow-sm">{p6.badge}</span>
+                              <span className="text-2xl">👑</span>
+                            </div>
+                            <div>
+                              <h4 className="font-extrabold text-xl text-white">{p6.name}</h4>
+                              <p className="text-xs text-rose-100/90 mt-1">{p6.days} days (~₹{Math.round(p6.price / 6)}/mo)</p>
+                            </div>
+                            <div className="pt-2 border-t border-white/15">
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="text-3xl lg:text-4xl font-black text-amber-200 tracking-tight drop-shadow-sm">₹{p6.price}</span>
+                                <span className="text-xs font-semibold text-rose-200">/ 6 mo</span>
+                              </div>
+                              <p className="text-[11px] text-[#D4AF37] font-bold mt-1">6 calendar months • Save 50%</p>
+                            </div>
+                            <ul className="space-y-2.5 pt-3 border-t border-white/15 text-xs text-white">
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span>Everything in 3 Months VIP</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span><strong>{p6.entries} Giveaway entries</strong> per eligible draw</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span>Early access to special offers</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span>Exclusive VIP vouchers &amp; alerts</span></li>
+                            </ul>
+                          </div>
+                          <button
+                            onClick={() => handleOpenPayment(p6.id, `${p6.name} (Best Seller)`, `₹${p6.price}`, p6.price, p6.duration, p6.days, p6.entries)}
+                            className="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] via-amber-300 to-[#D4AF37] text-[#350C12] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-[0_4px_20px_rgba(212,175,55,0.4)] transition active:scale-[0.98] border border-white"
+                          >
+                            Get 6-Month Pass
+                          </button>
                         </div>
-                        <p className="text-[11px] text-[#D4AF37] font-bold mt-1">6 calendar months • Save 50%</p>
-                      </div>
-                      <ul className="space-y-2.5 pt-3 border-t border-white/15 text-xs text-white">
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span>Everything in 3 Months VIP</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span><strong>3 Giveaway entries</strong> per eligible draw</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span>Early access to special offers</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37] text-[#400B19] flex items-center justify-center text-xs font-black shrink-0 shadow-sm">✓</span><span>Exclusive VIP vouchers &amp; alerts</span></li>
-                      </ul>
-                    </div>
-                    <button
-                      onClick={() => handleOpenPayment('six-month', '6 Months VIP (Best Seller)', '₹299', 299, '6 Calendar Months', 180, 3)}
-                      className="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] via-amber-300 to-[#D4AF37] text-[#350C12] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-[0_4px_20px_rgba(212,175,55,0.4)] transition active:scale-[0.98] border border-white"
-                    >
-                      Get 6-Month Pass
-                    </button>
-                  </div>
 
-                  {/* Card 4: 1 Year VIP – ₹399 */}
-                  <div
-                    style={{ background: 'linear-gradient(145deg, #400B19 0%, #6B0E1B 45%, #DC1F32 85%, #8A6D1C 100%)' }}
-                    className="rounded-3xl p-6 lg:p-7 border border-[#D4AF37]/50 shadow-xl hover:shadow-2xl hover:border-[#D4AF37] transition-all duration-300 flex flex-col justify-between relative overflow-hidden group hover:-translate-y-1 text-white"
-                  >
-                    <div className="space-y-4 relative z-10">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#D4AF37] bg-black/40 px-3 py-1 rounded-full border border-[#D4AF37]/30">Maximum Value</span>
-                        <span className="text-2xl">💎</span>
-                      </div>
-                      <div>
-                        <h4 className="font-extrabold text-lg text-white">1 Year VIP</h4>
-                        <p className="text-xs text-rose-100/80 mt-1">365 days (~₹33/mo • Save 67%)</p>
-                      </div>
-                      <div className="pt-2 border-t border-white/10">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="text-3xl lg:text-4xl font-black text-white tracking-tight">₹399</span>
-                          <span className="text-xs font-semibold text-rose-200">/ year</span>
+                        {/* Card 4: 1 Year VIP */}
+                        <div
+                          style={{ background: 'linear-gradient(145deg, #400B19 0%, #6B0E1B 45%, #DC1F32 85%, #8A6D1C 100%)' }}
+                          className="rounded-3xl p-6 lg:p-7 border border-[#D4AF37]/50 shadow-xl hover:shadow-2xl hover:border-[#D4AF37] transition-all duration-300 flex flex-col justify-between relative overflow-hidden group hover:-translate-y-1 text-white"
+                        >
+                          <div className="space-y-4 relative z-10">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-black uppercase tracking-wider text-[#D4AF37] bg-black/40 px-3 py-1 rounded-full border border-[#D4AF37]/30">{p1y.badge}</span>
+                              <span className="text-2xl">💎</span>
+                            </div>
+                            <div>
+                              <h4 className="font-extrabold text-lg text-white">{p1y.name}</h4>
+                              <p className="text-xs text-rose-100/80 mt-1">{p1y.days} days (~₹{Math.round(p1y.price / 12)}/mo • Save 67%)</p>
+                            </div>
+                            <div className="pt-2 border-t border-white/10">
+                              <div className="flex items-baseline gap-1.5">
+                                <span className="text-3xl lg:text-4xl font-black text-white tracking-tight">₹{p1y.price}</span>
+                                <span className="text-xs font-semibold text-rose-200">/ year</span>
+                              </div>
+                              <p className="text-[11px] text-[#D4AF37] font-semibold mt-1">12 calendar months • Best Value</p>
+                            </div>
+                            <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Everything in 6 Months VIP</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>{p1y.entries} Giveaway entries</strong> per eligible draw</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Dedicated WhatsApp concierge</span></li>
+                              <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Priority customer support</span></li>
+                            </ul>
+                          </div>
+                          <button
+                            onClick={() => handleOpenPayment(p1y.id, `${p1y.name} (Maximum Value)`, `₹${p1y.price}`, p1y.price, p1y.duration, p1y.days, p1y.entries)}
+                            className="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition active:scale-[0.98] border border-amber-200"
+                          >
+                            Get 1-Year Pass
+                          </button>
                         </div>
-                        <p className="text-[11px] text-[#D4AF37] font-semibold mt-1">12 calendar months • Best Value</p>
-                      </div>
-                      <ul className="space-y-2.5 pt-3 border-t border-white/10 text-xs text-white/95">
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Everything in 6 Months VIP</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span><strong>5 Giveaway entries</strong> per eligible draw</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Dedicated WhatsApp concierge</span></li>
-                        <li className="flex items-center gap-2"><span className="w-5 h-5 rounded-full bg-[#D4AF37]/25 text-[#D4AF37] flex items-center justify-center text-xs font-black shrink-0 border border-[#D4AF37]/50">✓</span><span>Priority customer support</span></li>
-                      </ul>
-                    </div>
-                    <button
-                      onClick={() => handleOpenPayment('annual', '1 Year VIP (Maximum Value)', '₹399', 399, '12 Calendar Months', 365, 5)}
-                      className="mt-6 w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F3E5AB] text-[#400B19] font-black text-xs uppercase tracking-wider hover:brightness-110 shadow-lg transition active:scale-[0.98] border border-amber-200"
-                    >
-                      Get 1-Year Pass
-                    </button>
-                  </div>
-
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             </div>
