@@ -1419,6 +1419,48 @@ if (strpos($requestUri, '/api/v1/coupons') === 0 || strpos($requestUri, '/api/v1
     }
 }
 
+// 6.B CHECK USER VIP MEMBERSHIP STATUS: GET /api/v1/vip/status?email=...
+if ($requestUri === '/api/v1/vip/status' && $method === 'GET') {
+    header('Content-Type: application/json');
+    $email = trim($_GET['email'] ?? '');
+    if ($email === '' || !$pdo) {
+        echo json_encode(['success' => true, 'role' => 'free', 'membership' => null]);
+        exit;
+    }
+    try {
+        $stmt = $pdo->prepare("SELECT * FROM `memberships` WHERE LOWER(`email`) = LOWER(?) ORDER BY `id` DESC LIMIT 1");
+        $stmt->execute([$email]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!$row) {
+            echo json_encode(['success' => true, 'role' => 'free', 'membership' => null]);
+            exit;
+        }
+        $expiresTs = strtotime($row['expiresAt'] ?? '');
+        $isExpired = $expiresTs !== false && $expiresTs < time();
+        $planMap = getVipPlanMap($pdo);
+        $planId = $row['planId'] ?? '';
+        $cleanPlanName = $planMap[$planId]['name'] ?? preg_replace('/\s*\(Coupon.*$/', '', (string)($row['plan'] ?? 'VIP Pass'));
+        echo json_encode([
+            'success' => true,
+            'role' => $isExpired ? 'expired' : 'vip',
+            'membership' => [
+                'membershipId' => $row['membershipId'],
+                'plan' => $row['plan'],
+                'planName' => $cleanPlanName,
+                'planId' => $planId,
+                'amountPaid' => (float)($row['amountPaid'] ?? 0),
+                'activatedAt' => !empty($row['activatedAt']) ? date('d M Y', strtotime($row['activatedAt'])) : '',
+                'expiresAt' => !empty($row['expiresAt']) ? date('d M Y', strtotime($row['expiresAt'])) : '',
+                'luckyDipEntries' => (int)($row['luckyDipTicketsAllocated'] ?? 1),
+                'status' => $isExpired ? 'expired' : 'active'
+            ]
+        ]);
+        exit;
+    } catch (\Throwable $e) {}
+    echo json_encode(['success' => true, 'role' => 'free', 'membership' => null]);
+    exit;
+}
+
 // 7. VIP CREATE RAZORPAY ORDER: POST /api/v1/vip/create-order
 if ($requestUri === '/api/v1/vip/create-order' && $method === 'POST') {
     header('Content-Type: application/json');
@@ -1641,6 +1683,7 @@ if ($requestUri === '/api/v1/vip/verify-payment' && $method === 'POST') {
         'membership' => [
             'membershipId' => $membershipId,
             'plan' => $planLabel,
+            'planName' => $plan['name'],
             'amountPaid' => $paidAmount,
             'status' => 'active',
             'expiresAt' => $expiresAt

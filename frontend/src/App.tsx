@@ -88,6 +88,7 @@ export default function App() {
   const [activeMembership, setActiveMembership] = useState<{
     membershipId: string;
     plan: string;
+    planName?: string;
     amountPaid: number;
     activatedAt: string;
     expiresAt: string;
@@ -187,6 +188,61 @@ export default function App() {
       authListener.subscription.unsubscribe();
     };
   }, []);
+
+  // Keep user role synced with real backend membership:
+  // Before/on fresh login -> 'free' (no demo unlock); returning VIP users -> load purchased plan
+  useEffect(() => {
+    if (!loggedInUser) {
+      setUserRole('free');
+      setActiveMembership(null);
+      return;
+    }
+    const email = loggedInUser.email?.trim();
+    if (!email) {
+      setUserRole('free');
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/v1/vip/status?email=${encodeURIComponent(email)}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.success) return;
+        if (data.role === 'vip' && data.membership) {
+          setUserRole('vip');
+          setActiveMembership({
+            membershipId: data.membership.membershipId,
+            plan: data.membership.plan,
+            planName: data.membership.planName,
+            amountPaid: Number(data.membership.amountPaid || 0),
+            activatedAt: data.membership.activatedAt || '',
+            expiresAt: data.membership.expiresAt || '',
+            paymentId: data.membership.membershipId,
+            luckyDipEntries: Number(data.membership.luckyDipEntries || 1),
+            status: 'active'
+          });
+        } else if (data.role === 'expired' && data.membership) {
+          setUserRole('expired');
+          setActiveMembership({
+            membershipId: data.membership.membershipId,
+            plan: data.membership.plan,
+            planName: data.membership.planName,
+            amountPaid: Number(data.membership.amountPaid || 0),
+            activatedAt: data.membership.activatedAt || '',
+            expiresAt: data.membership.expiresAt || '',
+            paymentId: data.membership.membershipId,
+            luckyDipEntries: Number(data.membership.luckyDipEntries || 0),
+            status: 'expired'
+          });
+        } else {
+          setUserRole('free');
+          setActiveMembership(null);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [loggedInUser?.email]);
 
   const handleGoogleSignIn = async () => {
     try {
@@ -851,6 +907,7 @@ export default function App() {
             setActiveMembership({
               membershipId: verifyData.membership?.membershipId || 'VIP-' + Math.floor(100000 + Math.random() * 900000),
               plan: verifyData.membership?.plan || purchasingPlan.name,
+              planName: verifyData.membership?.planName || purchasingPlan.name,
               amountPaid: verifiedAmount,
               activatedAt: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
               expiresAt: expiry.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
@@ -1028,6 +1085,21 @@ export default function App() {
     if (numericPrice < 50000) return false;
     return userRole !== 'vip';
   };
+
+  // Header Role display label: before login -> "Free (< ₹50K)", after login -> "Free", after paid plan -> purchased plan name
+  const headerRoleLabel = !loggedInUser
+    ? 'Free (< ₹50K)'
+    : userRole === 'vip'
+      ? (activeMembership?.planName || activeMembership?.plan || 'VIP Pass')
+      : userRole === 'expired'
+        ? 'Expired'
+        : 'Free';
+
+  const headerRoleTextClass = userRole === 'vip'
+    ? 'text-emerald-400'
+    : userRole === 'expired'
+      ? 'text-rose-400'
+      : 'text-white';
 
   const [liveWinners, setLiveWinners] = useState<any[]>([]);
 
@@ -1688,18 +1760,12 @@ export default function App() {
                 <button onClick={() => setMobileMenuOpen(false)} className="text-white text-xl font-bold">✕</button>
               </div>
 
-              {/* Mobile VIP Switcher */}
+              {/* Mobile Role Status */}
               <div className="space-y-1">
-                <label className="text-[10px] text-amber-300 font-bold uppercase tracking-wider">Demo User Mode:</label>
-                <select
-                  value={userRole}
-                  onChange={(e) => setUserRole(e.target.value as UserRole)}
-                  className="w-full bg-black/50 border border-amber-400/40 rounded-xl px-3 py-2 text-xs text-amber-300 font-bold focus:outline-none"
-                >
-                  <option value="free" className="bg-[#101428] text-white">Free User (&lt; ₹50K)</option>
-                  <option value="vip" className="bg-[#101428] text-emerald-400">Active VIP Pass (All Unlocked)</option>
-                  <option value="expired" className="bg-[#101428] text-rose-400">Expired VIP Pass</option>
-                </select>
+                <label className="text-[10px] text-amber-300 font-bold uppercase tracking-wider">Portal Role:</label>
+                <div className={`w-full bg-black/50 border border-amber-400/40 rounded-xl px-3 py-2 text-xs font-bold ${headerRoleTextClass}`}>
+                  {headerRoleLabel}
+                </div>
               </div>
 
               {/* Mobile VIP Membership Portal Link */}
@@ -1781,8 +1847,8 @@ export default function App() {
             </button>
           </nav>
 
-          {/* 3. VIP User Role Selector (Reduced size, neat pill design) */}
-          <div className="hidden xl:flex items-center gap-1.5 bg-black/40 border border-amber-400/30 px-2.5 py-1 rounded-full shrink-0 text-[11px]">
+          {/* 3. VIP Portal & User Role Pill */}
+          <div className="hidden xl:flex items-center gap-1.5 bg-black/40 border border-amber-400/30 px-3 py-1 rounded-full shrink-0 text-[11px]">
             <button
               onClick={() => setCurrentScreen('membership')}
               className="text-amber-300 font-extrabold hover:underline flex items-center gap-1 text-[10px]"
@@ -1792,15 +1858,9 @@ export default function App() {
             </button>
             <span className="text-white/25">|</span>
             <span className="text-[9px] text-amber-300/80 font-bold uppercase tracking-wider">Role:</span>
-            <select
-              value={userRole}
-              onChange={(e) => setUserRole(e.target.value as UserRole)}
-              className="bg-transparent text-[11px] font-bold text-white focus:outline-none cursor-pointer pr-1"
-            >
-              <option value="free" className="bg-[#101428] text-white">Free (&lt; ₹50K)</option>
-              <option value="vip" className="bg-[#101428] text-emerald-400">VIP Pass 👑</option>
-              <option value="expired" className="bg-[#101428] text-rose-400">Expired</option>
-            </select>
+            <span className={`text-[11px] font-bold pr-0.5 ${headerRoleTextClass}`}>
+              {headerRoleLabel}
+            </span>
           </div>
 
           {/* 4. Search Bar, Sign In Button & Mobile Hamburger */}
