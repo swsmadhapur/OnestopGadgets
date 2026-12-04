@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="/logo.jpg?v=2">
   <title>Admin Dashboard — One Stop Gadgets</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -22,7 +23,7 @@
     <div class="max-w-md w-full">
         <!-- Brand Header with Logo -->
         <div class="text-center mb-8">
-          <img src="/logo.jpg" alt="One Stop Gadgets" class="w-20 h-20 rounded-2xl mx-auto mb-3 object-contain border border-slate-700 shadow-xl shadow-red-500/20 bg-slate-900" onerror="this.outerHTML='<div class=\'w-16 h-16 rounded-2xl bg-gradient-to-tr from-red-600 to-blue-600 flex items-center justify-center font-black text-2xl text-white mx-auto mb-4\'>OSG</div>'">
+          <img src="/logo.jpg?v=2" alt="One Stop Gadgets" class="w-24 h-24 rounded-full mx-auto mb-3 object-cover border-2 border-cyan-400/50 shadow-xl shadow-cyan-500/20 bg-slate-900" onerror="this.outerHTML='<div class=\'w-16 h-16 rounded-2xl bg-gradient-to-tr from-red-600 to-blue-600 flex items-center justify-center font-black text-2xl text-white mx-auto mb-4\'>OSG</div>'">
           <h1 class="text-2xl font-black text-white">Catalog Admin Login</h1>
           <p class="text-xs text-red-500 font-semibold tracking-wider uppercase mt-1">One Stop Gadgets Management Portal</p>
         </div>
@@ -65,7 +66,7 @@
     <!-- Mobile Header Bar with Hamburger Menu (Visible on Mobile only) -->
     <div class="md:hidden bg-[#0c1220] border-b border-slate-800 p-4 flex items-center justify-between sticky top-0 z-40">
       <div class="flex items-center gap-3">
-        <img src="/logo.jpg" alt="Logo" class="w-9 h-9 rounded-xl object-contain border border-slate-700 bg-slate-900 shadow-md shrink-0">
+        <img src="/logo.jpg?v=2" alt="Logo" class="w-10 h-10 rounded-full object-cover border border-cyan-400/40 bg-slate-900 shadow-md shrink-0">
         <div>
           <h1 class="text-sm font-bold text-white leading-tight">One Stop Gadgets</h1>
           <p class="text-[10px] text-red-500 font-semibold uppercase">Admin Portal</p>
@@ -87,7 +88,7 @@
       <div>
         <!-- Brand Header with Logo (Desktop) -->
         <div class="hidden md:flex p-5 border-b border-slate-800/80 items-center gap-3">
-          <img src="/logo.jpg" alt="Logo" class="w-11 h-11 rounded-xl object-contain border border-slate-700 bg-slate-900 shadow-md shrink-0" onerror="this.outerHTML='<div class=\'w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-blue-600 flex items-center justify-center font-black text-xl text-white\'>OSG</div>'">
+          <img src="/logo.jpg?v=2" alt="Logo" class="w-11 h-11 rounded-full object-cover border border-cyan-400/40 bg-slate-900 shadow-md shrink-0" onerror="this.outerHTML='<div class=\'w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-blue-600 flex items-center justify-center font-black text-xl text-white\'>OSG</div>'">
           <div>
             <h1 class="text-base font-bold text-white leading-tight">One Stop Gadgets</h1>
             <p class="text-[11px] text-red-500 font-semibold tracking-wider uppercase">Catalog Admin Portal</p>
@@ -121,9 +122,14 @@
 
       <!-- Down Sidebar Bottom: Option 3 - Logout -->
       <div class="p-4 border-t border-slate-800/80 bg-[#090e18]">
-        <div class="px-3 py-2 mb-3 bg-slate-900/80 rounded-xl border border-slate-800 flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span class="text-xs text-slate-400 font-medium">Logged in as Catalog Admin</span>
+        <div class="px-3 py-2 mb-3 bg-slate-900/80 rounded-xl border border-slate-800 flex items-center gap-2.5">
+          <img src="/logo.jpg?v=2" alt="Catalog Admin Profile" class="w-8 h-8 rounded-full object-cover border border-emerald-400/50 bg-slate-950 shrink-0">
+          <div class="min-w-0">
+            <div class="text-xs text-white font-bold truncate">Catalog Admin</div>
+            <div class="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active Session
+            </div>
+          </div>
         </div>
         <button onclick="handleLogout()"
           class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white rounded-xl text-sm font-bold border border-red-500/20 transition">
@@ -146,8 +152,15 @@
 
     <!-- Main Content Area -->
     <main class="flex-1 p-4 sm:p-8 lg:p-12 overflow-y-auto w-full min-w-0">
-      <!-- Top Bar with Preview Website -->
-      <div class="flex items-center justify-end mb-8">
+      <!-- Top Bar with Admin Profile & Preview Website -->
+      <div class="flex items-center justify-between gap-3 mb-8 flex-wrap">
+        <div class="flex items-center gap-3 px-3.5 py-2 rounded-2xl bg-[#0c1220] border border-slate-800 shadow-sm">
+          <img src="/logo.jpg?v=2" alt="Admin Profile" class="w-9 h-9 rounded-full object-cover border border-cyan-400/50 bg-slate-900 shrink-0">
+          <div>
+            <div class="text-xs font-extrabold text-white leading-tight">Catalog Admin</div>
+            <div class="text-[10px] text-emerald-400 font-semibold">● Verified Admin Profile</div>
+          </div>
+        </div>
         <a href="/" target="_blank"
           class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-900/90 hover:bg-slate-800 text-white border border-slate-700 hover:border-slate-600 shadow-md transition">
           <span>🌐 Preview Website</span>

@@ -1820,7 +1820,7 @@ export default function App() {
           >
             <div className="relative w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 shrink-0 rounded-full p-0.5 bg-gradient-to-tr from-cyan-500/40 via-amber-400/30 to-rose-500/40 flex items-center justify-center hover:scale-105 transition-transform shadow-lg">
               <img 
-                src="/logo.jpg" 
+                src="/logo.jpg?v=2" 
                 onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=120&auto=format&fit=crop&q=80'; }} 
                 alt="One Stop Gadgets" 
                 className="w-full h-full rounded-full object-cover shadow-md" 
@@ -4219,7 +4219,7 @@ export default function App() {
             <div className="lg:col-span-4 space-y-4">
               <div className="flex items-center gap-3.5 cursor-pointer" onClick={() => setCurrentScreen('storefront')}>
                 <div className="relative w-14 h-14 rounded-full p-0.5 bg-gradient-to-tr from-cyan-500/40 to-rose-500/40 flex items-center justify-center">
-                  <img src="/logo.jpg" onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=120&auto=format&fit=crop&q=80'; }} alt="Logo" className="w-full h-full rounded-full object-cover shadow-md" />
+                  <img src="/logo.jpg?v=2" onError={(e) => { e.currentTarget.src = 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=120&auto=format&fit=crop&q=80'; }} alt="Logo" className="w-full h-full rounded-full object-cover shadow-md" />
                 </div>
                 <div className="flex flex-col justify-center">
                   <div className="text-xl font-black tracking-tight leading-none flex items-center gap-1 font-sans">
