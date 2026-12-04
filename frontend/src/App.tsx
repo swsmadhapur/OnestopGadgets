@@ -26,6 +26,8 @@ interface Deal {
   rating: number;
   description: string;
   merchantUrl: string;
+  hide_for_free?: number | boolean;
+  isVipLocked?: boolean;
 }
 
 export default function App() {
@@ -1009,7 +1011,8 @@ export default function App() {
 
   useEffect(() => {
     const fetchLiveCatalog = () => {
-      fetch('/api/v1/products?vip=1')
+      const endpoint = userRole === 'vip' ? '/api/v1/products?vip=1' : '/api/v1/products';
+      fetch(endpoint)
         .then(res => res.json())
         .then(data => {
           const list = Array.isArray(data) ? data : (data && Array.isArray(data.data) ? data.data : []);
@@ -1020,7 +1023,7 @@ export default function App() {
     fetchLiveCatalog();
     window.addEventListener('focus', fetchLiveCatalog);
     return () => window.removeEventListener('focus', fetchLiveCatalog);
-  }, []);
+  }, [userRole]);
 
   const allCombinedDeals = catalogDeals;
 
@@ -1081,10 +1084,13 @@ export default function App() {
   const homepageDeals = allCombinedDeals;
 
 
-  // VIP Rule helper
-  const isDealLocked = (numericPrice: number) => {
-    if (numericPrice < 50000) return false;
-    return userRole !== 'vip';
+  // VIP Rule helper (respects SuperAdmin per-product hide_for_free setting; VIP subscribers see all deals)
+  const isDealLocked = (deal: Deal) => {
+    if (userRole === 'vip') return false;
+    if (deal.hide_for_free !== undefined && deal.hide_for_free !== null) {
+      return Number(deal.hide_for_free) === 1;
+    }
+    return Boolean(deal.isVipLocked) || Number(deal.numeric_price || 0) >= 50000;
   };
 
   // Header Role display label: before login -> "Free (< ₹50K)", after login -> "Free", after paid plan -> purchased plan name
@@ -1719,28 +1725,34 @@ export default function App() {
               <div>
                 <div className="text-xs text-slate-400">Offer Price (Verified)</div>
                 <div className="text-2xl font-black text-[#E50914]">
-                  {isDealLocked(selectedProduct.numeric_price) ? (
-                    <span className="filter blur-[3px] select-none text-slate-400">₹99,999</span>
+                  {isDealLocked(selectedProduct) ? (
+                    <span className="inline-flex items-center gap-1.5 text-sm font-black px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900">
+                      🔒 Hidden for Free Users (VIP Only)
+                    </span>
                   ) : (
                     selectedProduct.price
                   )}
                 </div>
-                <div className="text-xs text-slate-400 line-through">{selectedProduct.original}</div>
+                {!isDealLocked(selectedProduct) && (
+                  <div className="text-xs text-slate-400 line-through">{selectedProduct.original}</div>
+                )}
               </div>
               <div className="text-right">
-                <span className="text-xs font-black px-2 py-1 rounded bg-[#E50914] text-white">{selectedProduct.discount}</span>
+                <span className="text-xs font-black px-2 py-1 rounded bg-[#E50914] text-white">
+                  {isDealLocked(selectedProduct) ? 'VIP PASS' : selectedProduct.discount}
+                </span>
               </div>
             </div>
 
-            {isDealLocked(selectedProduct.numeric_price) ? (
+            {isDealLocked(selectedProduct) ? (
               <button
                 onClick={() => {
                   setSelectedProduct(null);
-                  handleOpenPayment('six-month', '6 Months Pass (Unlock ≥ ₹50K)', '₹299', 299, '6 Calendar Months', 180, 3);
+                  handleOpenPayment('six-month', '6 Months Pass (Best Seller)', '₹299', 299, '6 Calendar Months', 180, 3);
                 }}
                 className="w-full py-3 rounded-xl bg-[#E50914] hover:bg-[#c51424] text-white font-black text-xs uppercase tracking-wider shadow-lg"
               >
-                {userRole === 'expired' ? 'Renew VIP Pass to Unlock (≥ ₹50K)' : 'Take VIP Pass to Unlock (≥ ₹50K)'}
+                {userRole === 'expired' ? 'Renew VIP Pass to Unlock Deal & Price' : 'Take VIP Pass to Unlock Deal & Price'}
               </button>
             ) : (
               <a href={selectedProduct.merchantUrl} target="_blank" rel="noopener noreferrer" className="block text-center w-full py-3 rounded-xl bg-[#1645C4] hover:bg-[#12389E] text-white font-black text-xs uppercase tracking-wider shadow-lg">
@@ -2132,7 +2144,7 @@ export default function App() {
                   style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                 >
                   {homepageDeals.map(deal => {
-                    const locked = isDealLocked(deal.numeric_price);
+                    const locked = isDealLocked(deal);
                     return (
                       <div
                         key={deal.id}
@@ -2171,10 +2183,16 @@ export default function App() {
                           </div>
                           <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug group-hover:text-[#1645C4] transition-colors">{deal.title}</h4>
                           <div className="flex items-baseline gap-2">
-                            <span className={`text-sm sm:text-base font-black ${locked ? 'filter blur-[3px] select-none text-slate-400' : 'text-[#E50914]'}`}>
-                              {locked ? '₹99,999' : deal.price}
-                            </span>
-                            <span className="text-[10px] sm:text-xs text-slate-400 line-through">{deal.original}</span>
+                            {locked ? (
+                              <span className="text-[11px] font-black px-2 py-0.5 rounded bg-amber-100 text-amber-900">
+                                🔒 Hidden Price (VIP Only)
+                              </span>
+                            ) : (
+                              <>
+                                <span className="text-sm sm:text-base font-black text-[#E50914]">{deal.price}</span>
+                                <span className="text-[10px] sm:text-xs text-slate-400 line-through">{deal.original}</span>
+                              </>
+                            )}
                           </div>
                         </div>
                         <button className="w-8 h-8 rounded-full bg-red-50 text-[#E50914] group-hover:bg-[#E50914] group-hover:text-white flex items-center justify-center text-sm font-bold shrink-0 transition-colors shadow-sm">
@@ -2634,7 +2652,7 @@ export default function App() {
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                     {filteredDeals.map(deal => {
-                      const locked = isDealLocked(deal.numeric_price);
+                      const locked = isDealLocked(deal);
                       return (
                         <div
                           key={deal.id}
@@ -2667,9 +2685,9 @@ export default function App() {
                                 <span className="text-5xl">{deal.icon}</span>
                               )}
                               {locked && (
-                                <div className="absolute inset-0 bg-black/60 backdrop-blur-xs rounded-xl flex flex-col items-center justify-center text-white p-2 text-center z-10">
+                                <div className="absolute inset-0 bg-black/65 backdrop-blur-xs rounded-xl flex flex-col items-center justify-center text-white p-2 text-center z-10">
                                   <span className="text-lg">🔒</span>
-                                  <span className="text-[10px] font-black text-amber-300 uppercase">VIP Access (≥ ₹50K)</span>
+                                  <span className="text-[10px] font-black text-amber-300 uppercase">VIP Exclusive Deal</span>
                                 </div>
                               )}
                             </div>
@@ -2682,10 +2700,16 @@ export default function App() {
 
                           <div className="pt-3 border-t border-slate-100 flex items-center justify-between mt-3">
                             <div>
-                              <div className={`text-base font-black ${locked ? 'filter blur-[3px] select-none text-slate-400' : 'text-[#E50914]'}`}>
-                                {locked ? '₹99,999' : deal.price}
-                              </div>
-                              <div className="text-[10px] text-slate-400 line-through">{deal.original}</div>
+                              {locked ? (
+                                <div className="text-xs font-black px-2 py-1 rounded bg-amber-100 text-amber-900">
+                                  🔒 Price Hidden
+                                </div>
+                              ) : (
+                                <>
+                                  <div className="text-base font-black text-[#E50914]">{deal.price}</div>
+                                  <div className="text-[10px] text-slate-400 line-through">{deal.original}</div>
+                                </>
+                              )}
                             </div>
                             {locked ? (
                               <button

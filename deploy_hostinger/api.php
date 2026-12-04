@@ -243,9 +243,18 @@ function initializeDatabase(PDO $pdo): void {
             `imageUrl` TEXT NULL,
             `description` TEXT NULL,
             `is_active` TINYINT(1) DEFAULT 1,
+            `hide_for_free` TINYINT(1) NULL DEFAULT NULL,
             `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
+
+    // Ensure `hide_for_free` column exists on pre-existing `deals` tables
+    try {
+        $colCheck = $pdo->query("SHOW COLUMNS FROM `deals` LIKE 'hide_for_free'")->fetch();
+        if (!$colCheck) {
+            $pdo->exec("ALTER TABLE `deals` ADD COLUMN `hide_for_free` TINYINT(1) NULL DEFAULT NULL AFTER `is_active`");
+        }
+    } catch (\Throwable $e) {}
 
     // 2. Admin Submissions table
     $pdo->exec("
@@ -501,6 +510,13 @@ function seedInitialGiveaway(PDO $pdo): void {
 }
 
 
+function isDealHiddenForFree(array $deal): bool {
+    if (array_key_exists('hide_for_free', $deal) && $deal['hide_for_free'] !== null && $deal['hide_for_free'] !== '') {
+        return (int)$deal['hide_for_free'] === 1;
+    }
+    return (float)($deal['numeric_price'] ?? 0) >= 50000;
+}
+
 // ================= ROUTER DISPATCHER =================
 $requestUri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 $method = $_SERVER['REQUEST_METHOD'];
@@ -535,6 +551,9 @@ if (strpos($requestUri, '/api/v1/products') === 0 || $requestUri === '/api/v1/su
         $priceNum = (float)($_POST['price'] ?? 99);
         $price = '₹' . number_format($priceNum, 0, '.', ',');
         $affiliateUrl = trim($_POST['affiliate_url'] ?? '');
+        $hideForFree = isset($_POST['hide_for_free'])
+            ? ((int)$_POST['hide_for_free'] === 1 ? 1 : 0)
+            : ($priceNum >= 50000 ? 1 : 0);
         $imagePath = '';
 
         // Handle Image Upload
@@ -561,10 +580,10 @@ if (strpos($requestUri, '/api/v1/products') === 0 || $requestUri === '/api/v1/su
             $icon = ($category === 'Smartphones') ? '📱' : (($category === 'Laptops & Computers') ? '💻' : '⚡');
             $stmt = $pdo->prepare("
                 INSERT INTO `deals` 
-                (`sku`, `title`, `category`, `categoryId`, `brand`, `store`, `price`, `numeric_price`, `original`, `discount`, `dealType`, `icon`, `rating`, `reviews`, `merchantUrl`, `imageUrl`, `description`, `is_active`)
-                VALUES (?, ?, ?, ?, 'Verified Partner', 'Affiliate Partner', ?, ?, '₹499', '80% OFF', 'product', ?, 5.0, 1, ?, ?, 'Published directly by SuperAdmin', 1)
+                (`sku`, `title`, `category`, `categoryId`, `brand`, `store`, `price`, `numeric_price`, `original`, `discount`, `dealType`, `icon`, `rating`, `reviews`, `merchantUrl`, `imageUrl`, `description`, `is_active`, `hide_for_free`)
+                VALUES (?, ?, ?, ?, 'Verified Partner', 'Affiliate Partner', ?, ?, '₹499', '80% OFF', 'product', ?, 5.0, 1, ?, ?, 'Published directly by SuperAdmin', 1, ?)
             ");
-            $stmt->execute([$sku, $title, $category, $categoryId, $price, $priceNum, $icon, $affiliateUrl, $imagePath]);
+            $stmt->execute([$sku, $title, $category, $categoryId, $price, $priceNum, $icon, $affiliateUrl, $imagePath, $hideForFree]);
             $newId = (int)$pdo->lastInsertId();
 
             // Also mirror in submissions table with status 'approved' so it displays in all listings
@@ -586,7 +605,7 @@ if (strpos($requestUri, '/api/v1/products') === 0 || $requestUri === '/api/v1/su
         exit;
     }
 
-    // 2.A EDIT PRODUCT: POST or PUT /api/v1/products/{id}
+    // 2.A EDIT PRODUCT OR TOGGLE FREE-USER VISIBILITY: POST or PUT /api/v1/products/{id}
     if (($method === 'POST' || $method === 'PUT') && preg_match('#^/api/v1/products/(\d+)$#', $requestUri, $matches)) {
         $id = (int)$matches[1];
         $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
@@ -595,15 +614,38 @@ if (strpos($requestUri, '/api/v1/products') === 0 || $requestUri === '/api/v1/su
         $category = trim($body['category'] ?? '');
         $priceNum = isset($body['price']) ? (float)$body['price'] : null;
         $affiliateUrl = trim($body['affiliate_url'] ?? $body['merchantUrl'] ?? '');
+        $hasHideFlag = array_key_exists('hide_for_free', $body);
+        $hideForFreeVal = $hasHideFlag ? ((int)$body['hide_for_free'] === 1 ? 1 : 0) : null;
+
+        if ($pdo && $hasHideFlag && $title === '') {
+            $stmt = $pdo->prepare("UPDATE `deals` SET `hide_for_free` = ? WHERE `id` = ?");
+            $stmt->execute([$hideForFreeVal, $id]);
+            echo json_encode([
+                'success' => true,
+                'hide_for_free' => $hideForFreeVal,
+                'message' => $hideForFreeVal === 1
+                    ? 'Product price & deal hidden from Free users (VIP only).'
+                    : 'Product price & deal is now visible to Free users.'
+            ]);
+            exit;
+        }
 
         if ($pdo && $title) {
             $categoryId = strtolower(preg_replace('/[^a-z0-9]/i', '-', $category));
             $priceStr = '₹' . number_format($priceNum ?: 99, 0, '.', ',');
-            $stmt = $pdo->prepare("
-                UPDATE `deals` SET `title` = ?, `category` = ?, `categoryId` = ?, `price` = ?, `numeric_price` = ?, `merchantUrl` = ?
-                WHERE `id` = ?
-            ");
-            $stmt->execute([$title, $category, $categoryId, $priceStr, $priceNum, $affiliateUrl, $id]);
+            if ($hasHideFlag) {
+                $stmt = $pdo->prepare("
+                    UPDATE `deals` SET `title` = ?, `category` = ?, `categoryId` = ?, `price` = ?, `numeric_price` = ?, `merchantUrl` = ?, `hide_for_free` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$title, $category, $categoryId, $priceStr, $priceNum, $affiliateUrl, $hideForFreeVal, $id]);
+            } else {
+                $stmt = $pdo->prepare("
+                    UPDATE `deals` SET `title` = ?, `category` = ?, `categoryId` = ?, `price` = ?, `numeric_price` = ?, `merchantUrl` = ?
+                    WHERE `id` = ?
+                ");
+                $stmt->execute([$title, $category, $categoryId, $priceStr, $priceNum, $affiliateUrl, $id]);
+            }
             echo json_encode(['success' => true, 'message' => 'Product updated successfully!']);
             exit;
         }
@@ -642,9 +684,11 @@ if (strpos($requestUri, '/api/v1/products') === 0 || $requestUri === '/api/v1/su
         }
 
         $sanitized = array_map(function ($p) use ($isVip) {
-            $price = (float)($p['numeric_price'] ?? 0);
-            if (!$isVip && $price >= 50000) {
+            $hiddenForFree = isDealHiddenForFree($p);
+            $p['hide_for_free'] = $hiddenForFree ? 1 : 0;
+            if (!$isVip && $hiddenForFree) {
                 $p['price'] = '🔒 VIP Exclusive Deal';
+                $p['original'] = '🔒 VIP Only';
                 $p['merchantUrl'] = '#vip-pass-required';
                 $p['isVipLocked'] = true;
             } else {
@@ -810,6 +854,9 @@ if (strpos($requestUri, '/api/v1/admin/submissions') === 0) {
         $priceNum = (float)($_POST['price'] ?? 99);
         $price = '₹' . number_format($priceNum, 0, '.', ',');
         $affiliateUrl = trim($_POST['affiliate_url'] ?? '');
+        $hideForFree = isset($_POST['hide_for_free'])
+            ? ((int)$_POST['hide_for_free'] === 1 ? 1 : 0)
+            : ($priceNum >= 50000 ? 1 : 0);
         $imagePath = '';
 
         // Handle Image Upload
