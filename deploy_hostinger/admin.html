@@ -553,6 +553,7 @@
       document.getElementById('login-view').classList.add('hidden');
       document.getElementById('dashboard-view').classList.remove('hidden');
       loadDynamicCategories();
+      loadDynamicPriceTiers();
       fetchSubmissions();
     }
 
@@ -568,47 +569,56 @@
       }
     }
 
+    let adminPriceTiers = [
+      { id: 1, tier_key: '99', label: 'Under ₹99', max_price: 99, is_more_than: 0 },
+      { id: 2, tier_key: '199', label: 'Under ₹199', max_price: 199, is_more_than: 0 },
+      { id: 3, tier_key: '299', label: 'Under ₹299', max_price: 299, is_more_than: 0 },
+      { id: 4, tier_key: '399', label: 'Under ₹399', max_price: 399, is_more_than: 0 },
+      { id: 5, tier_key: '499', label: 'Under ₹499', max_price: 499, is_more_than: 0 },
+      { id: 6, tier_key: '599', label: 'Under ₹599', max_price: 599, is_more_than: 0 },
+      { id: 7, tier_key: 'more_than', label: 'More than ₹599', max_price: 599, is_more_than: 1 }
+    ];
+
+    async function loadDynamicPriceTiers() {
+      try {
+        const res = await fetch('/api/v1/price-tiers');
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.data) && data.data.length > 0) {
+          adminPriceTiers = data.data;
+        }
+      } catch (e) {}
+      const select = document.getElementById('product-price');
+      if (select) {
+        const prev = select.value;
+        select.innerHTML = adminPriceTiers.map(t => `<option value="${t.tier_key}">${t.label}</option>`).join('');
+        if (adminPriceTiers.some(t => t.tier_key === prev)) {
+          select.value = prev;
+        } else if (adminPriceTiers[0]) {
+          select.value = adminPriceTiers[0].tier_key;
+        }
+      }
+    }
+
     function handlePriceTierChange(val) {
       const input = document.getElementById('exact-price-input');
       const hint = document.getElementById('price-hint-text');
+      const tier = adminPriceTiers.find(t => t.tier_key === val);
 
-      if (val === '99') {
-        input.value = '99';
+      if (tier && Number(tier.is_more_than) === 1) {
+        const minAmt = Number(tier.max_price || 599) + 1;
+        const suggested = minAmt + 399;
+        input.value = String(suggested);
+        input.min = String(minAmt);
+        input.removeAttribute('max');
+        input.placeholder = `Enter amount (e.g. ${suggested}, 1499, 54990)`;
+        hint.innerText = `For "${tier.label}" deals, enter any price ≥ ₹${minAmt}`;
+      } else if (tier) {
+        input.value = String(tier.max_price);
         input.min = '1';
-        input.max = '99';
-        input.placeholder = 'Enter exact price (e.g. 49, 79, 89, 99)';
-        hint.innerText = 'For "Under 99" deals, enter exact price (₹1 – ₹99)';
-      } else if (val === '199') {
-        input.value = '199';
-        input.min = '1';
-        input.max = '199';
-        input.placeholder = 'Enter exact price (e.g. 129, 149, 199)';
-        hint.innerText = 'For "Under 199" deals, enter exact price up to ₹199';
-      } else if (val === '299') {
-        input.value = '299';
-        input.min = '1';
-        input.max = '299';
-        input.placeholder = 'Enter exact price (e.g. 249, 279, 299)';
-        hint.innerText = 'For "Under 299" deals, enter exact price up to ₹299';
-      } else if (val === '399') {
-        input.value = '399';
-        input.min = '1';
-        input.max = '399';
-        input.placeholder = 'Enter exact price (e.g. 349, 379, 399)';
-        hint.innerText = 'For "Under 399" deals, enter exact price up to ₹399';
-      } else if (val === '499') {
-        input.value = '499';
-        input.min = '1';
-        input.max = '499';
-        input.placeholder = 'Enter exact price (e.g. 449, 479, 499)';
-        hint.innerText = 'For "Under 499" deals, enter exact price up to ₹499';
-      } else if (val === '599') {
-        input.value = '599';
-        input.min = '1';
-        input.max = '599';
-        input.placeholder = 'Enter exact price (e.g. 549, 579, 599)';
-        hint.innerText = 'For "Under 599" deals, enter exact price up to ₹599';
-      } else if (val === 'more_than_599') {
+        input.max = String(tier.max_price);
+        input.placeholder = `Enter exact price (e.g. ${tier.max_price})`;
+        hint.innerText = `For "${tier.label}" deals, enter exact price (₹1 – ₹${tier.max_price})`;
+      } else if (val === 'more_than_599' || val === 'more_than') {
         input.value = '999';
         input.min = '600';
         input.removeAttribute('max');
@@ -741,7 +751,10 @@
     }
 
     // Call on load
-    window.addEventListener('DOMContentLoaded', loadDynamicCategories);
+    window.addEventListener('DOMContentLoaded', () => {
+      loadDynamicCategories();
+      loadDynamicPriceTiers();
+    });
 
 
     async function handleSaveAsset(e) {

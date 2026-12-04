@@ -369,17 +369,21 @@
               </div>
 
               <div>
-                <label class="block text-sm font-semibold text-slate-300 mb-2">Price Category / Tier <span
-                    class="text-red-500">*</span></label>
+                <div class="flex items-center justify-between mb-2">
+                  <label class="block text-sm font-semibold text-slate-300">Price Category / Tier <span
+                      class="text-red-500">*</span></label>
+                  <button type="button" onclick="openSaPriceTiersModal()"
+                    class="text-xs font-bold text-amber-400 hover:text-amber-300 transition">⚙️ Edit / Add Prices</button>
+                </div>
                 <select id="sa-prod-price-tier" onchange="handleSaPriceTierChange(this.value)"
                   class="w-full px-4 py-3 bg-[#070b13] border border-slate-800 rounded-xl text-white focus:outline-none focus:border-red-500 transition text-sm font-semibold text-amber-400">
-                  <option value="99">Under 99</option>
-                  <option value="199">Under 199</option>
-                  <option value="299">Under 299</option>
-                  <option value="399">Under 399</option>
-                  <option value="499">Under 499</option>
-                  <option value="599">Under 599</option>
-                  <option value="more_than_599">More than 599</option>
+                  <option value="99">Under ₹99</option>
+                  <option value="199">Under ₹199</option>
+                  <option value="299">Under ₹299</option>
+                  <option value="399">Under ₹399</option>
+                  <option value="499">Under ₹499</option>
+                  <option value="599">Under ₹599</option>
+                  <option value="more_than">More than ₹599</option>
                 </select>
 
                 <div class="mt-2.5">
@@ -641,7 +645,13 @@
           <!-- Add-on Filters: Specific Price Buttons + Category Dropdown -->
           <div class="space-y-4 mb-6">
             <div>
-              <div class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Filter by Price Point:</div>
+              <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                <div class="text-xs font-bold text-slate-400 uppercase tracking-wider">Filter by Price Point:</div>
+                <button type="button" onclick="openSaPriceTiersModal()"
+                  class="text-xs font-bold text-amber-400 hover:text-amber-300 transition flex items-center gap-1">
+                  <span>⚙️ Edit / Add Price Categories</span>
+                </button>
+              </div>
               <div class="flex flex-wrap gap-2" id="price-filter-buttons">
                 <button onclick="setProductPriceFilter('all')"
                   class="price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white shadow-md shadow-red-600/30"
@@ -1242,12 +1252,69 @@
     </div>
   </div>
 
+  <!-- EDIT / GENERATE PRICE CATEGORIES MODAL -->
+  <div id="sa-price-tiers-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="bg-[#0d1527] border border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 font-bold text-sm">🏷️</span>
+          <div>
+            <h3 class="text-base font-bold text-white">Edit &amp; Generate Price Categories</h3>
+            <p class="text-xs text-slate-400">Changes sync across SuperAdmin, Admin &amp; Website Deals filters</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeSaPriceTiersModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white flex items-center justify-center transition">✕</button>
+      </div>
+
+      <div class="p-6 space-y-5 overflow-y-auto">
+        <form onsubmit="handleGeneratePriceTier(event)" class="p-4 rounded-xl bg-[#070b13] border border-slate-800 space-y-3">
+          <div class="text-xs font-bold text-amber-300 uppercase tracking-wider">+ Generate New Price Category</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">Max Price (₹) <span class="text-red-500">*</span></label>
+              <input type="number" id="sa-new-tier-price" required min="1" placeholder="e.g. 149 or 799"
+                class="w-full px-3 py-2 rounded-xl bg-[#0c1220] border border-slate-700 text-amber-300 font-bold text-xs focus:border-amber-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-400 mb-1">Custom Label (Optional)</label>
+              <input type="text" id="sa-new-tier-label" placeholder="Default: Under ₹..."
+                class="w-full px-3 py-2 rounded-xl bg-[#0c1220] border border-slate-700 text-white text-xs focus:border-amber-500 focus:outline-none">
+            </div>
+          </div>
+          <button type="submit" id="sa-new-tier-btn"
+            class="w-full py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 text-white shadow-md transition">
+            + Generate Price Category
+          </button>
+        </form>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold text-slate-300 uppercase tracking-wider">Edit Existing Price Categories</h4>
+            <span id="sa-tiers-count-badge" class="text-[11px] font-bold text-amber-400">0 Tiers</span>
+          </div>
+          <div id="sa-price-tiers-list" class="space-y-2">
+            <div class="text-xs text-slate-500 text-center py-4">Loading price categories...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Container -->
       <div id="sa-toast-container"></div>
 
       <script>
         let currentTab = 'overview';
         let allProducts = [];
+        let saPriceTiers = [
+          { id: 1, tier_key: '99', label: 'Under ₹99', max_price: 99, is_more_than: 0 },
+          { id: 2, tier_key: '199', label: 'Under ₹199', max_price: 199, is_more_than: 0 },
+          { id: 3, tier_key: '299', label: 'Under ₹299', max_price: 299, is_more_than: 0 },
+          { id: 4, tier_key: '399', label: 'Under ₹399', max_price: 399, is_more_than: 0 },
+          { id: 5, tier_key: '499', label: 'Under ₹499', max_price: 499, is_more_than: 0 },
+          { id: 6, tier_key: '599', label: 'Under ₹599', max_price: 599, is_more_than: 0 },
+          { id: 7, tier_key: 'more_than', label: 'More than ₹599', max_price: 599, is_more_than: 1 }
+        ];
         let currentPriceFilter = 'all';
         let currentPlanFilter = 'all';
         let currentGwFilter = 'all';
@@ -1454,6 +1521,7 @@
           loadGiveawayParticipants();
           loadWebsiteUsers();
           loadDynamicCategories();
+          loadPriceTiers();
           renderSaRecentProducts();
           initCharts();
         }
@@ -1509,9 +1577,204 @@
         }
 
         // --- DIRECT PRODUCT ADD (Instant to Website, No Approval Required) ---
+        async function loadPriceTiers() {
+          try {
+            const res = await fetch('/api/v1/price-tiers');
+            const data = await res.json();
+            if (data && data.success && Array.isArray(data.data) && data.data.length > 0) {
+              saPriceTiers = data.data;
+            }
+          } catch (e) {}
+          renderSaPriceTierDropdown();
+          renderSaPriceFilterButtons();
+          renderSaPriceTiersEditorList();
+        }
+
+        function renderSaPriceTierDropdown() {
+          const select = document.getElementById('sa-prod-price-tier');
+          if (!select) return;
+          const prevVal = select.value;
+          select.innerHTML = saPriceTiers.map(t =>
+            `<option value="${t.tier_key}">${t.label}</option>`
+          ).join('');
+          if (saPriceTiers.some(t => t.tier_key === prevVal)) {
+            select.value = prevVal;
+          } else if (saPriceTiers[0]) {
+            select.value = saPriceTiers[0].tier_key;
+          }
+          handleSaPriceTierChange(select.value);
+        }
+
+        function renderSaPriceFilterButtons() {
+          const container = document.getElementById('price-filter-buttons');
+          if (!container) return;
+          const baseClass = (key) => currentPriceFilter === key
+            ? 'price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 text-white shadow-md shadow-red-600/30'
+            : 'price-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-slate-400 hover:text-white border border-slate-800';
+
+          const tierButtons = saPriceTiers.map(t =>
+            `<button onclick="setProductPriceFilter('${t.tier_key}')" class="${baseClass(t.tier_key)}" data-price="${t.tier_key}">${t.label}</button>`
+          ).join('');
+
+          container.innerHTML = `
+            <button onclick="setProductPriceFilter('all')" class="${baseClass('all')}" data-price="all">All Prices</button>
+            ${tierButtons}
+            <button onclick="setProductPriceFilter('vip')" class="${baseClass('vip')}" data-price="vip">VIP (≥ ₹50,000)</button>
+            <button onclick="setProductPriceFilter('hidden_free')" class="${baseClass('hidden_free')} border-amber-500/30" data-price="hidden_free">🔒 Hidden for Free</button>
+          `;
+        }
+
+        function openSaPriceTiersModal() {
+          document.getElementById('sa-price-tiers-modal').classList.remove('hidden');
+          loadPriceTiers();
+        }
+
+        function closeSaPriceTiersModal() {
+          document.getElementById('sa-price-tiers-modal').classList.add('hidden');
+        }
+
+        function renderSaPriceTiersEditorList() {
+          const list = document.getElementById('sa-price-tiers-list');
+          const badge = document.getElementById('sa-tiers-count-badge');
+          if (!list) return;
+          if (badge) badge.innerText = saPriceTiers.length + ' Tiers';
+          list.innerHTML = saPriceTiers.map(t => {
+            const isMore = Number(t.is_more_than) === 1;
+            return `
+              <div class="p-3 rounded-xl bg-[#070b13] border ${isMore ? 'border-blue-500/30' : 'border-slate-800'} flex flex-col sm:flex-row sm:items-center gap-2">
+                <div class="flex items-center gap-2 flex-1 min-w-0">
+                  <div class="w-24 shrink-0">
+                    <label class="block text-[10px] text-slate-400 mb-0.5">${isMore ? 'Above (₹)' : 'Max (₹)'}</label>
+                    <input type="number" min="1" id="sa-tier-price-${t.id}" value="${t.max_price}" ${isMore ? 'disabled' : ''}
+                      class="w-full px-2.5 py-1.5 rounded-lg bg-[#0c1220] border border-slate-700 text-amber-300 font-bold text-xs disabled:opacity-60">
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <label class="block text-[10px] text-slate-400 mb-0.5">Display Label</label>
+                    <input type="text" id="sa-tier-label-${t.id}" value="${(t.label || '').replace(/"/g, '&quot;')}"
+                      class="w-full px-2.5 py-1.5 rounded-lg bg-[#0c1220] border border-slate-700 text-white text-xs">
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-end pt-1 sm:pt-4">
+                  <button type="button" onclick="saveSaPriceTier(${t.id}, ${isMore ? 1 : 0})"
+                    class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-xs font-bold transition">
+                    Save
+                  </button>
+                  ${!isMore ? `
+                    <button type="button" onclick="deleteSaPriceTier(${t.id})"
+                      class="px-2.5 py-1.5 rounded-lg bg-red-600/15 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-xs font-bold transition" title="Delete Tier">
+                      🗑️
+                    </button>
+                  ` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        async function handleGeneratePriceTier(e) {
+          e.preventDefault();
+          const priceInput = document.getElementById('sa-new-tier-price');
+          const labelInput = document.getElementById('sa-new-tier-label');
+          const btn = document.getElementById('sa-new-tier-btn');
+          const maxPrice = Number(priceInput.value);
+          if (!maxPrice || maxPrice < 1) return;
+
+          btn.disabled = true;
+          btn.innerText = 'Generating...';
+          try {
+            const res = await fetch('/api/v1/price-tiers', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ max_price: maxPrice, label: labelInput.value.trim() })
+            });
+            const data = await res.json();
+            if (data.success) {
+              saPriceTiers = data.data || saPriceTiers;
+              renderSaPriceTierDropdown();
+              renderSaPriceFilterButtons();
+              renderSaPriceTiersEditorList();
+              priceInput.value = '';
+              labelInput.value = '';
+              showToast('✓ ' + data.message, 'success');
+            } else {
+              showToast(data.message || 'Failed to generate price category', 'error');
+            }
+          } catch (err) {
+            showToast('Network error generating price category.', 'error');
+          } finally {
+            btn.disabled = false;
+            btn.innerText = '+ Generate Price Category';
+          }
+        }
+
+        async function saveSaPriceTier(id, isMore) {
+          const priceEl = document.getElementById('sa-tier-price-' + id);
+          const labelEl = document.getElementById('sa-tier-label-' + id);
+          const maxPrice = Number(priceEl?.value || 0);
+          const rawLabel = (labelEl?.value || '').trim();
+          const autoLabel = isMore ? `More than ₹${maxPrice}` : `Under ₹${maxPrice}`;
+          const existingTier = saPriceTiers.find(t => t.id === id);
+          const sendLabel = existingTier && rawLabel === existingTier.label && existingTier.max_price !== maxPrice
+            ? autoLabel
+            : (rawLabel || autoLabel);
+
+          try {
+            const res = await fetch('/api/v1/price-tiers/' + id, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ max_price: maxPrice, label: sendLabel })
+            });
+            const data = await res.json();
+            if (data.success) {
+              saPriceTiers = data.data || saPriceTiers;
+              renderSaPriceTierDropdown();
+              renderSaPriceFilterButtons();
+              renderSaPriceTiersEditorList();
+              filterProducts();
+              showToast('✓ ' + data.message, 'success');
+            } else {
+              showToast(data.message || 'Failed to update price category', 'error');
+            }
+          } catch (err) {
+            showToast('Network error updating price category.', 'error');
+          }
+        }
+
+        async function deleteSaPriceTier(id) {
+          if (!confirm('Remove this price category?')) return;
+          try {
+            const res = await fetch('/api/v1/price-tiers/' + id, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.success) {
+              saPriceTiers = data.data || saPriceTiers;
+              if (currentPriceFilter !== 'all' && currentPriceFilter !== 'vip' && currentPriceFilter !== 'hidden_free' && !saPriceTiers.some(t => t.tier_key === currentPriceFilter)) {
+                currentPriceFilter = 'all';
+              }
+              renderSaPriceTierDropdown();
+              renderSaPriceFilterButtons();
+              renderSaPriceTiersEditorList();
+              filterProducts();
+              showToast('✓ ' + data.message, 'success');
+            } else {
+              showToast(data.message || 'Could not delete price category', 'error');
+            }
+          } catch (err) {
+            showToast('Network error deleting price category.', 'error');
+          }
+        }
+
         function handleSaPriceTierChange(val) {
           const exactInput = document.getElementById('sa-exact-price-input');
-          if (val === 'more_than_599') {
+          if (!exactInput) return;
+          const tier = saPriceTiers.find(t => t.tier_key === val);
+          if (tier && Number(tier.is_more_than) === 1) {
+            const suggested = Number(tier.max_price || 599) + 100;
+            exactInput.value = String(suggested);
+            exactInput.placeholder = `Enter exact price (e.g. ${suggested}, ${suggested + 300})`;
+          } else if (tier) {
+            exactInput.value = String(tier.max_price);
+            exactInput.placeholder = `Enter exact price (e.g. ${tier.max_price})`;
+          } else if (val === 'more_than_599' || val === 'more_than') {
             exactInput.value = '699';
             exactInput.placeholder = 'Enter exact price (e.g. 699, 999, 1499)';
           } else {
@@ -1932,15 +2195,20 @@
 
           let filtered = allProducts.filter(p => {
             const pPrice = Number(p.numeric_price || p.deal_price || 0);
-            if (currentPriceFilter === '99' && pPrice > 99) return false;
-            if (currentPriceFilter === '199' && pPrice > 199) return false;
-            if (currentPriceFilter === '299' && pPrice > 299) return false;
-            if (currentPriceFilter === '399' && pPrice > 399) return false;
-            if (currentPriceFilter === '499' && pPrice > 499) return false;
-            if (currentPriceFilter === '599' && pPrice > 599) return false;
-            if (currentPriceFilter === 'more_599' && pPrice <= 599) return false;
-            if (currentPriceFilter === 'vip' && pPrice < 50000) return false;
-            if (currentPriceFilter === 'hidden_free' && !isProductHiddenForFree(p)) return false;
+            if (currentPriceFilter === 'vip') {
+              if (pPrice < 50000) return false;
+            } else if (currentPriceFilter === 'hidden_free') {
+              if (!isProductHiddenForFree(p)) return false;
+            } else if (currentPriceFilter !== 'all') {
+              const tier = saPriceTiers.find(t => t.tier_key === currentPriceFilter);
+              if (tier) {
+                if (Number(tier.is_more_than) === 1) {
+                  if (pPrice <= Number(tier.max_price || 0)) return false;
+                } else {
+                  if (pPrice > Number(tier.max_price || 0)) return false;
+                }
+              }
+            }
 
             if (cat !== 'all' && (p.category !== cat && p.categoryId !== cat)) return false;
 

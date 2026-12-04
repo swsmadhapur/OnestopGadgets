@@ -455,6 +455,33 @@ function initializeDatabase(PDO $pdo): void {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
     ");
 
+    // 7.B Price Categories / Tiers table (editable & creatable in SuperAdmin, synced across Admin & Website)
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `price_tiers` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `tier_key` VARCHAR(64) NOT NULL UNIQUE,
+            `label` VARCHAR(100) NOT NULL,
+            `max_price` INT NOT NULL,
+            `is_more_than` TINYINT(1) DEFAULT 0,
+            `sort_order` INT DEFAULT 0,
+            `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+    ");
+
+    $checkTiers = $pdo->query("SELECT COUNT(*) as cnt FROM `price_tiers`")->fetch();
+    if ((int)($checkTiers['cnt'] ?? 0) === 0) {
+        $pdo->exec("
+            INSERT INTO `price_tiers` (`tier_key`, `label`, `max_price`, `is_more_than`, `sort_order`) VALUES
+            ('99', 'Under ₹99', 99, 0, 99),
+            ('199', 'Under ₹199', 199, 0, 199),
+            ('299', 'Under ₹299', 299, 0, 299),
+            ('399', 'Under ₹399', 399, 0, 399),
+            ('499', 'Under ₹499', 499, 0, 499),
+            ('599', 'Under ₹599', 599, 0, 599),
+            ('more_than', 'More than ₹599', 599, 1, 999999);
+        ");
+    }
+
     // Seed default categories if empty
     $checkCat = $pdo->query("SELECT COUNT(*) as cnt FROM `custom_categories`")->fetch();
     if ((int)($checkCat['cnt'] ?? 0) === 0) {
@@ -763,6 +790,166 @@ if (strpos($requestUri, '/api/v1/categories') === 0) {
 }
 
 
+
+function getOrderedPriceTiers(?PDO $pdo): array {
+    $fallback = [
+        ['id' => 1, 'tier_key' => '99', 'label' => 'Under ₹99', 'max_price' => 99, 'is_more_than' => 0, 'sort_order' => 99],
+        ['id' => 2, 'tier_key' => '199', 'label' => 'Under ₹199', 'max_price' => 199, 'is_more_than' => 0, 'sort_order' => 199],
+        ['id' => 3, 'tier_key' => '299', 'label' => 'Under ₹299', 'max_price' => 299, 'is_more_than' => 0, 'sort_order' => 299],
+        ['id' => 4, 'tier_key' => '399', 'label' => 'Under ₹399', 'max_price' => 399, 'is_more_than' => 0, 'sort_order' => 399],
+        ['id' => 5, 'tier_key' => '499', 'label' => 'Under ₹499', 'max_price' => 499, 'is_more_than' => 0, 'sort_order' => 499],
+        ['id' => 6, 'tier_key' => '599', 'label' => 'Under ₹599', 'max_price' => 599, 'is_more_than' => 0, 'sort_order' => 599],
+        ['id' => 7, 'tier_key' => 'more_than', 'label' => 'More than ₹599', 'max_price' => 599, 'is_more_than' => 1, 'sort_order' => 999999],
+    ];
+    if (!$pdo) return $fallback;
+    try {
+        $rows = $pdo->query("SELECT * FROM `price_tiers` ORDER BY `is_more_than` ASC, `max_price` ASC, `id` ASC")->fetchAll(PDO::FETCH_ASSOC);
+        if (!$rows) return $fallback;
+        return array_map(function ($r) {
+            return [
+                'id' => (int)$r['id'],
+                'tier_key' => (string)$r['tier_key'],
+                'label' => (string)$r['label'],
+                'max_price' => (int)$r['max_price'],
+                'is_more_than' => (int)$r['is_more_than'],
+                'sort_order' => (int)$r['sort_order'],
+            ];
+        }, $rows);
+    } catch (\Throwable $e) {
+        return $fallback;
+    }
+}
+
+function syncMoreThanPriceTier(PDO $pdo): void {
+    try {
+        $maxRow = $pdo->query("SELECT MAX(`max_price`) AS max_val FROM `price_tiers` WHERE `is_more_than` = 0")->fetch();
+        $highest = (int)($maxRow['max_val'] ?? 599);
+        if ($highest <= 0) $highest = 599;
+        $moreLabel = 'More than ₹' . $highest;
+        $stmt = $pdo->prepare("UPDATE `price_tiers` SET `max_price` = ?, `label` = ? WHERE `is_more_than` = 1");
+        $stmt->execute([$highest, $moreLabel]);
+    } catch (\Throwable $e) {}
+}
+
+// 2.2 PRICE TIERS API: GET/POST/PUT/DELETE /api/v1/price-tiers
+if (strpos($requestUri, '/api/v1/price-tiers') === 0) {
+    header('Content-Type: application/json');
+
+    if ($method === 'GET') {
+        echo json_encode(['success' => true, 'data' => getOrderedPriceTiers($pdo)]);
+        exit;
+    }
+
+    if (($method === 'POST' || $method === 'PUT') && preg_match('#^/api/v1/price-tiers/(\d+)$#', $requestUri, $matches)) {
+        $tierId = (int)$matches[1];
+        $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+        $maxPrice = (int)($body['max_price'] ?? 0);
+        $customLabel = trim($body['label'] ?? '');
+
+        if ($maxPrice < 1) {
+            echo json_encode(['success' => false, 'message' => 'Price amount must be at least ₹1.']);
+            exit;
+        }
+        if (!$pdo) {
+            echo json_encode(['success' => false, 'message' => 'Database unavailable.']);
+            exit;
+        }
+
+        try {
+            $curStmt = $pdo->prepare("SELECT * FROM `price_tiers` WHERE `id` = ? LIMIT 1");
+            $curStmt->execute([$tierId]);
+            $existing = $curStmt->fetch();
+            if (!$existing) {
+                echo json_encode(['success' => false, 'message' => 'Price tier not found.']);
+                exit;
+            }
+            $isMore = (int)($existing['is_more_than'] ?? 0);
+            $newLabel = $customLabel !== '' ? $customLabel : ($isMore ? "More than ₹{$maxPrice}" : "Under ₹{$maxPrice}");
+            $newKey = $isMore ? 'more_than' : ('tier_' . $tierId . '_' . $maxPrice);
+            $sortOrder = $isMore ? 999999 : $maxPrice;
+
+            $upd = $pdo->prepare("UPDATE `price_tiers` SET `tier_key` = ?, `label` = ?, `max_price` = ?, `sort_order` = ? WHERE `id` = ?");
+            $upd->execute([$newKey, $newLabel, $maxPrice, $sortOrder, $tierId]);
+            if (!$isMore) {
+                syncMoreThanPriceTier($pdo);
+            }
+            echo json_encode([
+                'success' => true,
+                'message' => "Price category updated to '{$newLabel}'!",
+                'data' => getOrderedPriceTiers($pdo)
+            ]);
+            exit;
+        } catch (\Throwable $e) {
+            echo json_encode(['success' => false, 'message' => 'Error updating price category: ' . $e->getMessage()]);
+            exit;
+        }
+    }
+
+    if ($method === 'POST' && $requestUri === '/api/v1/price-tiers') {
+        $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+        $maxPrice = (int)($body['max_price'] ?? 0);
+        $customLabel = trim($body['label'] ?? '');
+
+        if ($maxPrice < 1) {
+            echo json_encode(['success' => false, 'message' => 'Please enter a valid price amount (₹1 or higher).']);
+            exit;
+        }
+        if (!$pdo) {
+            echo json_encode(['success' => false, 'message' => 'Database unavailable.']);
+            exit;
+        }
+
+        try {
+            $newLabel = $customLabel !== '' ? $customLabel : "Under ₹{$maxPrice}";
+            $tierKey = 'tier_' . $maxPrice . '_' . substr(md5(uniqid()), 0, 4);
+            $stmt = $pdo->prepare("INSERT INTO `price_tiers` (`tier_key`, `label`, `max_price`, `is_more_than`, `sort_order`) VALUES (?, ?, ?, 0, ?)");
+            $stmt->execute([$tierKey, $newLabel, $maxPrice, $maxPrice]);
+            syncMoreThanPriceTier($pdo);
+            echo json_encode([
+                'success' => true,
+                'message' => "Price category '{$newLabel}' generated!",
+                'data' => getOrderedPriceTiers($pdo)
+            ]);
+            exit;
+        } catch (\Throwable $e) {
+            echo json_encode(['success' => false, 'message' => 'Failed to create price category: ' . $e->getMessage()]);
+            exit;
+        }
+    }
+
+    if ($method === 'DELETE' && preg_match('#^/api/v1/price-tiers/(\d+)$#', $requestUri, $matches)) {
+        $tierId = (int)$matches[1];
+        if (!$pdo) {
+            echo json_encode(['success' => false, 'message' => 'Database unavailable.']);
+            exit;
+        }
+        try {
+            $check = $pdo->prepare("SELECT * FROM `price_tiers` WHERE `id` = ? LIMIT 1");
+            $check->execute([$tierId]);
+            $row = $check->fetch();
+            if ($row && (int)$row['is_more_than'] === 1) {
+                echo json_encode(['success' => false, 'message' => 'Cannot delete the top "More than" catch-all price category.']);
+                exit;
+            }
+            $countUnder = (int)($pdo->query("SELECT COUNT(*) as cnt FROM `price_tiers` WHERE `is_more_than` = 0")->fetch()['cnt'] ?? 0);
+            if ($countUnder <= 1) {
+                echo json_encode(['success' => false, 'message' => 'At least one "Under" price category must remain.']);
+                exit;
+            }
+            $pdo->prepare("DELETE FROM `price_tiers` WHERE `id` = ?")->execute([$tierId]);
+            syncMoreThanPriceTier($pdo);
+            echo json_encode([
+                'success' => true,
+                'message' => 'Price category deleted.',
+                'data' => getOrderedPriceTiers($pdo)
+            ]);
+            exit;
+        } catch (\Throwable $e) {
+            echo json_encode(['success' => false, 'message' => 'Error deleting price category.']);
+            exit;
+        }
+    }
+}
 
 // 3. ADMIN SUBMISSIONS: GET / POST / DELETE /api/v1/admin/submissions
 if (strpos($requestUri, '/api/v1/admin/submissions') === 0) {

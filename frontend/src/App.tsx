@@ -4,7 +4,7 @@ import { supabase } from './supabaseClient';
 
 type Screen = 'storefront' | 'catalog' | 'pricing' | 'luckydip' | 'about' | 'contact' | 'signin' | 'membership' | 'admin' | 'superadmin' | 'legal';
 type UserRole = 'free' | 'vip' | 'expired';
-type PriceFilter = 'all' | '99' | '199' | '299' | '399' | '499' | '599' | '1000plus';
+type PriceFilter = string;
 type SortOption = 'latest' | 'price-asc' | 'price-desc' | 'discount-desc';
 
 interface Deal {
@@ -1003,6 +1003,33 @@ export default function App() {
     return () => window.removeEventListener('focus', fetchDynamicCategories);
   }, [currentScreen]);
 
+  const DEFAULT_PRICE_TIERS = [
+    { id: 1, tier_key: '99', label: 'Under ₹99', max_price: 99, is_more_than: 0 },
+    { id: 2, tier_key: '199', label: 'Under ₹199', max_price: 199, is_more_than: 0 },
+    { id: 3, tier_key: '299', label: 'Under ₹299', max_price: 299, is_more_than: 0 },
+    { id: 4, tier_key: '399', label: 'Under ₹399', max_price: 399, is_more_than: 0 },
+    { id: 5, tier_key: '499', label: 'Under ₹499', max_price: 499, is_more_than: 0 },
+    { id: 6, tier_key: '599', label: 'Under ₹599', max_price: 599, is_more_than: 0 },
+    { id: 7, tier_key: 'more_than', label: 'More than ₹599', max_price: 599, is_more_than: 1 },
+  ];
+  const [priceTiers, setPriceTiers] = useState(DEFAULT_PRICE_TIERS);
+
+  useEffect(() => {
+    const fetchPriceTiers = () => {
+      fetch('/api/v1/price-tiers')
+        .then(res => res.json())
+        .then(data => {
+          if (data && data.success && Array.isArray(data.data) && data.data.length > 0) {
+            setPriceTiers(data.data);
+          }
+        })
+        .catch(() => {});
+    };
+    fetchPriceTiers();
+    window.addEventListener('focus', fetchPriceTiers);
+    return () => window.removeEventListener('focus', fetchPriceTiers);
+  }, [currentScreen]);
+
   // Empty initial catalog; fully populated in real-time from backend database API
   const masterDeals: Deal[] = [];
 
@@ -1027,6 +1054,27 @@ export default function App() {
 
   const allCombinedDeals = catalogDeals;
 
+  const matchesPriceTier = (numericPrice: number, filterKey: string) => {
+    if (!filterKey || filterKey === 'all') return true;
+    const underTiers = priceTiers
+      .filter(t => Number(t.is_more_than) !== 1)
+      .sort((a, b) => Number(a.max_price) - Number(b.max_price));
+    const moreTier = priceTiers.find(t => Number(t.is_more_than) === 1);
+    const highestMax = underTiers.length > 0
+      ? Number(underTiers[underTiers.length - 1].max_price)
+      : Number(moreTier?.max_price || 599);
+
+    if (filterKey === '1000plus' || filterKey === 'more_than_599' || (moreTier && filterKey === moreTier.tier_key)) {
+      return numericPrice > highestMax;
+    }
+
+    const idx = underTiers.findIndex(t => t.tier_key === filterKey);
+    if (idx === -1) return true;
+    const prevMax = idx > 0 ? Number(underTiers[idx - 1].max_price) : 0;
+    const maxVal = Number(underTiers[idx].max_price);
+    return numericPrice > prevMax && numericPrice <= maxVal;
+  };
+
 
   // Filtered and sorted deals for Deals page
   const filteredDeals = allCombinedDeals.filter(d => {
@@ -1045,23 +1093,8 @@ export default function App() {
     // 2. Search query match
     const matchesSearch = !searchQuery || d.title.toLowerCase().includes(searchQuery.toLowerCase()) || d.brand.toLowerCase().includes(searchQuery.toLowerCase());
     
-    // 3. Price range filter (exact targeted points: ₹99, ₹199, ₹299, ₹399, ₹499, ₹599)
-    let matchesPrice = true;
-    if (activePriceFilter === '99') {
-      matchesPrice = d.numeric_price <= 99;
-    } else if (activePriceFilter === '199') {
-      matchesPrice = d.numeric_price > 99 && d.numeric_price <= 199;
-    } else if (activePriceFilter === '299') {
-      matchesPrice = d.numeric_price > 199 && d.numeric_price <= 299;
-    } else if (activePriceFilter === '399') {
-      matchesPrice = d.numeric_price > 299 && d.numeric_price <= 399;
-    } else if (activePriceFilter === '499') {
-      matchesPrice = d.numeric_price > 399 && d.numeric_price <= 499;
-    } else if (activePriceFilter === '599') {
-      matchesPrice = d.numeric_price > 499 && d.numeric_price <= 599;
-    } else if (activePriceFilter === '1000plus') {
-      matchesPrice = d.numeric_price >= 1000;
-    }
+    // 3. Price range filter (dynamically synced with SuperAdmin Price Categories)
+    const matchesPrice = matchesPriceTier(Number(d.numeric_price || 0), activePriceFilter);
 
     return matchesCat && matchesSearch && matchesPrice;
   }).sort((a, b) => {
@@ -2539,27 +2572,11 @@ export default function App() {
                         <option value="all">
                           All Prices ({allCombinedDeals.length})
                         </option>
-                        <option value="99">
-                          Under ₹99 ({allCombinedDeals.filter(d => d.numeric_price <= 99).length})
-                        </option>
-                        <option value="199">
-                          Under ₹199 ({allCombinedDeals.filter(d => d.numeric_price > 99 && d.numeric_price <= 199).length})
-                        </option>
-                        <option value="299">
-                          Under ₹299 ({allCombinedDeals.filter(d => d.numeric_price > 199 && d.numeric_price <= 299).length})
-                        </option>
-                        <option value="399">
-                          Under ₹399 ({allCombinedDeals.filter(d => d.numeric_price > 299 && d.numeric_price <= 399).length})
-                        </option>
-                        <option value="499">
-                          Under ₹499 ({allCombinedDeals.filter(d => d.numeric_price > 399 && d.numeric_price <= 499).length})
-                        </option>
-                        <option value="599">
-                          Under ₹599 ({allCombinedDeals.filter(d => d.numeric_price > 499 && d.numeric_price <= 599).length})
-                        </option>
-                        <option value="1000plus">
-                          More than ₹599 ({allCombinedDeals.filter(d => d.numeric_price > 599).length})
-                        </option>
+                        {priceTiers.map(tier => (
+                          <option key={tier.tier_key} value={tier.tier_key}>
+                            {tier.label} ({allCombinedDeals.filter(d => matchesPriceTier(Number(d.numeric_price || 0), tier.tier_key)).length})
+                          </option>
+                        ))}
                       </select>
                       <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

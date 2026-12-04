@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/jpeg" href="/logo.jpg?v=2">
   <title>Admin Dashboard — One Stop Gadgets</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
@@ -22,7 +23,7 @@
     <div class="max-w-md w-full">
         <!-- Brand Header with Logo -->
         <div class="text-center mb-8">
-          <img src="/logo.jpg" alt="One Stop Gadgets" class="w-20 h-20 rounded-2xl mx-auto mb-3 object-contain border border-slate-700 shadow-xl shadow-red-500/20 bg-slate-900" onerror="this.outerHTML='<div class=\'w-16 h-16 rounded-2xl bg-gradient-to-tr from-red-600 to-blue-600 flex items-center justify-center font-black text-2xl text-white mx-auto mb-4\'>OSG</div>'">
+          <img src="/logo.jpg?v=2" alt="One Stop Gadgets" class="w-24 h-24 rounded-full mx-auto mb-3 object-cover border-2 border-cyan-400/50 shadow-xl shadow-cyan-500/20 bg-slate-900" onerror="this.outerHTML='<div class=\'w-16 h-16 rounded-2xl bg-gradient-to-tr from-red-600 to-blue-600 flex items-center justify-center font-black text-2xl text-white mx-auto mb-4\'>OSG</div>'">
           <h1 class="text-2xl font-black text-white">Catalog Admin Login</h1>
           <p class="text-xs text-red-500 font-semibold tracking-wider uppercase mt-1">One Stop Gadgets Management Portal</p>
         </div>
@@ -65,7 +66,7 @@
     <!-- Mobile Header Bar with Hamburger Menu (Visible on Mobile only) -->
     <div class="md:hidden bg-[#0c1220] border-b border-slate-800 p-4 flex items-center justify-between sticky top-0 z-40">
       <div class="flex items-center gap-3">
-        <img src="/logo.jpg" alt="Logo" class="w-9 h-9 rounded-xl object-contain border border-slate-700 bg-slate-900 shadow-md shrink-0">
+        <img src="/logo.jpg?v=2" alt="Logo" class="w-10 h-10 rounded-full object-cover border border-cyan-400/40 bg-slate-900 shadow-md shrink-0">
         <div>
           <h1 class="text-sm font-bold text-white leading-tight">One Stop Gadgets</h1>
           <p class="text-[10px] text-red-500 font-semibold uppercase">Admin Portal</p>
@@ -87,7 +88,7 @@
       <div>
         <!-- Brand Header with Logo (Desktop) -->
         <div class="hidden md:flex p-5 border-b border-slate-800/80 items-center gap-3">
-          <img src="/logo.jpg" alt="Logo" class="w-11 h-11 rounded-xl object-contain border border-slate-700 bg-slate-900 shadow-md shrink-0" onerror="this.outerHTML='<div class=\'w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-blue-600 flex items-center justify-center font-black text-xl text-white\'>OSG</div>'">
+          <img src="/logo.jpg?v=2" alt="Logo" class="w-11 h-11 rounded-full object-cover border border-cyan-400/40 bg-slate-900 shadow-md shrink-0" onerror="this.outerHTML='<div class=\'w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-blue-600 flex items-center justify-center font-black text-xl text-white\'>OSG</div>'">
           <div>
             <h1 class="text-base font-bold text-white leading-tight">One Stop Gadgets</h1>
             <p class="text-[11px] text-red-500 font-semibold tracking-wider uppercase">Catalog Admin Portal</p>
@@ -121,9 +122,14 @@
 
       <!-- Down Sidebar Bottom: Option 3 - Logout -->
       <div class="p-4 border-t border-slate-800/80 bg-[#090e18]">
-        <div class="px-3 py-2 mb-3 bg-slate-900/80 rounded-xl border border-slate-800 flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span class="text-xs text-slate-400 font-medium">Logged in as Catalog Admin</span>
+        <div class="px-3 py-2 mb-3 bg-slate-900/80 rounded-xl border border-slate-800 flex items-center gap-2.5">
+          <img src="/logo.jpg?v=2" alt="Catalog Admin Profile" class="w-8 h-8 rounded-full object-cover border border-emerald-400/50 bg-slate-950 shrink-0">
+          <div class="min-w-0">
+            <div class="text-xs text-white font-bold truncate">Catalog Admin</div>
+            <div class="text-[10px] text-emerald-400 font-semibold flex items-center gap-1">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Active Session
+            </div>
+          </div>
         </div>
         <button onclick="handleLogout()"
           class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-red-600/10 hover:bg-red-600 text-red-400 hover:text-white rounded-xl text-sm font-bold border border-red-500/20 transition">
@@ -146,8 +152,15 @@
 
     <!-- Main Content Area -->
     <main class="flex-1 p-4 sm:p-8 lg:p-12 overflow-y-auto w-full min-w-0">
-      <!-- Top Bar with Preview Website -->
-      <div class="flex items-center justify-end mb-8">
+      <!-- Top Bar with Admin Profile & Preview Website -->
+      <div class="flex items-center justify-between gap-3 mb-8 flex-wrap">
+        <div class="flex items-center gap-3 px-3.5 py-2 rounded-2xl bg-[#0c1220] border border-slate-800 shadow-sm">
+          <img src="/logo.jpg?v=2" alt="Admin Profile" class="w-9 h-9 rounded-full object-cover border border-cyan-400/50 bg-slate-900 shrink-0">
+          <div>
+            <div class="text-xs font-extrabold text-white leading-tight">Catalog Admin</div>
+            <div class="text-[10px] text-emerald-400 font-semibold">● Verified Admin Profile</div>
+          </div>
+        </div>
         <a href="/" target="_blank"
           class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold text-sm bg-slate-900/90 hover:bg-slate-800 text-white border border-slate-700 hover:border-slate-600 shadow-md transition">
           <span>🌐 Preview Website</span>
@@ -540,6 +553,7 @@
       document.getElementById('login-view').classList.add('hidden');
       document.getElementById('dashboard-view').classList.remove('hidden');
       loadDynamicCategories();
+      loadDynamicPriceTiers();
       fetchSubmissions();
     }
 
@@ -555,47 +569,56 @@
       }
     }
 
+    let adminPriceTiers = [
+      { id: 1, tier_key: '99', label: 'Under ₹99', max_price: 99, is_more_than: 0 },
+      { id: 2, tier_key: '199', label: 'Under ₹199', max_price: 199, is_more_than: 0 },
+      { id: 3, tier_key: '299', label: 'Under ₹299', max_price: 299, is_more_than: 0 },
+      { id: 4, tier_key: '399', label: 'Under ₹399', max_price: 399, is_more_than: 0 },
+      { id: 5, tier_key: '499', label: 'Under ₹499', max_price: 499, is_more_than: 0 },
+      { id: 6, tier_key: '599', label: 'Under ₹599', max_price: 599, is_more_than: 0 },
+      { id: 7, tier_key: 'more_than', label: 'More than ₹599', max_price: 599, is_more_than: 1 }
+    ];
+
+    async function loadDynamicPriceTiers() {
+      try {
+        const res = await fetch('/api/v1/price-tiers');
+        const data = await res.json();
+        if (data && data.success && Array.isArray(data.data) && data.data.length > 0) {
+          adminPriceTiers = data.data;
+        }
+      } catch (e) {}
+      const select = document.getElementById('product-price');
+      if (select) {
+        const prev = select.value;
+        select.innerHTML = adminPriceTiers.map(t => `<option value="${t.tier_key}">${t.label}</option>`).join('');
+        if (adminPriceTiers.some(t => t.tier_key === prev)) {
+          select.value = prev;
+        } else if (adminPriceTiers[0]) {
+          select.value = adminPriceTiers[0].tier_key;
+        }
+      }
+    }
+
     function handlePriceTierChange(val) {
       const input = document.getElementById('exact-price-input');
       const hint = document.getElementById('price-hint-text');
+      const tier = adminPriceTiers.find(t => t.tier_key === val);
 
-      if (val === '99') {
-        input.value = '99';
+      if (tier && Number(tier.is_more_than) === 1) {
+        const minAmt = Number(tier.max_price || 599) + 1;
+        const suggested = minAmt + 399;
+        input.value = String(suggested);
+        input.min = String(minAmt);
+        input.removeAttribute('max');
+        input.placeholder = `Enter amount (e.g. ${suggested}, 1499, 54990)`;
+        hint.innerText = `For "${tier.label}" deals, enter any price ≥ ₹${minAmt}`;
+      } else if (tier) {
+        input.value = String(tier.max_price);
         input.min = '1';
-        input.max = '99';
-        input.placeholder = 'Enter exact price (e.g. 49, 79, 89, 99)';
-        hint.innerText = 'For "Under 99" deals, enter exact price (₹1 – ₹99)';
-      } else if (val === '199') {
-        input.value = '199';
-        input.min = '1';
-        input.max = '199';
-        input.placeholder = 'Enter exact price (e.g. 129, 149, 199)';
-        hint.innerText = 'For "Under 199" deals, enter exact price up to ₹199';
-      } else if (val === '299') {
-        input.value = '299';
-        input.min = '1';
-        input.max = '299';
-        input.placeholder = 'Enter exact price (e.g. 249, 279, 299)';
-        hint.innerText = 'For "Under 299" deals, enter exact price up to ₹299';
-      } else if (val === '399') {
-        input.value = '399';
-        input.min = '1';
-        input.max = '399';
-        input.placeholder = 'Enter exact price (e.g. 349, 379, 399)';
-        hint.innerText = 'For "Under 399" deals, enter exact price up to ₹399';
-      } else if (val === '499') {
-        input.value = '499';
-        input.min = '1';
-        input.max = '499';
-        input.placeholder = 'Enter exact price (e.g. 449, 479, 499)';
-        hint.innerText = 'For "Under 499" deals, enter exact price up to ₹499';
-      } else if (val === '599') {
-        input.value = '599';
-        input.min = '1';
-        input.max = '599';
-        input.placeholder = 'Enter exact price (e.g. 549, 579, 599)';
-        hint.innerText = 'For "Under 599" deals, enter exact price up to ₹599';
-      } else if (val === 'more_than_599') {
+        input.max = String(tier.max_price);
+        input.placeholder = `Enter exact price (e.g. ${tier.max_price})`;
+        hint.innerText = `For "${tier.label}" deals, enter exact price (₹1 – ₹${tier.max_price})`;
+      } else if (val === 'more_than_599' || val === 'more_than') {
         input.value = '999';
         input.min = '600';
         input.removeAttribute('max');
@@ -728,7 +751,10 @@
     }
 
     // Call on load
-    window.addEventListener('DOMContentLoaded', loadDynamicCategories);
+    window.addEventListener('DOMContentLoaded', () => {
+      loadDynamicCategories();
+      loadDynamicPriceTiers();
+    });
 
 
     async function handleSaveAsset(e) {
