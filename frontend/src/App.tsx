@@ -4263,7 +4263,7 @@ export default function App() {
               {/* Social Icons */}
               <div className="flex items-center gap-3 pt-1">
                 <a
-                  href="https://www.instagram.com/one_stop_gadgets_99_reddy?utm_source=qr&gwpx=NWd1aTA3MWJybnpm"
+                  href="https://www.instagram.com/gadgets.onestop99?avpt=MTg1MjBoazA4Zndocw=="
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"
