@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 
 export type LegalRoute = 'privacy-policy' | 'terms-and-conditions' | 'returns-and-refunds' | 'lucky-dip-rules' | 'affiliate-disclosure';
 
 interface LegalPageProps {
   route: LegalRoute;
-  onNavigate: (route: string) => void;
+  onNavigate?: (route: string) => void;
   onBackToHome: () => void;
   onOpenPricing?: () => void;
 }
@@ -16,22 +16,10 @@ interface Section {
   content: React.ReactNode;
 }
 
-export default function LegalPage({ route, onNavigate, onBackToHome, onOpenPricing }: LegalPageProps) {
-  const [activeSectionId, setActiveSectionId] = useState<string>('');
-
+export default function LegalPage({ route, onBackToHome, onOpenPricing }: LegalPageProps) {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [route]);
-
-  const scrollToSection = (id: string) => {
-    setActiveSectionId(id);
-    const element = document.getElementById(id);
-    if (element) {
-      const yOffset = -90;
-      const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset;
-      window.scrollTo({ top: y, behavior: 'smooth' });
-    }
-  };
 
   // 1. PRIVACY POLICY CONTENT
   const privacySections: Section[] = [
@@ -830,152 +818,101 @@ export default function LegalPage({ route, onNavigate, onBackToHome, onOpenPrici
 
   const page = getPageConfig();
 
-  const allLegalPages: Array<{ id: LegalRoute; label: string }> = [
-    { id: 'privacy-policy', label: 'Privacy Policy' },
-    { id: 'terms-and-conditions', label: 'Terms & Conditions' },
-    { id: 'returns-and-refunds', label: 'Returns & Refunds' },
-    { id: 'lucky-dip-rules', label: 'Provably Fair Draw Rules' },
-    { id: 'affiliate-disclosure', label: 'Affiliate Disclosure' }
-  ];
-
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#091B3D] antialiased">
+    <div className="w-full min-h-screen bg-[#FAF7F2] text-[#091B3D] antialiased overflow-x-hidden">
       {/* Top Banner / Header Breadcrumb */}
-      <div className="bg-[#0D182E] text-white py-10 px-4 sm:px-6 lg:px-8 border-b border-[#245DE8]/30">
-        <div className="max-w-6xl mx-auto space-y-3">
+      <div className="bg-[#0D182E] text-white py-7 sm:py-10 px-3 sm:px-6 lg:px-8 border-b border-[#245DE8]/30">
+        <div className="w-full max-w-[1680px] mx-auto space-y-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-300 flex-wrap">
             <button onClick={onBackToHome} className="hover:text-white transition flex items-center gap-1">
               <span>🏠</span> <span>Home</span>
             </button>
             <span>/</span>
-            <span className="text-white font-extrabold">{page.title}</span>
+            <span className="text-white font-extrabold break-words">{page.title}</span>
           </div>
 
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 pt-2">
-            <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-4 pt-1 sm:pt-2">
+            <div className="min-w-0">
+              <h1 className="text-xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight break-words">
                 {page.title}
               </h1>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
+              <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-4xl leading-relaxed break-words">
                 {page.subtitle}
               </p>
             </div>
-            <div className="shrink-0 bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/20 text-xs font-bold text-amber-300 self-start md:self-auto">
+            <div className="shrink-0 bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/20 text-[11px] sm:text-xs font-bold text-amber-300 self-start md:self-auto whitespace-nowrap">
               🗓️ Last Updated: {page.lastUpdated}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Main Content Layout with Sticky Table of Contents */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* Full-Width Responsive Legal Document Content */}
+      <div className="w-full max-w-[1680px] mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-10">
+        <main className="w-full space-y-4 sm:space-y-6">
           
-          {/* Left Sidebar: Sticky Table of Contents (Desktop) */}
-          <aside className="hidden lg:block lg:col-span-4 sticky top-28 bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm space-y-4">
-            <div>
-              <div className="text-[11px] font-extrabold text-[#DC1F32] uppercase tracking-wider">Document Navigation</div>
-              <h3 className="text-base font-extrabold text-[#0D182E] mt-0.5">Table of Contents</h3>
+          {/* Introductory Notice Card */}
+          <div className="bg-white rounded-2xl p-4 sm:p-6 lg:p-7 border border-slate-200/80 shadow-xs space-y-2">
+            <div className="flex items-center gap-2 text-xs font-black text-[#245DE8] uppercase tracking-wider">
+              <span>🛡️</span> <span>Official Legal Document</span>
             </div>
+            <p className="text-xs sm:text-sm md:text-[15px] text-slate-700 leading-relaxed break-words">
+              This document constitutes a binding agreement and legal disclosure for all participants and visitors of <strong>ONE STOP GADGETS</strong>. Please review all numbered clauses below carefully.
+            </p>
+          </div>
 
-            <nav className="space-y-1 max-h-[60vh] overflow-y-auto pr-1">
-              {page.sections.map(s => (
-                <button
-                  key={s.id}
-                  onClick={() => scrollToSection(s.id)}
-                  className={`w-full text-left px-3 py-2 rounded-xl text-xs font-semibold transition flex items-start gap-2 ${
-                    activeSectionId === s.id
-                      ? 'bg-[#245DE8]/10 text-[#245DE8] font-bold border-l-4 border-[#245DE8]'
-                      : 'text-slate-600 hover:bg-[#FAF7F2] hover:text-[#0D182E]'
-                  }`}
-                >
-                  <span className="text-[#DC1F32] font-mono text-[10px] mt-0.5">{s.number}</span>
-                  <span className="truncate">{s.title}</span>
-                </button>
-              ))}
-            </nav>
+          {/* Render Each Full-Width Clause Card */}
+          {page.sections.map(s => (
+            <section
+              key={s.id}
+              id={s.id}
+              className="bg-white rounded-2xl p-4 sm:p-6 lg:p-8 border border-slate-200/80 shadow-sm space-y-3 transition hover:border-[#245DE8]/40"
+            >
+              <div className="flex items-start sm:items-center gap-3 border-b border-slate-100 pb-3">
+                <span className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-[#DC1F32]/10 text-[#DC1F32] font-mono font-black text-xs flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
+                  {s.number}
+                </span>
+                <h2 className="text-sm sm:text-base lg:text-lg font-black text-[#0D182E] tracking-tight leading-snug break-words min-w-0">
+                  {s.title}
+                </h2>
+              </div>
 
-            {/* Quick Action in Sidebar */}
-            <div className="pt-4 border-t border-slate-100 space-y-2">
-              <button
-                onClick={onBackToHome}
-                className="w-full py-2.5 rounded-xl bg-[#FAF7F2] hover:bg-slate-200 text-[#0D182E] text-xs font-bold transition flex items-center justify-center gap-1.5"
-              >
-                <span>←</span> <span>Back to Home</span>
-              </button>
+              <div className="text-xs sm:text-sm md:text-[15px] text-slate-700 leading-relaxed break-words">
+                {s.content}
+              </div>
+            </section>
+          ))}
+
+          {/* Bottom Contact & Verification Footer */}
+          <div className="bg-[#0D182E] text-white rounded-2xl p-5 sm:p-7 lg:p-8 space-y-4 shadow-lg border border-[#245DE8]/30">
+            <div className="flex items-center gap-2 text-xs font-bold text-amber-300 uppercase tracking-wider">
+              <span>⚖️</span> <span>Legal Advisory Notice</span>
+            </div>
+            <h3 className="text-base sm:text-xl font-black text-white">
+              Questions or Official Enquiries?
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-4xl">
+              If you require clarification on our terms, subscription refund rights, Lucky Dip draw audits, or privacy practices, reach our authorized compliance officers directly:
+            </p>
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 pt-2 text-xs">
+              <a href="mailto:onestopgadgets99@gmail.com" className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 font-bold text-white transition flex items-center justify-center gap-2 break-all sm:break-normal">
+                <span>✉️</span> <span>onestopgadgets99@gmail.com</span>
+              </a>
+              <a href="tel:+917989410963" className="px-4 py-2.5 rounded-xl bg-[#245DE8] hover:bg-[#1b4cc4] font-bold text-white transition flex items-center justify-center gap-2 whitespace-nowrap">
+                <span>📞</span> <span>+91 7989410963</span>
+              </a>
               {onOpenPricing && (
-                <button
-                  onClick={onOpenPricing}
-                  className="w-full py-2.5 rounded-xl bg-[#DC1F32] hover:bg-[#b81827] text-white text-xs font-black transition shadow-sm flex items-center justify-center gap-1.5"
-                >
-                  <span>👑 Explore VIP Passes</span>
+                <button onClick={onOpenPricing} className="px-4 py-2.5 rounded-xl bg-[#DC1F32] hover:bg-[#b81827] font-black text-white transition flex items-center justify-center gap-1.5 whitespace-nowrap">
+                  <span>👑</span> <span>Explore VIP Passes</span>
                 </button>
               )}
+              <button onClick={onBackToHome} className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-white transition flex items-center justify-center whitespace-nowrap">
+                Back to Deals Home →
+              </button>
             </div>
-          </aside>
+          </div>
 
-          {/* Right Main Body: Detailed Legal Clauses */}
-          <main className="lg:col-span-8 space-y-6">
-            
-            {/* Introductory Notice Card */}
-            <div className="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-2">
-              <div className="flex items-center gap-2 text-xs font-black text-[#245DE8] uppercase tracking-wider">
-                <span>🛡️</span> <span>Official Legal Document</span>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                This document constitutes a binding agreement and legal disclosure for all participants and visitors of <strong>ONE STOP GADGETS</strong>. Please review all numbered clauses below carefully.
-              </p>
-            </div>
-
-            {/* Render Each Clause Card */}
-            {page.sections.map(s => (
-              <section
-                key={s.id}
-                id={s.id}
-                className="bg-white rounded-2xl p-5 sm:p-7 border border-slate-200/80 shadow-sm space-y-3 transition hover:border-[#245DE8]/40"
-              >
-                <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
-                  <span className="w-8 h-8 rounded-lg bg-[#DC1F32]/10 text-[#DC1F32] font-mono font-black text-xs flex items-center justify-center shrink-0">
-                    {s.number}
-                  </span>
-                  <h2 className="text-base sm:text-lg font-black text-[#0D182E] tracking-tight">
-                    {s.title}
-                  </h2>
-                </div>
-
-                <div className="text-xs sm:text-sm text-slate-700 leading-relaxed">
-                  {s.content}
-                </div>
-              </section>
-            ))}
-
-            {/* Bottom Contact & Verification Footer */}
-            <div className="bg-[#0D182E] text-white rounded-2xl p-6 sm:p-8 space-y-4 shadow-lg border border-[#245DE8]/30">
-              <div className="flex items-center gap-2 text-xs font-bold text-amber-300 uppercase tracking-wider">
-                <span>⚖️</span> <span>Legal Advisory Notice</span>
-              </div>
-              <h3 className="text-lg sm:text-xl font-black text-white">
-                Questions or Official Enquiries?
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                If you require clarification on our terms, subscription refund rights, Lucky Dip draw audits, or privacy practices, reach our authorized compliance officers directly:
-              </p>
-              <div className="flex flex-wrap items-center gap-4 pt-2 text-xs">
-                <a href="mailto:onestopgadgets99@gmail.com" className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 font-bold text-white transition flex items-center gap-2">
-                  <span>✉️</span> <span>onestopgadgets99@gmail.com</span>
-                </a>
-                <a href="tel:+917989410963" className="px-4 py-2 rounded-xl bg-[#245DE8] hover:bg-[#1b4cc4] font-bold text-white transition flex items-center gap-2">
-                  <span>📞</span> <span>+91 7989410963</span>
-                </a>
-                <button onClick={onBackToHome} className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 font-bold text-white transition">
-                  Back to Deals Home →
-                </button>
-              </div>
-            </div>
-
-          </main>
-
-        </div>
+        </main>
       </div>
     </div>
   );

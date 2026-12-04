@@ -2232,8 +2232,8 @@ export default function App() {
             </section>
 
             {/* VIP PRICING SECTION (Milky White #F5F6FA Section with Luxury Red + Gold VIP Cards) */}
-            <section style={{ background: '#F5F6FA' }} className="w-full py-16 px-4 sm:px-6 lg:px-8 text-slate-900 border-b border-slate-200">
-              <div className="max-w-6xl mx-auto space-y-10 text-center">
+            <section style={{ background: '#F5F6FA' }} className="w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8 text-slate-900 border-b border-slate-200">
+              <div className="max-w-[1680px] mx-auto space-y-8 sm:space-y-10 text-center">
                 <div className="space-y-3">
                   <span className="text-xs font-black uppercase tracking-wider bg-gradient-to-r from-[#B51224] to-[#D4AF37] text-white px-3.5 py-1 rounded-full shadow-sm">
                     ONE STOP VIP
@@ -2719,8 +2719,8 @@ export default function App() {
           <div className="w-full space-y-0 text-slate-900">
             
             {/* 1. Hero Brand Story Section (Burgundy to Navy Gradient) */}
-            <div style={{ background: 'radial-gradient(circle at 70% 30%, rgba(229, 9, 20, 0.4) 0%, #400B19 55%, #101428 100%)' }} className="w-full py-16 px-4 sm:px-6 lg:px-8 text-white border-b border-white/10 relative overflow-hidden">
-              <div className="max-w-[1280px] mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div style={{ background: 'radial-gradient(circle at 70% 30%, rgba(229, 9, 20, 0.4) 0%, #400B19 55%, #101428 100%)' }} className="w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8 text-white border-b border-white/10 relative overflow-hidden">
+              <div className="max-w-[1680px] mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 items-center">
                 <div className="lg:col-span-7 space-y-6">
                   <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-bold text-amber-300">
                     <span>⚡</span>
@@ -2782,8 +2782,8 @@ export default function App() {
             </div>
 
             {/* 2. Mission, Vision & Promise Section (Royal Blue Gradient #1645C4) */}
-            <div style={{ background: 'linear-gradient(135deg, #1645C4 0%, #10349A 60%, #101428 100%)' }} className="w-full py-16 px-4 sm:px-6 lg:px-8 text-white border-b border-white/10">
-              <div className="max-w-[1280px] mx-auto space-y-10">
+            <div style={{ background: 'linear-gradient(135deg, #1645C4 0%, #10349A 60%, #101428 100%)' }} className="w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8 text-white border-b border-white/10">
+              <div className="max-w-[1680px] mx-auto space-y-8 sm:space-y-10">
                 <div className="text-center space-y-2">
                   <span className="text-xs font-black uppercase tracking-wider text-amber-300">OUR PILLARS</span>
                   <h2 className="text-3xl sm:text-4xl font-black">Mission, Vision &amp; Promise</h2>
@@ -2843,8 +2843,8 @@ export default function App() {
             </div>
 
             {/* 3. Why We're Different (Milky White #F5F6FA with Feature Cards) */}
-            <div style={{ background: '#F5F6FA' }} className="w-full py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-200">
-              <div className="max-w-[1280px] mx-auto space-y-12">
+            <div style={{ background: '#F5F6FA' }} className="w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-200">
+              <div className="max-w-[1680px] mx-auto space-y-10 sm:space-y-12">
                 <div className="text-center space-y-3">
                   <span className="text-xs font-black uppercase tracking-wider bg-red-100 text-[#E50914] px-3 py-1 rounded-full">
                     PLATFORM ADVANTAGES
@@ -2956,12 +2956,14 @@ export default function App() {
         )}
 
         {currentScreen === 'contact' && (
-          <div className="max-w-2xl mx-4 sm:mx-auto p-5 sm:p-8 bg-white/10 rounded-3xl my-8 border border-white/20 space-y-4 text-white">
-            <h1 className="text-2xl font-black">Contact Us</h1>
-            <input type="text" placeholder="Your Name" className="w-full bg-black/40 border border-white/20 p-2.5 rounded-xl text-xs" />
-            <input type="email" placeholder="Email Address" className="w-full bg-black/40 border border-white/20 p-2.5 rounded-xl text-xs" />
-            <textarea placeholder="Message" rows={4} className="w-full bg-black/40 border border-white/20 p-2.5 rounded-xl text-xs"></textarea>
-            <button className="px-6 py-2.5 rounded-xl bg-[#D91E26] text-white font-bold text-xs">Send Message</button>
+          <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+            <div className="max-w-4xl mx-auto p-5 sm:p-8 bg-white/10 rounded-3xl border border-white/20 space-y-4 text-white">
+              <h1 className="text-2xl font-black">Contact Us</h1>
+              <input type="text" placeholder="Your Name" className="w-full bg-black/40 border border-white/20 p-3 rounded-xl text-xs sm:text-sm" />
+              <input type="email" placeholder="Email Address" className="w-full bg-black/40 border border-white/20 p-3 rounded-xl text-xs sm:text-sm" />
+              <textarea placeholder="Message" rows={4} className="w-full bg-black/40 border border-white/20 p-3 rounded-xl text-xs sm:text-sm"></textarea>
+              <button className="w-full sm:w-auto px-6 py-3 rounded-xl bg-[#D91E26] text-white font-bold text-xs uppercase tracking-wider">Send Message</button>
+            </div>
           </div>
         )}
 
@@ -2970,8 +2972,8 @@ export default function App() {
           <div className="w-full space-y-0 text-slate-900">
             
             {/* 1. Header Banner & Form Submission Section (Burgundy/Navy Gradient) */}
-            <div style={{ background: 'radial-gradient(circle at 75% 35%, rgba(229, 9, 20, 0.45) 0%, #400B19 55%, #101428 100%)' }} className="w-full py-16 px-4 sm:px-6 lg:px-8 text-white border-b border-white/10 relative overflow-hidden">
-              <div className="max-w-[1280px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center relative z-10">
+            <div style={{ background: 'radial-gradient(circle at 75% 35%, rgba(229, 9, 20, 0.45) 0%, #400B19 55%, #101428 100%)' }} className="w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8 text-white border-b border-white/10 relative overflow-hidden">
+              <div className="max-w-[1680px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 items-center relative z-10">
                 
                 {/* Left: Headline & Draw Information */}
                 <div className="lg:col-span-7 space-y-5">
@@ -3214,8 +3216,8 @@ export default function App() {
             </section>
 
             {/* 3. SUBMITTED USERS SECTION WITH HIGHLIGHTING (Milky White #FAF7F2) */}
-            <section style={{ background: '#FAF7F2' }} className="w-full py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-200">
-              <div className="max-w-[1280px] mx-auto space-y-6">
+            <section style={{ background: '#FAF7F2' }} className="w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-200">
+              <div className="max-w-[1680px] mx-auto space-y-6">
                 
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div>
@@ -3356,8 +3358,8 @@ export default function App() {
           <div className="w-full space-y-0 text-slate-900">
             
             {/* 1. About ONE STOP GADGETS Hero Section (Deep Red to Navy Radial Gradient) */}
-            <div style={{ background: 'radial-gradient(circle at 75% 35%, rgba(220, 31, 50, 0.45) 0%, #400B19 55%, #101428 100%)' }} className="w-full py-16 sm:py-20 px-4 sm:px-6 lg:px-8 border-b border-white/10 text-white relative overflow-hidden">
-              <div className="max-w-[1280px] mx-auto space-y-6 relative z-10">
+            <div style={{ background: 'radial-gradient(circle at 75% 35%, rgba(220, 31, 50, 0.45) 0%, #400B19 55%, #101428 100%)' }} className="w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-b border-white/10 text-white relative overflow-hidden">
+              <div className="max-w-[1680px] mx-auto space-y-6 relative z-10">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#DC1F32] to-[#D4AF37] text-white text-xs font-black uppercase tracking-wider shadow-md">
                   <span>👑</span>
                   <span>VIP MEMBERSHIP &amp; PACKAGES</span>
@@ -3390,8 +3392,8 @@ export default function App() {
             </div>
 
             {/* 2. Why Choose ONE STOP GADGETS VIP? (Royal Blue #245DE8 Gradient) */}
-            <div id="vip-benefits-section" style={{ background: 'linear-gradient(135deg, #245DE8 0%, #153ea3 60%, #101428 100%)' }} className="w-full py-16 px-4 sm:px-6 lg:px-8 text-white border-b border-white/10">
-              <div className="max-w-[1280px] mx-auto space-y-10">
+            <div id="vip-benefits-section" style={{ background: 'linear-gradient(135deg, #245DE8 0%, #153ea3 60%, #101428 100%)' }} className="w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8 text-white border-b border-white/10">
+              <div className="max-w-[1680px] mx-auto space-y-8 sm:space-y-10">
                 <div className="text-center space-y-3">
                   <span className="text-xs font-black uppercase tracking-wider text-amber-300">
                     MEMBER PRIVILEGES
@@ -3477,8 +3479,8 @@ export default function App() {
             </div>
 
             {/* 3. VIP Packages Pricing Section on Milky White (#FAF7F2) with Red + Gold Cards */}
-            <div id="vip-pricing-cards-section" style={{ background: '#FAF7F2' }} className="w-full py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-200">
-              <div className="max-w-[1280px] mx-auto space-y-10 text-center">
+            <div id="vip-pricing-cards-section" style={{ background: '#FAF7F2' }} className="w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8 border-b border-slate-200">
+              <div className="max-w-[1680px] mx-auto space-y-8 sm:space-y-10 text-center">
                 <div className="space-y-3">
                   <span className="text-xs font-black uppercase tracking-wider bg-gradient-to-r from-[#DC1F32] to-[#D4AF37] text-white px-3.5 py-1 rounded-full shadow-sm">
                     TRANSPARENT PLANS
@@ -3655,8 +3657,8 @@ export default function App() {
             </div>
 
             {/* 4. Lucky Dip Information Section (Burgundy/Navy Gradient) */}
-            <div style={{ background: 'radial-gradient(circle at 50% 30%, rgba(220, 31, 50, 0.35) 0%, #400B19 60%, #101428 100%)' }} className="w-full py-16 px-4 sm:px-6 lg:px-8 text-white text-center border-b border-white/10">
-              <div className="max-w-[1000px] mx-auto space-y-6">
+            <div style={{ background: 'radial-gradient(circle at 50% 30%, rgba(220, 31, 50, 0.35) 0%, #400B19 60%, #101428 100%)' }} className="w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8 text-white text-center border-b border-white/10">
+              <div className="max-w-[1680px] mx-auto space-y-6">
                 <span className="text-xs font-black uppercase tracking-wider text-amber-300">
                   🎁 PROVABLY FAIR DRAWS
                 </span>
@@ -3701,8 +3703,8 @@ export default function App() {
         {currentScreen === 'membership' && (
           <div className="w-full space-y-0 text-slate-900">
             {/* Header Banner */}
-            <div style={{ background: 'radial-gradient(circle at 75% 40%, rgba(229, 9, 20, 0.4) 0%, #400B19 55%, #101428 100%)' }} className="w-full py-12 px-4 sm:px-6 lg:px-8 border-b border-white/10 text-white">
-              <div className="max-w-[1280px] mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div style={{ background: 'radial-gradient(circle at 75% 40%, rgba(229, 9, 20, 0.4) 0%, #400B19 55%, #101428 100%)' }} className="w-full py-10 sm:py-12 px-4 sm:px-6 lg:px-8 border-b border-white/10 text-white">
+              <div className="max-w-[1680px] mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div>
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold uppercase tracking-wider mb-2">
                     <span>👑</span> VIP MEMBER PORTAL
@@ -3722,8 +3724,8 @@ export default function App() {
             </div>
 
             {/* Main Dashboard Content on Milky White */}
-            <div style={{ background: '#F5F6FA' }} className="w-full py-12 px-4 sm:px-6 lg:px-8">
-              <div className="max-w-[1280px] mx-auto space-y-8">
+            <div style={{ background: '#F5F6FA' }} className="w-full py-10 sm:py-12 px-4 sm:px-6 lg:px-8">
+              <div className="max-w-[1680px] mx-auto space-y-6 sm:space-y-8">
                 
                 {/* Active Membership Overview Card */}
                 <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
