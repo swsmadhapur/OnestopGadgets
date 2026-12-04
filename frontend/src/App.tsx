@@ -949,8 +949,9 @@ export default function App() {
 
   const scrollFeatured = (direction: 'left' | 'right') => {
     if (featuredScrollRef.current) {
-      const scrollAmount = direction === 'left' ? -380 : 380;
-      featuredScrollRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+      const containerWidth = featuredScrollRef.current.clientWidth || 380;
+      const scrollAmount = window.innerWidth < 640 ? containerWidth + 12 : Math.min(containerWidth * 0.85, 760);
+      featuredScrollRef.current.scrollBy({ left: direction === 'left' ? -scrollAmount : scrollAmount, behavior: 'smooth' });
     }
   };
 
@@ -1181,7 +1182,7 @@ export default function App() {
           }}
           className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto animate-fade-in"
         >
-          <div className="bg-[#FAF7F2] text-slate-900 rounded-3xl p-5 sm:p-7 max-w-5xl w-full shadow-2xl relative space-y-6 border border-amber-300/60 my-auto">
+          <div className="bg-[#FAF7F2] text-slate-900 rounded-3xl p-4 sm:p-7 max-w-5xl w-full max-h-[92vh] overflow-y-auto shadow-2xl relative space-y-5 sm:space-y-6 border border-amber-300/60 my-auto">
             {/* Close Button */}
             <button
               onClick={() => {
@@ -1684,8 +1685,8 @@ export default function App() {
 
       {/* Product Details Internal Modal (Search/Card click opens internal details, not external redirect) */}
       {selectedProduct && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-[#FAF8F5] text-slate-900 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative space-y-4">
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4">
+          <div className="bg-[#FAF8F5] text-slate-900 rounded-3xl p-5 sm:p-8 max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl relative space-y-4">
             <button onClick={() => setSelectedProduct(null)} className="absolute top-4 right-4 text-slate-400 hover:text-slate-800 text-xl font-bold">✕</button>
             <div className="w-24 h-24 rounded-2xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden mx-auto shadow-sm relative">
               {selectedProduct.imageUrl || selectedProduct.image_path ? (
@@ -1848,7 +1849,7 @@ export default function App() {
           </nav>
 
           {/* 3. VIP Portal & User Role Pill */}
-          <div className="hidden xl:flex items-center gap-1.5 bg-black/40 border border-amber-400/30 px-3 py-1 rounded-full shrink-0 text-[11px]">
+          <div className="hidden md:flex items-center gap-1.5 bg-black/40 border border-amber-400/30 px-2.5 lg:px-3 py-1 rounded-full shrink-0 text-[11px]">
             <button
               onClick={() => setCurrentScreen('membership')}
               className="text-amber-300 font-extrabold hover:underline flex items-center gap-1 text-[10px]"
@@ -2012,15 +2013,15 @@ export default function App() {
           <div className="w-full space-y-0">
             
             {/* HERO SECTION */}
-            <section style={{ background: 'radial-gradient(circle at 75% 40%, rgba(229, 9, 20, 0.4) 0%, #400B19 50%, #101428 100%)' }} className="w-full py-12 sm:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
-              <div className="max-w-[1680px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <section style={{ background: 'radial-gradient(circle at 75% 40%, rgba(229, 9, 20, 0.4) 0%, #400B19 50%, #101428 100%)' }} className="w-full py-9 sm:py-14 lg:py-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+              <div className="max-w-[1680px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
                 
                 {/* Left Column */}
-                <div className="lg:col-span-7 space-y-5 text-center lg:text-left">
+                <div className="lg:col-span-7 space-y-4 sm:space-y-5 text-center lg:text-left">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 backdrop-blur-md text-[11px] font-bold text-white tracking-wide uppercase">
                     <span>👑 ONE STOP GADGETS</span>
                   </div>
-                  <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.1] tracking-tight">
+                  <h1 className="text-2xl sm:text-4xl lg:text-6xl font-black text-white leading-[1.12] tracking-tight">
                     Exclusive Tech Deals,<br />
                     VIP Access, Cashback &amp;<br />
                     Weekly <span className="text-[#E50914]">Lucky Dip Prizes</span>
@@ -2028,19 +2029,19 @@ export default function App() {
                   <p className="text-white/85 text-xs sm:text-sm md:text-base max-w-xl font-medium leading-relaxed mx-auto lg:mx-0">
                     Verified deals from top merchants, members-only VIP benefits, extra cashback, and a chance to win exciting gadgets every week.
                   </p>
-                  <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-2">
-                    <button onClick={() => setCurrentScreen('pricing')} className="px-7 py-3.5 rounded-full bg-[#E50914] hover:bg-[#c51424] text-white font-black text-xs uppercase tracking-wider shadow-2xl transition hover:scale-105 flex items-center gap-2">
+                  <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center justify-center lg:justify-start gap-3 sm:gap-4 pt-2">
+                    <button onClick={() => setCurrentScreen('pricing')} className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-[#E50914] hover:bg-[#c51424] text-white font-black text-xs uppercase tracking-wider shadow-2xl transition hover:scale-105 flex items-center justify-center gap-2">
                       <span>👑</span> <span>Join VIP Now</span>
                     </button>
-                    <button onClick={() => setCurrentScreen('luckydip')} className="px-7 py-3.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white font-black text-xs uppercase tracking-wider transition hover:scale-105 flex items-center gap-2">
+                    <button onClick={() => setCurrentScreen('luckydip')} className="w-full sm:w-auto px-7 py-3.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/30 text-white font-black text-xs uppercase tracking-wider transition hover:scale-105 flex items-center justify-center gap-2">
                       <span>🎁</span> <span>Try Give Away</span>
                     </button>
                   </div>
                 </div>
 
                 {/* Right Column: Clean Animated Hero Product Showcase (2-second rotation, pure floating images) */}
-                <div className="lg:col-span-5 relative flex items-center justify-center min-h-[280px] sm:min-h-[350px]">
-                  <div className="relative w-full max-w-[420px] h-[280px] sm:h-[350px] flex items-center justify-center">
+                <div className="lg:col-span-5 relative flex items-center justify-center min-h-[210px] sm:min-h-[300px] lg:min-h-[350px]">
+                  <div className="relative w-full max-w-[340px] sm:max-w-[420px] h-[210px] sm:h-[300px] lg:h-[350px] flex items-center justify-center">
                     {heroProducts.map((prod, idx) => {
                       const isActive = idx === heroIndex;
                       return (
@@ -2055,7 +2056,7 @@ export default function App() {
                           <img
                             src={prod.image}
                             alt={prod.title}
-                            className={`max-h-[260px] sm:max-h-[320px] max-w-[90%] object-contain select-none transition-transform duration-700 ${
+                            className={`max-h-[195px] sm:max-h-[270px] lg:max-h-[320px] max-w-[90%] object-contain select-none transition-transform duration-700 ${
                               isActive ? 'animate-float-3d' : ''
                             }`}
                           />
@@ -2071,7 +2072,7 @@ export default function App() {
             {/* FEATURED GADGET CATEGORIES */}
             <section style={{ background: 'linear-gradient(135deg, #1645C4 0%, #0D2B82 50%, #101428 100%)' }} className="w-full py-10 px-4 sm:px-6 lg:px-8 border-y border-[#1645C4]/30">
               <div className="max-w-[1680px] mx-auto space-y-6">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-xl sm:text-2xl font-black text-white">Featured Gadget Categories</h2>
                   <button onClick={() => { setActiveCategoryFilter('all'); setCurrentScreen('catalog'); }} className="text-xs font-bold text-amber-300 hover:text-white transition">
                     View All in Directory →
@@ -2093,41 +2094,41 @@ export default function App() {
             </section>
 
             {/* TODAY'S FEATURED DEALS (Milky White #F5F6FA) */}
-            <section style={{ background: '#F5F6FA' }} className="w-full py-12 px-4 sm:px-6 lg:px-8 text-slate-900 border-b border-slate-200 relative">
-              <div className="max-w-[1680px] mx-auto space-y-6">
-                <div className="flex items-center justify-between">
+            <section style={{ background: '#F5F6FA' }} className="w-full py-10 sm:py-12 px-4 sm:px-6 lg:px-8 text-slate-900 border-b border-slate-200 relative">
+              <div className="max-w-[1680px] mx-auto space-y-5 sm:space-y-6">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-2xl sm:text-3xl font-black text-slate-900">Today's Featured Deals</h2>
+                    <h2 className="text-xl sm:text-3xl font-black text-slate-900">Today's Featured Deals</h2>
                     <p className="text-xs sm:text-sm text-slate-500 font-medium">Publicly available discounted links verified with partner merchants</p>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center justify-between sm:justify-end gap-3 w-full sm:w-auto">
                     {/* Left & Right Scroll Arrows */}
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => scrollFeatured('left')}
                         aria-label="Scroll left"
-                        className="w-10 h-10 rounded-full bg-white border border-slate-300 text-slate-700 hover:text-white hover:bg-[#E50914] hover:border-[#E50914] shadow-sm flex items-center justify-center transition active:scale-95 text-lg font-black"
+                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-slate-300 text-slate-700 hover:text-white hover:bg-[#E50914] hover:border-[#E50914] shadow-sm flex items-center justify-center transition active:scale-95 text-lg font-black"
                       >
                         ‹
                       </button>
                       <button
                         onClick={() => scrollFeatured('right')}
                         aria-label="Scroll right"
-                        className="w-10 h-10 rounded-full bg-white border border-slate-300 text-slate-700 hover:text-white hover:bg-[#E50914] hover:border-[#E50914] shadow-sm flex items-center justify-center transition active:scale-95 text-lg font-black"
+                        className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white border border-slate-300 text-slate-700 hover:text-white hover:bg-[#E50914] hover:border-[#E50914] shadow-sm flex items-center justify-center transition active:scale-95 text-lg font-black"
                       >
                         ›
                       </button>
                     </div>
-                    <button onClick={() => setCurrentScreen('catalog')} className="text-xs sm:text-sm font-extrabold text-[#D91E26] hover:underline pl-2">
+                    <button onClick={() => setCurrentScreen('catalog')} className="text-xs sm:text-sm font-extrabold text-[#D91E26] hover:underline pl-2 whitespace-nowrap">
                       Browse All Deals →
                     </button>
                   </div>
                 </div>
 
-                {/* Horizontal Scrollable Products Carousel with Left & Right Arrows */}
+                {/* Responsive Snap Carousel (1 card mobile, 2 tablet, 3 desktop) */}
                 <div
                   ref={featuredScrollRef}
-                  className="flex gap-4 overflow-x-auto pb-4 pt-1 scroll-smooth no-scrollbar"
+                  className="flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory pb-4 pt-1 scroll-smooth [&::-webkit-scrollbar]:hidden"
                   style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
                 >
                   {homepageDeals.map(deal => {
@@ -2136,9 +2137,9 @@ export default function App() {
                       <div
                         key={deal.id}
                         onClick={() => setSelectedProduct(deal)}
-                        className="min-w-[280px] sm:min-w-[320px] md:min-w-[360px] max-w-[380px] shrink-0 bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 hover:border-[#1645C4] shadow-sm hover:shadow-xl transition-all duration-300 flex items-center justify-between gap-4 cursor-pointer relative overflow-hidden group"
+                        className="w-full sm:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)] shrink-0 snap-start bg-white rounded-2xl p-3.5 sm:p-5 border border-slate-200 hover:border-[#1645C4] shadow-sm hover:shadow-xl transition-all duration-300 flex items-center justify-between gap-3 sm:gap-4 cursor-pointer relative overflow-hidden group"
                       >
-                        <div className="w-20 h-20 sm:w-22 sm:h-22 rounded-xl bg-[#F5F6FA] flex items-center justify-center shrink-0 border border-slate-100 relative overflow-hidden group-hover:scale-105 transition-transform">
+                        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#F5F6FA] flex items-center justify-center shrink-0 border border-slate-100 relative overflow-hidden group-hover:scale-105 transition-transform">
                           {deal.imageUrl || deal.image_path ? (
                             <img
                               src={deal.imageUrl || deal.image_path}
@@ -2148,14 +2149,14 @@ export default function App() {
                                 e.currentTarget.style.display = 'none';
                                 if (e.currentTarget.parentElement) {
                                   const span = document.createElement('span');
-                                  span.className = 'text-4xl';
+                                  span.className = 'text-3xl sm:text-4xl';
                                   span.innerText = deal.icon || '🎁';
                                   e.currentTarget.parentElement.appendChild(span);
                                 }
                               }}
                             />
                           ) : (
-                            <span className="text-4xl">{deal.icon}</span>
+                            <span className="text-3xl sm:text-4xl">{deal.icon}</span>
                           )}
                           {locked && (
                             <div className="absolute inset-0 bg-black/65 backdrop-blur-[1px] rounded-xl flex items-center justify-center text-amber-300 text-xs font-black shadow-inner z-10">
@@ -2168,7 +2169,7 @@ export default function App() {
                             <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-red-100 text-[#E50914]">{deal.discount}</span>
                             <span className="text-[10px] font-medium text-slate-500 truncate max-w-[140px]">{deal.storeIcon} {deal.store}</span>
                           </div>
-                          <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 truncate group-hover:text-[#1645C4] transition-colors">{deal.title}</h4>
+                          <h4 className="font-extrabold text-xs sm:text-sm text-slate-900 line-clamp-2 leading-snug group-hover:text-[#1645C4] transition-colors">{deal.title}</h4>
                           <div className="flex items-baseline gap-2">
                             <span className={`text-sm sm:text-base font-black ${locked ? 'filter blur-[3px] select-none text-slate-400' : 'text-[#E50914]'}`}>
                               {locked ? '₹99,999' : deal.price}
@@ -2202,10 +2203,10 @@ export default function App() {
                     )}
                   </p>
                 </div>
-                <div className="flex items-center gap-4 overflow-x-auto pb-4 justify-start lg:justify-center">
+                <div className="flex items-center gap-4 overflow-x-auto snap-x snap-mandatory pb-4 justify-start lg:justify-center [&::-webkit-scrollbar]:hidden">
                   {winners.length > 0 ? (
                     winners.map((w, idx) => (
-                      <div key={idx} className="shrink-0 w-48 bg-[#350C12] rounded-3xl p-5 border border-amber-400 shadow-amber-500/20 ring-2 ring-amber-400/30 flex flex-col items-center text-center shadow-xl">
+                      <div key={idx} className="shrink-0 w-[210px] sm:w-48 snap-center bg-[#350C12] rounded-3xl p-5 border border-amber-400 shadow-amber-500/20 ring-2 ring-amber-400/30 flex flex-col items-center text-center shadow-xl">
                         <div style={{ backgroundColor: w.color }} className="w-14 h-14 rounded-full text-white font-black text-xl flex items-center justify-center shadow-md mb-2">
                           {w.initial}
                         </div>
@@ -2467,15 +2468,15 @@ export default function App() {
               <div className="max-w-[1680px] mx-auto flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
                 
                 {/* Left: Category & Price Dropdowns */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 flex-1">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 flex-1">
                   
                   {/* Category Dropdown */}
-                  <div className="flex items-center gap-2.5">
-                    <label htmlFor="category-select" className="text-xs font-black uppercase text-amber-300 tracking-wider flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <label htmlFor="category-select" className="w-24 sm:w-auto text-xs font-black uppercase text-amber-300 tracking-wider flex items-center gap-1.5 shrink-0">
                       <span>🏷️</span>
                       <span>Category:</span>
                     </label>
-                    <div className="relative flex-1 sm:w-72">
+                    <div className="relative flex-1 min-w-0 sm:w-72">
                       <select
                         id="category-select"
                         value={activeCategoryFilter}
@@ -2505,12 +2506,12 @@ export default function App() {
                   </div>
 
                   {/* Price Filter Dropdown */}
-                  <div className="flex items-center gap-2.5">
-                    <label htmlFor="price-select" className="text-xs font-black uppercase text-amber-300 tracking-wider flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <label htmlFor="price-select" className="w-24 sm:w-auto text-xs font-black uppercase text-amber-300 tracking-wider flex items-center gap-1.5 shrink-0">
                       <span>💰</span>
                       <span>Price:</span>
                     </label>
-                    <div className="relative flex-1 sm:w-60">
+                    <div className="relative flex-1 min-w-0 sm:w-60">
                       <select
                         id="price-select"
                         value={activePriceFilter}
@@ -2553,7 +2554,7 @@ export default function App() {
                 </div>
 
                 {/* Right: Sort By & Reset */}
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex items-center justify-between md:justify-end gap-3 shrink-0 w-full md:w-auto">
                   <span className="text-xs font-bold text-slate-400">Sort By:</span>
                   <select
                     value={activeSortOption}
@@ -2631,7 +2632,7 @@ export default function App() {
                     </button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
                     {filteredDeals.map(deal => {
                       const locked = isDealLocked(deal.numeric_price);
                       return (
@@ -2955,7 +2956,7 @@ export default function App() {
         )}
 
         {currentScreen === 'contact' && (
-          <div className="max-w-2xl mx-auto p-8 bg-white/10 rounded-3xl m-8 border border-white/20 space-y-4 text-white">
+          <div className="max-w-2xl mx-4 sm:mx-auto p-5 sm:p-8 bg-white/10 rounded-3xl my-8 border border-white/20 space-y-4 text-white">
             <h1 className="text-2xl font-black">Contact Us</h1>
             <input type="text" placeholder="Your Name" className="w-full bg-black/40 border border-white/20 p-2.5 rounded-xl text-xs" />
             <input type="email" placeholder="Email Address" className="w-full bg-black/40 border border-white/20 p-2.5 rounded-xl text-xs" />
@@ -3183,10 +3184,10 @@ export default function App() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-4 overflow-x-auto pb-4 justify-start lg:justify-center custom-scroll">
+                <div className="flex items-center gap-4 overflow-x-auto snap-x snap-mandatory pb-4 justify-start lg:justify-center custom-scroll [&::-webkit-scrollbar]:hidden">
                   {winners.length > 0 ? (
                     winners.map((w, idx) => (
-                      <div key={idx} className="shrink-0 w-48 bg-[#350C12] rounded-3xl p-5 border border-amber-400 shadow-amber-500/20 ring-2 ring-amber-400/30 flex flex-col items-center text-center shadow-xl hover:border-amber-400 transition">
+                      <div key={idx} className="shrink-0 w-[210px] sm:w-48 snap-center bg-[#350C12] rounded-3xl p-5 border border-amber-400 shadow-amber-500/20 ring-2 ring-amber-400/30 flex flex-col items-center text-center shadow-xl hover:border-amber-400 transition">
                         <div style={{ backgroundColor: w.color }} className="w-14 h-14 rounded-full text-white font-black text-xl flex items-center justify-center shadow-md mb-2">
                           {w.initial}
                         </div>
@@ -3234,7 +3235,7 @@ export default function App() {
                 {/* Submitted Entries Table */}
                 <div className="bg-white rounded-3xl border border-slate-200 shadow-md overflow-hidden">
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-700">
+                    <table className="w-full min-w-[640px] text-left text-xs text-slate-700">
                       <thead className="bg-slate-100/80 text-slate-900 font-black border-b border-slate-200">
                         <tr>
                           <th className="py-3.5 px-4">Ticket Number</th>
@@ -3809,7 +3810,7 @@ export default function App() {
                   </div>
 
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs text-slate-700">
+                    <table className="w-full min-w-[640px] text-left text-xs text-slate-700">
                       <thead className="bg-slate-50 text-slate-900 font-black border-y border-slate-200">
                         <tr>
                           <th className="py-3 px-4">Transaction ID</th>
