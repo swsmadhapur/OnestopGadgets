@@ -1412,6 +1412,14 @@ if ($requestUri === '/api/v1/giveaway/enter' && $method === 'POST') {
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Verified VIP')
         ");
         $stmt->execute([$ticketNumber, $name, $email, $phone, $city, $selectedProduct, $productId, $attemptNumber]);
+        try {
+            $pdo->prepare("
+                INSERT INTO `users` (`username`, `email`, `phone`, `role`, `status`, `auth_provider`, `created_at`)
+                VALUES (?, LOWER(?), ?, 'Giveaway Participant', 'Active', 'Website Registration', NOW())
+                ON DUPLICATE KEY UPDATE
+                `phone` = COALESCE(NULLIF(VALUES(`phone`), ''), `phone`)
+            ")->execute([$name, $email, $phone]);
+        } catch (\Throwable $e) {}
         echo json_encode(['success' => true, 'message' => 'Giveaway entry confirmed!', 'ticketNumber' => $ticketNumber]);
         exit;
     }
@@ -1931,7 +1939,7 @@ if ($requestUri === '/api/v1/users/register' && $method === 'POST') {
     header('Content-Type: application/json');
     $body = json_decode(file_get_contents('php://input'), true) ?: $_POST;
     $username = trim($body['username'] ?? '');
-    $email = trim($body['email'] ?? '');
+    $email = strtolower(trim($body['email'] ?? ''));
     $phone = trim($body['phone'] ?? '');
     $role = trim($body['role'] ?? 'Registered Member');
     $authProvider = trim($body['auth_provider'] ?? 'Website Registration');
@@ -1944,7 +1952,7 @@ if ($requestUri === '/api/v1/users/register' && $method === 'POST') {
                 ON DUPLICATE KEY UPDATE 
                 `username` = VALUES(`username`),
                 `phone` = COALESCE(NULLIF(VALUES(`phone`), ''), `phone`),
-                `auth_provider` = VALUES(`auth_provider`)
+                `auth_provider` = CASE WHEN VALUES(`auth_provider`) = 'Website Profile Update' THEN `auth_provider` ELSE VALUES(`auth_provider`) END
             ");
             $stmt->execute([$username, $email, $phone, $role, $authProvider]);
             echo json_encode(['success' => true, 'message' => 'User registered successfully']);
@@ -1958,15 +1966,77 @@ if ($requestUri === '/api/v1/users/register' && $method === 'POST') {
     exit;
 }
 
-// 8.B SUPER ADMIN USERS LIST: GET /api/v1/super-admin/users
+// 8.B SUPER ADMIN DELETE USER: DELETE /api/v1/super-admin/users/{id}
+if ($method === 'DELETE' && preg_match('#^/api/v1/super-admin/users/(\d+)$#', $requestUri, $matches)) {
+    header('Content-Type: application/json');
+    $userId = (int)$matches[1];
+    if ($pdo && $userId > 0) {
+        try {
+            $pdo->prepare("DELETE FROM `users` WHERE `id` = ?")->execute([$userId]);
+            echo json_encode(['success' => true, 'message' => 'User removed successfully']);
+            exit;
+        } catch (\Throwable $e) {
+            echo json_encode(['success' => false, 'message' => $e->getMessage()]);
+            exit;
+        }
+    }
+    echo json_encode(['success' => false, 'message' => 'Invalid user ID']);
+    exit;
+}
+
+// 8.C SUPER ADMIN USERS LIST (Enriched with active VIP Plans & Phone fallback): GET /api/v1/super-admin/users
 if ($requestUri === '/api/v1/super-admin/users' && $method === 'GET') {
     header('Content-Type: application/json');
     $users = [];
     if ($pdo) {
         try {
+            // Backfill any VIP buyers into `users` if missing
+            try {
+                $memStmt = $pdo->query("SELECT `name`, `email`, `phone`, `plan`, `activatedAt` FROM `memberships` ORDER BY `id` DESC");
+                $memRows = $memStmt ? $memStmt->fetchAll(PDO::FETCH_ASSOC) : [];
+                $vipByEmail = [];
+                foreach ($memRows as $mr) {
+                    $em = strtolower(trim($mr['email'] ?? ''));
+                    if ($em === '' || isset($vipByEmail[$em])) continue;
+                    $vipByEmail[$em] = $mr;
+                    $pdo->prepare("
+                        INSERT IGNORE INTO `users` (`username`, `email`, `phone`, `role`, `status`, `auth_provider`, `created_at`)
+                        VALUES (?, ?, ?, 'VIP Member', 'Active', 'Website Registration', COALESCE(NULLIF(?, ''), NOW()))
+                    ")->execute([trim($mr['name'] ?: explode('@', $em)[0]), $em, trim($mr['phone'] ?? ''), $mr['activatedAt'] ?? null]);
+                }
+            } catch (\Throwable $e) {
+                $vipByEmail = [];
+            }
+
+            // Build phone fallback map from giveaway entries
+            $gwPhoneByEmail = [];
+            try {
+                $gwStmt = $pdo->query("SELECT `email`, `phone` FROM `giveaway_entries` ORDER BY `id` DESC");
+                foreach (($gwStmt ? $gwStmt->fetchAll(PDO::FETCH_ASSOC) : []) as $gr) {
+                    $em = strtolower(trim($gr['email'] ?? ''));
+                    if ($em !== '' && !isset($gwPhoneByEmail[$em]) && trim($gr['phone'] ?? '') !== '') {
+                        $gwPhoneByEmail[$em] = trim($gr['phone']);
+                    }
+                }
+            } catch (\Throwable $e) {}
+
             $stmt = $pdo->query("SELECT * FROM `users` ORDER BY `id` DESC");
-            if ($stmt) {
-                $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $rawUsers = $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
+            foreach ($rawUsers as $u) {
+                $em = strtolower(trim($u['email'] ?? ''));
+                $vipInfo = $vipByEmail[$em] ?? null;
+                if (trim((string)($u['phone'] ?? '')) === '') {
+                    if ($vipInfo && trim((string)($vipInfo['phone'] ?? '')) !== '') {
+                        $u['phone'] = trim((string)$vipInfo['phone']);
+                    } elseif (isset($gwPhoneByEmail[$em])) {
+                        $u['phone'] = $gwPhoneByEmail[$em];
+                    }
+                }
+                if ($vipInfo) {
+                    $u['role'] = 'VIP Member';
+                    $u['vipPlan'] = $vipInfo['plan'] ?? 'VIP Pass';
+                }
+                $users[] = $u;
             }
         } catch (\Throwable $e) {}
     }

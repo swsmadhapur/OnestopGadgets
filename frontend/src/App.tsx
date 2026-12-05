@@ -3936,7 +3936,16 @@ export default function App() {
                       alert('Please enter your Username / Email and Password.');
                       return;
                     }
-                    setLoggedInUser({ username: authEmail.split('@')[0], email: authEmail });
+                    const userObj = {
+                      username: authEmail.split('@')[0],
+                      email: authEmail
+                    };
+                    setLoggedInUser(userObj);
+                    fetch('/api/v1/users/register', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ ...userObj, role: 'Registered Member', auth_provider: 'Website Login' })
+                    }).catch(() => {});
                     if (!pendingPlanAfterAuth) {
                       alert(`✓ Welcome back, ${authEmail.split('@')[0]}! Logged in successfully.`);
                     }
@@ -4171,11 +4180,17 @@ export default function App() {
                     alert('Username and Email cannot be empty.');
                     return;
                   }
-                  setLoggedInUser({
+                  const updatedUser = {
                     username: editUsername.trim(),
                     email: editEmail.trim(),
                     phone: editPhone.trim()
-                  });
+                  };
+                  setLoggedInUser(updatedUser);
+                  fetch('/api/v1/users/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...updatedUser, auth_provider: 'Website Profile Update' })
+                  }).catch(() => {});
                   setShowEditDetailsModal(false);
                   alert('✓ Profile details updated successfully!');
                 }}
