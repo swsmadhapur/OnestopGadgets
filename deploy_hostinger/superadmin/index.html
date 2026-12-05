@@ -963,7 +963,21 @@
               <p class="text-xs text-slate-400 mt-1">Audit all users registered via website signup, Google login, VIP
                 passes, and giveaway entries</p>
             </div>
-            <div class="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+            <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+              <div class="flex items-center gap-1.5 bg-[#070b13] border border-slate-800 rounded-xl px-2.5 py-1.5">
+                <span class="text-[11px] text-amber-300 font-bold">📅 Date:</span>
+                <input type="date" id="users-date-filter" onchange="filterUsersTable()"
+                  class="bg-transparent text-xs text-white font-semibold focus:outline-none">
+                <button type="button" onclick="document.getElementById('users-date-filter').value=''; filterUsersTable();"
+                  class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-slate-300">
+                  Clear
+                </button>
+              </div>
+              <select id="users-date-sort" onchange="filterUsersTable()"
+                class="px-3 py-2 bg-[#070b13] border border-slate-800 rounded-xl text-xs font-bold text-amber-300 focus:outline-none focus:border-blue-500">
+                <option value="newest">🕒 Date: Newest First</option>
+                <option value="oldest">🕒 Date: Oldest First</option>
+              </select>
               <select id="users-role-filter" onchange="filterUsersTable()"
                 class="px-3 py-2 bg-[#070b13] border border-slate-800 rounded-xl text-xs font-bold text-slate-300 focus:outline-none focus:border-blue-500">
                 <option value="all">All Roles</option>
@@ -972,13 +986,20 @@
               </select>
               <input type="text" id="users-search-input" oninput="filterUsersTable()"
                 placeholder="Search user name, email or phone..."
-                class="px-4 py-2 bg-[#070b13] border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-500 w-full sm:w-60">
+                class="px-4 py-2 bg-[#070b13] border border-slate-800 rounded-xl text-xs text-white placeholder-slate-600 focus:outline-none focus:border-blue-500 w-full sm:w-56">
+              <button type="button" onclick="exportUsersCsv()"
+                class="px-3 py-2 bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 rounded-xl text-xs font-bold transition shrink-0">
+                ⬇️ Export CSV
+              </button>
               <button type="button" onclick="loadWebsiteUsers()"
                 class="px-3 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl text-xs font-bold text-slate-200 transition shrink-0">
                 🔄 Refresh
               </button>
             </div>
           </div>
+
+          <!-- Date-wise Quick Filter Summary Chips -->
+          <div id="users-date-chips" class="flex flex-wrap items-center gap-2 mb-5 pb-4 border-b border-slate-800/70"></div>
 
           <div id="users-table-container">
             <div class="text-center py-12 text-slate-500">Loading registered users...</div>
@@ -3104,7 +3125,62 @@
           }
         }
 
-        // --- REGISTERED USERS MANAGEMENT ---
+        // --- REGISTERED USERS MANAGEMENT (DATE-WISE ORDER & GROUPING) ---
+        let lastFilteredUsers = [];
+
+        function getUserDateKey(u) {
+          if (u && u.registeredDate) return u.registeredDate;
+          if (!u || !u.created_at) return '';
+          return String(u.created_at).split(' ')[0].split('T')[0];
+        }
+
+        function formatUserDateHeading(dateKey) {
+          if (!dateKey) return 'Unknown Date';
+          const d = new Date(dateKey + 'T00:00:00');
+          if (isNaN(d.getTime())) return dateKey;
+          return d.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function renderUsersDateChips() {
+          const chipsEl = document.getElementById('users-date-chips');
+          if (!chipsEl) return;
+          const activeDate = document.getElementById('users-date-filter')?.value || '';
+          const sortOrder = document.getElementById('users-date-sort')?.value || 'newest';
+
+          const countsByDate = {};
+          allUsersList.forEach(u => {
+            const dk = getUserDateKey(u) || 'Recent';
+            countsByDate[dk] = (countsByDate[dk] || 0) + 1;
+          });
+
+          const dateKeys = Object.keys(countsByDate).sort((a, b) =>
+            sortOrder === 'oldest' ? a.localeCompare(b) : b.localeCompare(a)
+          );
+
+          const allActive = !activeDate;
+          const chipBtnClass = (isActive) => isActive
+            ? 'px-3 py-1 rounded-full text-[11px] font-black bg-blue-600 text-white shadow-sm transition'
+            : 'px-3 py-1 rounded-full text-[11px] font-bold bg-[#070b13] text-slate-300 border border-slate-800 hover:border-blue-500/50 hover:text-white transition';
+
+          chipsEl.innerHTML = `
+            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Date-wise Summary:</span>
+            <button type="button" onclick="selectUsersDateChip('')" class="${chipBtnClass(allActive)}">
+              All Dates (${allUsersList.length})
+            </button>
+            ${dateKeys.map(dk => `
+              <button type="button" onclick="selectUsersDateChip('${dk}')" class="${chipBtnClass(activeDate === dk)}">
+                📅 ${formatUserDateHeading(dk)} (${countsByDate[dk]})
+              </button>
+            `).join('')}
+          `;
+        }
+
+        function selectUsersDateChip(dateKey) {
+          const input = document.getElementById('users-date-filter');
+          if (input) input.value = dateKey === 'Recent' ? '' : dateKey;
+          filterUsersTable();
+        }
+
         async function loadWebsiteUsers() {
           const container = document.getElementById('users-table-container');
           try {
@@ -3115,8 +3191,6 @@
             }
             allUsersList = Array.isArray(data.data) ? data.data : [];
 
-            const badge = document.getElementById('users-count-badge');
-            if (badge) badge.innerText = `${allUsersList.length} Users`;
             const navBadge = document.getElementById('nav-users-badge');
             if (navBadge) navBadge.innerText = allUsersList.length;
 
@@ -3145,31 +3219,35 @@
         function renderUsersTable(users) {
           const container = document.getElementById('users-table-container');
           if (!users || users.length === 0) {
-            container.innerHTML = '<div class="text-center py-12 text-slate-500 text-sm">No registered users found matching your filter.</div>';
+            container.innerHTML = '<div class="text-center py-12 text-slate-500 text-sm">No registered users found for this date or filter.</div>';
             return;
           }
 
-          container.innerHTML = `
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[920px] text-left text-sm text-slate-300">
-            <thead class="text-xs uppercase text-slate-500 border-b border-slate-800 bg-[#070b13]/60">
-              <tr>
-                <th class="py-3.5 px-4">User ID</th>
-                <th class="py-3.5 px-4">Username</th>
-                <th class="py-3.5 px-4">Email Address</th>
-                <th class="py-3.5 px-4">Phone Number</th>
-                <th class="py-3.5 px-4">Membership Role</th>
-                <th class="py-3.5 px-4">Registered Via</th>
-                <th class="py-3.5 px-4">Account Status</th>
-                <th class="py-3.5 px-4 text-right">Registered Date</th>
-                <th class="py-3.5 px-4 text-center">Action</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-800">
-              ${users.map(u => {
+          let lastGroupDate = null;
+          const dateGroupCounts = {};
+          users.forEach(u => {
+            const dk = getUserDateKey(u) || 'Unknown';
+            dateGroupCounts[dk] = (dateGroupCounts[dk] || 0) + 1;
+          });
+
+          const rowsHtml = users.map(u => {
+            const dateKey = getUserDateKey(u) || 'Unknown';
+            let groupHeaderHtml = '';
+            if (dateKey !== lastGroupDate) {
+              lastGroupDate = dateKey;
+              const cnt = dateGroupCounts[dateKey] || 1;
+              groupHeaderHtml = `
+                <tr class="bg-blue-950/35 border-y border-blue-500/20">
+                  <td colspan="9" class="py-2 px-4 text-xs font-black text-amber-300 tracking-wide">
+                    📅 ${formatUserDateHeading(dateKey)} <span class="text-slate-400 font-semibold ml-1.5">(${cnt} ${cnt === 1 ? 'User' : 'Users'})</span>
+                  </td>
+                </tr>
+              `;
+            }
+
             const isVip = (u.role || '').toLowerCase().includes('vip') || !!u.vipPlan;
             const dateLabel = u.created_at
-              ? new Date(String(u.created_at).replace(' ', 'T')).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+              ? new Date(String(u.created_at).replace(' ', 'T')).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
               : 'Recent';
             const provider = (u.auth_provider || '').toLowerCase();
             const providerBadge = provider.includes('google')
@@ -3179,7 +3257,7 @@
                 : '🌐 Website Direct';
             const safeName = (u.username || 'User').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             const safeEmail = (u.email || '—').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            return `
+            return groupHeaderHtml + `
                   <tr class="hover:bg-slate-800/30 transition">
                     <td class="py-3.5 px-4 font-mono font-bold text-slate-400 text-xs whitespace-nowrap">#USR-${u.id}</td>
                     <td class="py-3.5 px-4 font-bold text-white whitespace-nowrap">
@@ -3216,7 +3294,26 @@
                     </td>
                   </tr>
                 `;
-          }).join('')}
+          }).join('');
+
+          container.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[960px] text-left text-sm text-slate-300">
+            <thead class="text-xs uppercase text-slate-500 border-b border-slate-800 bg-[#070b13]/60">
+              <tr>
+                <th class="py-3.5 px-4">User ID</th>
+                <th class="py-3.5 px-4">Username</th>
+                <th class="py-3.5 px-4">Email Address</th>
+                <th class="py-3.5 px-4">Phone Number</th>
+                <th class="py-3.5 px-4">Membership Role</th>
+                <th class="py-3.5 px-4">Registered Via</th>
+                <th class="py-3.5 px-4">Account Status</th>
+                <th class="py-3.5 px-4 text-right">Registered Date</th>
+                <th class="py-3.5 px-4 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+              ${rowsHtml}
             </tbody>
           </table>
         </div>
@@ -3226,10 +3323,16 @@
         function filterUsersTable() {
           const q = (document.getElementById('users-search-input')?.value || '').toLowerCase().trim();
           const roleFilter = document.getElementById('users-role-filter')?.value || 'all';
+          const dateFilter = document.getElementById('users-date-filter')?.value || '';
+          const sortOrder = document.getElementById('users-date-sort')?.value || 'newest';
+
+          renderUsersDateChips();
+
           const filtered = allUsersList.filter(u => {
             const isVip = (u.role || '').toLowerCase().includes('vip') || !!u.vipPlan;
             if (roleFilter === 'vip' && !isVip) return false;
             if (roleFilter === 'free' && isVip) return false;
+            if (dateFilter && getUserDateKey(u) !== dateFilter) return false;
             if (!q) return true;
             return (
               (u.username && u.username.toLowerCase().includes(q)) ||
@@ -3239,7 +3342,58 @@
               (u.vipPlan && u.vipPlan.toLowerCase().includes(q))
             );
           });
+
+          filtered.sort((a, b) => {
+            const ta = a.created_at ? new Date(String(a.created_at).replace(' ', 'T')).getTime() : 0;
+            const tb = b.created_at ? new Date(String(b.created_at).replace(' ', 'T')).getTime() : 0;
+            if (ta !== tb) return sortOrder === 'oldest' ? ta - tb : tb - ta;
+            return sortOrder === 'oldest' ? Number(a.id) - Number(b.id) : Number(b.id) - Number(a.id);
+          });
+
+          lastFilteredUsers = filtered;
+          const badge = document.getElementById('users-count-badge');
+          if (badge) {
+            badge.innerText = filtered.length === allUsersList.length
+              ? `${allUsersList.length} Users`
+              : `${filtered.length} / ${allUsersList.length} Users`;
+          }
+
           renderUsersTable(filtered);
+        }
+
+        function exportUsersCsv() {
+          const rows = lastFilteredUsers.length ? lastFilteredUsers : allUsersList;
+          if (!rows.length) {
+            showToast('No users available to export.', 'info');
+            return;
+          }
+          const headers = ['User ID', 'Username', 'Email', 'Phone', 'Role', 'VIP Plan', 'Auth Provider', 'Status', 'Registered Date'];
+          const csvEscape = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+          const lines = [
+            headers.join(','),
+            ...rows.map(u => [
+              `#USR-${u.id}`,
+              u.username || '',
+              u.email || '',
+              u.phone || '',
+              u.role || 'Registered Member',
+              u.vipPlan || '',
+              u.auth_provider || 'Website Registration',
+              u.status || 'Active',
+              u.created_at || ''
+            ].map(csvEscape).join(','))
+          ];
+          const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const dateTag = document.getElementById('users-date-filter')?.value || 'all-dates';
+          a.href = url;
+          a.download = `registered-users-${dateTag}.csv`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast(`✓ Generated CSV (${rows.length} users)`, 'success');
         }
 
         // Initialize Charts on Load

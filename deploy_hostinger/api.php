@@ -1984,9 +1984,14 @@ if ($method === 'DELETE' && preg_match('#^/api/v1/super-admin/users/(\d+)$#', $r
     exit;
 }
 
-// 8.C SUPER ADMIN USERS LIST (Enriched with active VIP Plans & Phone fallback): GET /api/v1/super-admin/users
+// 8.C SUPER ADMIN USERS LIST (Date-ordered & Enriched with active VIP Plans & Phone fallback): GET /api/v1/super-admin/users
 if ($requestUri === '/api/v1/super-admin/users' && $method === 'GET') {
     header('Content-Type: application/json');
+    $dateFilter = trim($_GET['date'] ?? '');
+    $fromDate = trim($_GET['from'] ?? '');
+    $toDate = trim($_GET['to'] ?? '');
+    $sortDir = strtolower(trim($_GET['sort'] ?? 'newest')) === 'oldest' ? 'ASC' : 'DESC';
+
     $users = [];
     if ($pdo) {
         try {
@@ -2020,7 +2025,25 @@ if ($requestUri === '/api/v1/super-admin/users' && $method === 'GET') {
                 }
             } catch (\Throwable $e) {}
 
-            $stmt = $pdo->query("SELECT * FROM `users` ORDER BY `id` DESC");
+            $sql = "SELECT * FROM `users` WHERE 1=1";
+            $params = [];
+            if ($dateFilter !== '') {
+                $sql .= " AND DATE(`created_at`) = ?";
+                $params[] = $dateFilter;
+            } else {
+                if ($fromDate !== '') {
+                    $sql .= " AND DATE(`created_at`) >= ?";
+                    $params[] = $fromDate;
+                }
+                if ($toDate !== '') {
+                    $sql .= " AND DATE(`created_at`) <= ?";
+                    $params[] = $toDate;
+                }
+            }
+            $sql .= " ORDER BY `created_at` {$sortDir}, `id` {$sortDir}";
+
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
             $rawUsers = $stmt ? $stmt->fetchAll(PDO::FETCH_ASSOC) : [];
             foreach ($rawUsers as $u) {
                 $em = strtolower(trim($u['email'] ?? ''));
@@ -2036,6 +2059,7 @@ if ($requestUri === '/api/v1/super-admin/users' && $method === 'GET') {
                     $u['role'] = 'VIP Member';
                     $u['vipPlan'] = $vipInfo['plan'] ?? 'VIP Pass';
                 }
+                $u['registeredDate'] = !empty($u['created_at']) ? substr((string)$u['created_at'], 0, 10) : '';
                 $users[] = $u;
             }
         } catch (\Throwable $e) {}
