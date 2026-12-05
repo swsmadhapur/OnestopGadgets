@@ -998,9 +998,6 @@
             </div>
           </div>
 
-          <!-- Date-wise Quick Filter Summary Chips -->
-          <div id="users-date-chips" class="flex flex-wrap items-center gap-2 mb-5 pb-4 border-b border-slate-800/70"></div>
-
           <div id="users-table-container">
             <div class="text-center py-12 text-slate-500">Loading registered users...</div>
           </div>
@@ -3141,46 +3138,6 @@
           return d.toLocaleDateString('en-IN', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
         }
 
-        function renderUsersDateChips() {
-          const chipsEl = document.getElementById('users-date-chips');
-          if (!chipsEl) return;
-          const activeDate = document.getElementById('users-date-filter')?.value || '';
-          const sortOrder = document.getElementById('users-date-sort')?.value || 'newest';
-
-          const countsByDate = {};
-          allUsersList.forEach(u => {
-            const dk = getUserDateKey(u) || 'Recent';
-            countsByDate[dk] = (countsByDate[dk] || 0) + 1;
-          });
-
-          const dateKeys = Object.keys(countsByDate).sort((a, b) =>
-            sortOrder === 'oldest' ? a.localeCompare(b) : b.localeCompare(a)
-          );
-
-          const allActive = !activeDate;
-          const chipBtnClass = (isActive) => isActive
-            ? 'px-3 py-1 rounded-full text-[11px] font-black bg-blue-600 text-white shadow-sm transition'
-            : 'px-3 py-1 rounded-full text-[11px] font-bold bg-[#070b13] text-slate-300 border border-slate-800 hover:border-blue-500/50 hover:text-white transition';
-
-          chipsEl.innerHTML = `
-            <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Date-wise Summary:</span>
-            <button type="button" onclick="selectUsersDateChip('')" class="${chipBtnClass(allActive)}">
-              All Dates (${allUsersList.length})
-            </button>
-            ${dateKeys.map(dk => `
-              <button type="button" onclick="selectUsersDateChip('${dk}')" class="${chipBtnClass(activeDate === dk)}">
-                📅 ${formatUserDateHeading(dk)} (${countsByDate[dk]})
-              </button>
-            `).join('')}
-          `;
-        }
-
-        function selectUsersDateChip(dateKey) {
-          const input = document.getElementById('users-date-filter');
-          if (input) input.value = dateKey === 'Recent' ? '' : dateKey;
-          filterUsersTable();
-        }
-
         async function loadWebsiteUsers() {
           const container = document.getElementById('users-table-container');
           try {
@@ -3325,8 +3282,6 @@
           const roleFilter = document.getElementById('users-role-filter')?.value || 'all';
           const dateFilter = document.getElementById('users-date-filter')?.value || '';
           const sortOrder = document.getElementById('users-date-sort')?.value || 'newest';
-
-          renderUsersDateChips();
 
           const filtered = allUsersList.filter(u => {
             const isVip = (u.role || '').toLowerCase().includes('vip') || !!u.vipPlan;
